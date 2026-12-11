@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bell, CheckCheck, Heart, MessageCircle, Share2, Sparkles, Trash2, UserPlus } from 'lucide-react'
+import { AtSign, Bell, CheckCheck, Heart, MessageCircle, Share2, Sparkles, Trash2, UserPlus } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
 import EmptyState from '@/components/ui/EmptyState'
 import { useAuth } from '@/context/AuthContext'
@@ -17,12 +17,13 @@ import type { AppNotification, NotificationType } from '@/types'
 
 const icons: Record<NotificationType, typeof Bell> = {
   like: Heart, comment: MessageCircle, friend: UserPlus,
-  message: MessageCircle, share: Share2, system: Sparkles,
+  message: MessageCircle, share: Share2, mention: AtSign, system: Sparkles,
 }
 const colors: Record<NotificationType, string> = {
   like: 'text-rose-500 bg-rose-500/10', comment: 'text-primary bg-primary-soft',
   friend: 'text-emerald-500 bg-emerald-500/10', message: 'text-violet-500 bg-violet-500/10',
-  share: 'text-amber-500 bg-amber-500/10', system: 'text-primary bg-primary-soft',
+  share: 'text-amber-500 bg-amber-500/10', mention: 'text-sky-500 bg-sky-500/10',
+  system: 'text-primary bg-primary-soft',
 }
 
 function englishNotificationText(item: AppNotification): string {
@@ -35,6 +36,7 @@ function englishNotificationText(item: AppNotification): string {
     case 'friend': return item.text.startsWith('قبل') ? 'accepted your friend request 🎉' : 'sent you a friend request'
     case 'message': return 'sent you a new message'
     case 'share': return 'shared your post'
+    case 'mention': return 'mentioned you in a post'
     case 'system': return 'Welcome to Tawasol! Explore friends and start sharing 🎉'
   }
 }

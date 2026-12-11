@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import TopBar from './TopBar'
 import MobileNav from './MobileNav'
@@ -6,16 +6,28 @@ import RightSidebar from './RightSidebar'
 import AIChatWidget from '@/components/ai/AIChatWidget'
 import { useAuth } from '@/context/AuthContext'
 import { useDataVersion } from '@/hooks/useDataVersion'
+import { useScheduler } from '@/hooks/useScheduler'
+import { useToast } from '@/context/ToastContext'
+import { useLanguage } from '@/context/LanguageContext'
 import { getSettingsSync } from '@/services/settings.service'
 
 export default function AppLayout() {
   const { user } = useAuth()
+  const { toast } = useToast()
+  const { t } = useLanguage()
   const version = useDataVersion()
   const userId = user?.id
   const { pathname } = useLocation()
   // The floating assistant overlaps the message composer on small screens,
   // so it stays available on every page except the messages view.
   const hideAssistant = pathname.startsWith('/messages')
+
+  const onScheduledPublished = useCallback((count: number) => {
+    toast(count > 1
+      ? t(`تم نشر ${count} منشورات مجدولة`, `${count} scheduled posts are now live`)
+      : t('تم نشر منشورك المجدول', 'Your scheduled post is live'))
+  }, [toast, t])
+  useScheduler(userId, onScheduledPublished)
 
   useEffect(() => {
     const selected = userId ? getSettingsSync(userId).background ?? 'default' : 'default'

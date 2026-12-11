@@ -1,23 +1,38 @@
-import { useEffect, useState } from 'react'
-import { BarChart3, ImagePlus, Plus, Send, Smile, Sparkles, Wand2, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import {
+  BarChart3, Bold, CalendarClock, ImagePlus, Italic, Link2, List, Plus, Save, Send, Smile, Sparkles, Wand2, X,
+} from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
+import RichText from '@/components/ui/RichText'
 import ImagePicker from '@/components/ui/ImagePicker'
+import Modal from '@/components/ui/Modal'
 import TypingDots from '@/components/ui/TypingDots'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { useToast } from '@/context/ToastContext'
 import { uid } from '@/lib/storage'
+import { findMentionQuery, insertLink, insertMention, toggleList, wrapSelection, type EditResult } from '@/lib/richTextFormat'
 import { cn } from '@/lib/utils'
 import { clearDraft, getDraft, saveDraft } from '@/services/drafts.service'
 import { createPost } from '@/services/posts.service'
+import { deletePostDraft, listPostDrafts, savePostDraft, schedulePost } from '@/services/publishing.service'
+import { handleFor, mentionSuggestions } from '@/services/users.service'
 import { isApiMode } from '@/services/auth.service'
 import { generatePostIdea, improvePost, translateText } from '@/services/ai'
 import type { Poll } from '@/types'
+
+function defaultScheduleValue(): string {
+  const date = new Date(Date.now() + 60 * 60 * 1000)
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
 
 export default function PostComposer({ onCreated }: { onCreated: () => void }) {
   const { user } = useAuth()
   const { t } = useLanguage()
   const { toast } = useToast()
+  const [params, setParams] = useSearchParams()
   const draftKey = user ? `post:${user.id}` : 'post:guest'
   const [content, setContent] = useState(() => getDraft(draftKey))
   const [images, setImages] = useState<string[]>([])
@@ -29,6 +44,12 @@ export default function PostComposer({ onCreated }: { onCreated: () => void }) {
   const [pollOpen, setPollOpen] = useState(false)
   const [pollQuestion, setPollQuestion] = useState('')
   const [pollOptions, setPollOptions] = useState(['', ''])
+  const [mention, setMention] = useState<{ query: string; start: number } | null>(null)
+  const [scheduleOpen, setScheduleOpen] = useState(false)
+  const [scheduleAt, setScheduleAt] = useState(defaultScheduleValue)
+  const [editingDraftId, setEditingDraftId] = useState<string | null>(null)
+  const [preview, setPreview] = useState(false)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
   const feelings = ['', t('سعيد 😊', 'Happy 😊'), t('متحمس 🎉', 'Excited 🎉'), t('مفكر 🤔', 'Thoughtful 🤔'), t('ممتن 🙏', 'Grateful 🙏')]
   // Polls are stored locally only; the posts API has no poll contract yet,
   // so the option is hidden while connected to the server.
@@ -39,6 +60,18 @@ export default function PostComposer({ onCreated }: { onCreated: () => void }) {
     return () => window.clearTimeout(timer)
   }, [content, draftKey])
 
+  // Opened from the drafts page: fill the composer with that draft.
+  const requestedDraft = params.get('draft')
+  useEffect(() => {
+    if (!requestedDraft || !user) return
+    const draft = listPostDrafts(user.id).find((item) => item.id === requestedDraft)
+    if (!draft) return
+    setContent(draft.content)
+    setImages(draft.images)
+    setFeeling(draft.feeling ?? '')
+    setEditingDraftId(draft.id)
+  }, [requestedDraft, user])
+
   if (!user) return null
 
   const usableOptions = pollOptions.map((option) => option.trim()).filter(Boolean)
@@ -48,6 +81,57 @@ export default function PostComposer({ onCreated }: { onCreated: () => void }) {
       options: usableOptions.map((text) => ({ id: uid('po'), text, votes: [] })),
     }
     : undefined
+  const suggestions = mention ? mentionSuggestions(mention.query, user.id, 4) : []
+  const canSubmit = !!content.trim() || images.length > 0 || !!poll
+
+  function resetComposer() {
+    setContent('')
+    setImages([])
+    setFeeling('')
+    setShowImages(false)
+    setPollOpen(false)
+    setPollQuestion('')
+    setPollOptions(['', ''])
+    setEditingDraftId(null)
+    clearDraft(draftKey)
+    if (params.has('draft')) setParams({}, { replace: true })
+  }
+
+  function applyEdit(edit: EditResult) {
+    setContent(edit.value)
+    window.requestAnimationFrame(() => {
+      const field = textareaRef.current
+      if (!field) return
+      field.focus()
+      field.setSelectionRange(edit.selectionStart, edit.selectionEnd)
+    })
+  }
+
+  function format(kind: 'bold' | 'italic' | 'list' | 'link') {
+    const field = textareaRef.current
+    const start = field?.selectionStart ?? content.length
+    const end = field?.selectionEnd ?? content.length
+    if (kind === 'bold') applyEdit(wrapSelection(content, start, end, '**'))
+    if (kind === 'italic') applyEdit(wrapSelection(content, start, end, '*'))
+    if (kind === 'list') applyEdit(toggleList(content, start, end))
+    if (kind === 'link') {
+      const url = window.prompt(t('اكتب رابطًا يبدأ بـ https://', 'Paste a link starting with https://'), 'https://')
+      if (url && /^https?:\/\//i.test(url.trim())) applyEdit(insertLink(content, start, end, url.trim()))
+      else if (url) toast(t('الرابط لازم يبدأ بـ http أو https', 'The link must start with http or https'), 'error')
+    }
+  }
+
+  function syncMention(field: HTMLTextAreaElement) {
+    const found = findMentionQuery(field.value, field.selectionStart ?? field.value.length)
+    setMention(found)
+  }
+
+  function pickMention(handle: string) {
+    const caret = textareaRef.current?.selectionStart ?? content.length
+    if (!mention) return
+    applyEdit(insertMention(content, mention.start, caret, handle))
+    setMention(null)
+  }
 
   async function runAI(kind: 'idea' | 'improve' | 'en' | 'ar') {
     setAiMenu(false)
@@ -70,24 +154,53 @@ export default function PostComposer({ onCreated }: { onCreated: () => void }) {
   }
 
   async function publish() {
-    if (!content.trim() && images.length === 0 && !poll) return
+    if (!canSubmit) return
     setPublishing(true)
     try {
       await createPost(user!.id, content, images, feeling || undefined, poll)
-      setContent('')
-      setImages([])
-      setFeeling('')
-      setShowImages(false)
-      setPollOpen(false)
-      setPollQuestion('')
-      setPollOptions(['', ''])
-      clearDraft(draftKey)
+      if (editingDraftId) await deletePostDraft(user!.id, editingDraftId)
+      resetComposer()
       onCreated()
       toast(poll ? t('تم نشر الاستطلاع 🗳️', 'Poll published 🗳️') : images.length > 0 ? t('تم نشر منشورك بالصور 📸', 'Photo post published 📸') : t('تم نشر منشورك بنجاح 🎉', 'Post published 🎉'))
     } catch (error) {
       toast((error as Error).message, 'error')
     } finally {
       setPublishing(false)
+    }
+  }
+
+  async function saveDraftNow() {
+    try {
+      await savePostDraft(user!.id, {
+        id: editingDraftId ?? undefined,
+        content,
+        images,
+        feeling: feeling || undefined,
+      })
+      resetComposer()
+      toast(t('تم حفظ المسودة. هتلاقيها في «المسودات والمجدولة»', 'Draft saved. You will find it under Drafts & scheduled'))
+    } catch (error) {
+      toast((error as Error).message, 'error')
+    }
+  }
+
+  async function confirmSchedule() {
+    try {
+      const scheduled = await schedulePost(user!.id, {
+        content,
+        images,
+        feeling: feeling || undefined,
+        publishAt: scheduleAt,
+      })
+      if (editingDraftId) await deletePostDraft(user!.id, editingDraftId)
+      setScheduleOpen(false)
+      resetComposer()
+      toast(t(
+        `تمت الجدولة. هينشر ${new Date(scheduled.publishAt).toLocaleString('ar-EG')} والتطبيق مفتوح.`,
+        `Scheduled. It publishes on ${new Date(scheduled.publishAt).toLocaleString('en-GB')} while the app is open.`,
+      ))
+    } catch (error) {
+      toast((error as Error).message, 'error')
     }
   }
 
@@ -103,20 +216,73 @@ export default function PostComposer({ onCreated }: { onCreated: () => void }) {
           <p className="text-sm font-extrabold text-ink">{t('ما الذي يدور في بالك؟', "What's on your mind?")}</p>
           <p className="text-xs text-muted">{t('شارك أصدقائك فكرة أو لحظة—بالنص أو بالصور', 'Share an idea or moment—with text or photos')}</p>
         </div>
+        {editingDraftId && (
+          <span className="ms-auto rounded-full bg-primary-soft px-2.5 py-1 text-[10px] font-bold text-primary">
+            {t('تعديل مسودة', 'Editing draft')}
+          </span>
+        )}
       </div>
 
       <div className="relative mt-4">
         <textarea
+          ref={textareaRef}
           value={content}
-          onChange={(event) => setContent(event.target.value)}
+          onChange={(event) => { setContent(event.target.value); syncMention(event.target) }}
+          onKeyUp={(event) => syncMention(event.currentTarget)}
+          onClick={(event) => syncMention(event.currentTarget)}
+          onBlur={() => window.setTimeout(() => setMention(null), 150)}
           placeholder={t(`اكتب شيئًا يا ${user.name.split(' ')[0]}...`, `Write something, ${user.name.split(' ')[0]}...`)}
           rows={content.length > 120 ? 5 : 3}
           className="input resize-none leading-relaxed"
           aria-label={t('نص المنشور', 'Post text')}
         />
+        {mention && suggestions.length > 0 && (
+          <div className="absolute inset-x-2 top-full z-30 mt-1 overflow-hidden rounded-2xl border border-line bg-surface shadow-pop" role="listbox" aria-label={t('اقتراحات المنشن', 'Mention suggestions')}>
+            {suggestions.map((person) => (
+              <button
+                key={person.id}
+                type="button"
+                onMouseDown={(event) => { event.preventDefault(); pickMention(handleFor(person)) }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-start transition hover:bg-surface-2"
+                role="option"
+                aria-selected={false}
+              >
+                <Avatar user={person} size="xs" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-bold text-ink">{person.name}</span>
+                  <span className="block truncate text-[11px] text-muted">@{handleFor(person)}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
         {content && <span className="absolute bottom-2 start-3 text-[10px] text-muted">{t('تم حفظ المسودة تلقائيًا', 'Draft saved automatically')}</span>}
         {aiBusy && <div className="absolute bottom-3 left-3"><TypingDots label={t('المساعد بيكتب...', 'Assistant is typing...')} /></div>}
       </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-1">
+        <ToolbarButton icon={Bold} label={t('عريض', 'Bold')} onClick={() => format('bold')} />
+        <ToolbarButton icon={Italic} label={t('مائل', 'Italic')} onClick={() => format('italic')} />
+        <ToolbarButton icon={Link2} label={t('رابط', 'Link')} onClick={() => format('link')} />
+        <ToolbarButton icon={List} label={t('قائمة', 'List')} onClick={() => format('list')} />
+        <span className="ms-1 hidden text-[10px] text-muted sm:inline">
+          {t('اكتب @ لمنشن، و# للوسم، و- للسطر في القائمة', 'Type @ to mention, # to tag, - to start a list')}
+        </span>
+        <button
+          type="button"
+          onClick={() => setPreview((value) => !value)}
+          aria-pressed={preview}
+          className={cn('ms-auto rounded-lg px-2 py-1 text-[11px] font-bold transition', preview ? 'bg-primary-soft text-primary' : 'text-muted hover:text-ink')}
+        >
+          {preview ? t('إخفاء المعاينة', 'Hide preview') : t('معاينة', 'Preview')}
+        </button>
+      </div>
+
+      {preview && content.trim() && (
+        <div className="mt-2 rounded-xl border border-line bg-surface-2/40 p-3 text-sm leading-relaxed text-ink">
+          <RichText text={content} />
+        </div>
+      )}
 
       {showImages && (
         <div className="mt-3">
@@ -185,11 +351,57 @@ export default function PostComposer({ onCreated }: { onCreated: () => void }) {
           </select>
         </label>
 
-        <button onClick={() => void publish()} disabled={publishing || (!content.trim() && images.length === 0 && !poll)} className="btn-primary mr-auto !px-4">
-          {publishing ? t('جارٍ النشر...', 'Publishing...') : <>{t('انشر', 'Post')} <Send size={16} /></>}
-        </button>
+        <div className="mr-auto flex items-center gap-1.5">
+          <button onClick={() => void saveDraftNow()} disabled={!canSubmit} className="btn-ghost !px-3" title={t('حفظ كمسودة', 'Save as draft')}>
+            <Save size={16} /> <span className="hidden sm:inline">{t('مسودة', 'Draft')}</span>
+          </button>
+          <button onClick={() => setScheduleOpen(true)} disabled={!canSubmit} className="btn-ghost !px-3" title={t('جدولة النشر', 'Schedule')}>
+            <CalendarClock size={16} /> <span className="hidden sm:inline">{t('جدولة', 'Schedule')}</span>
+          </button>
+          <button onClick={() => void publish()} disabled={publishing || !canSubmit} className="btn-primary !px-4">
+            {publishing ? t('جارٍ النشر...', 'Publishing...') : <>{t('انشر', 'Post')} <Send size={16} /></>}
+          </button>
+        </div>
       </div>
+
+      <Modal open={scheduleOpen} onClose={() => setScheduleOpen(false)} title={t('جدولة المنشور', 'Schedule this post')} size="sm">
+        <div className="space-y-3">
+          <label className="block text-xs font-bold text-ink" htmlFor="schedule-at">{t('وقت النشر', 'Publish at')}</label>
+          <input
+            id="schedule-at"
+            type="datetime-local"
+            value={scheduleAt}
+            min={defaultScheduleValue().slice(0, 16)}
+            onChange={(event) => setScheduleAt(event.target.value)}
+            className="input"
+          />
+          <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-600 dark:text-amber-400">
+            {t('الجدولة بتشتغل والتطبيق مفتوح بس، لأن مفيش سيرفر. لو قفلت التطبيق، المنشور هيتنشر أول ما تفتحه بعد الوقت المحدد.',
+              'Scheduling works while the app is open, because there is no server. If you close it, the post publishes the next time you open the app after that time.')}
+          </p>
+          <div className="flex gap-2">
+            <button onClick={() => void confirmSchedule()} className="btn-primary flex-1">
+              <CalendarClock size={16} /> {t('جدولة', 'Schedule')}
+            </button>
+            <button onClick={() => setScheduleOpen(false)} className="btn-outline">{t('إلغاء', 'Cancel')}</button>
+          </div>
+        </div>
+      </Modal>
     </section>
+  )
+}
+
+function ToolbarButton({ icon: Icon, label, onClick }: { icon: typeof Bold; label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="grid h-8 w-8 place-items-center rounded-lg text-muted transition hover:bg-surface-2 hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+      aria-label={label}
+      title={label}
+    >
+      <Icon size={16} />
+    </button>
   )
 }
 

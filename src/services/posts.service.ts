@@ -4,8 +4,8 @@ import { KEYS, ensureDB } from './db'
 import { pushNotification } from './notifications.service'
 import type { Comment, Poll, Post, ReactionKind, Report, User } from '@/types'
 import { apiRequest, apiRequestWithMeta, getApiToken } from '@/lib/api'
-import { cacheApiUsers } from './users.service'
-import { extractTags } from '@/lib/utils'
+import { cacheApiUsers, findUserByHandle } from './users.service'
+import { extractMentions, extractTags } from '@/lib/utils'
 import { reactionMeta } from '@/lib/reactions'
 import { parsePostResponse, parsePostsResponse, type ApiPost } from './posts.api'
 
@@ -42,6 +42,15 @@ function mapApiPost(apiPost: ApiPost): Post {
     sharedBy: apiPost.sharedBy,
     source: 'api',
   }
+}
+
+/** Notifies everyone mentioned with @handle, so a mention is never silent. */
+function notifyMentions(text: string, actorId: string, label: string, href: string): void {
+  extractMentions(text).forEach((handle) => {
+    const person = findUserByHandle(handle)
+    if (!person || person.id === actorId) return
+    pushNotification({ userId: person.id, type: 'mention', actorId, text: label, href })
+  })
 }
 
 /** Mirrors API posts locally so comments, reactions, bookmarks and profiles keep working. */
@@ -232,6 +241,7 @@ export async function createPost(
       source: 'api',
     }
     cacheApiPosts([normalized])
+    notifyMentions(normalized.content, authorId, 'أشار إليك في منشور', '/feed')
     return normalized
   }
 
@@ -242,6 +252,7 @@ export async function createPost(
     bookmarkedBy: [], source: 'local',
   }
   write(KEYS.posts, [post, ...posts()])
+  notifyMentions(post.content, authorId, 'أشار إليك في منشور', '/feed')
   return post
 }
 
@@ -371,6 +382,7 @@ export async function addComment(postId: string, authorId: string, content: stri
       text: `علّق على منشورك: «${comment.content.slice(0, 60)}»`, href: '/feed',
     })
   }
+  notifyMentions(comment.content, authorId, 'أشار إليك في تعليق', '/feed')
   return comment
 }
 
@@ -506,13 +518,28 @@ export function getPostsByHashtag(tag: string): Post[] {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 
-export function getTrendingTags(limit = 8): Array<{ tag: string; count: number }> {
-  const counts = new Map<string, number>()
-  posts().forEach((post) => extractTags(post.content).forEach((tag) => {
-    counts.set(tag, (counts.get(tag) ?? 0) + 1)
-  }))
-  return [...counts.entries()]
-    .map(([tag, count]) => ({ tag, count }))
-    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
+/**
+ * Trending hashtags, ranked by how much recent activity they carry: a post from
+ * today counts double, engagement (reactions, comments, shares) adds weight, and
+ * older posts fade. The number shown is the real post count.
+ */
+export function getTrendingTags(limit = 8, now = Date.now()): Array<{ tag: string; count: number }> {
+  const scored = new Map<string, { count: number; score: number }>()
+
+  posts().forEach((post) => {
+    const ageHours = (now - new Date(post.createdAt).getTime()) / 3_600_000
+    const recency = ageHours <= 24 ? 2 : ageHours <= 24 * 7 ? 1 : 0.25
+    const engagement = 1 + post.likes.length + post.comments.length * 2 + post.shares
+
+    extractTags(post.content).forEach((tag) => {
+      const current = scored.get(tag) ?? { count: 0, score: 0 }
+      scored.set(tag, { count: current.count + 1, score: current.score + engagement * recency })
+    })
+  })
+
+  return [...scored.entries()]
+    .map(([tag, value]) => ({ tag, ...value }))
+    .sort((a, b) => b.score - a.score || b.count - a.count || a.tag.localeCompare(b.tag))
     .slice(0, limit)
+    .map(({ tag, count }) => ({ tag, count }))
 }

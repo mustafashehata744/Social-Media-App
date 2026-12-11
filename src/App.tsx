@@ -16,6 +16,7 @@ const RegisterPage = lazy(() => import('@/pages/RegisterPage'))
 const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage'))
 const FeedPage = lazy(() => import('@/pages/FeedPage'))
 const SavedPage = lazy(() => import('@/pages/SavedPage'))
+const DraftsPage = lazy(() => import('@/pages/DraftsPage'))
 const SearchPage = lazy(() => import('@/pages/SearchPage'))
 const TagPage = lazy(() => import('@/pages/TagPage'))
 const ProfilePage = lazy(() => import('@/pages/ProfilePage'))
@@ -49,6 +50,7 @@ export default function App() {
                       <Route element={<AppLayout />}>
                         <Route path="/feed" element={<FeedPage />} />
                         <Route path="/saved" element={<SavedPage />} />
+                    <Route path="/drafts" element={<DraftsPage />} />
                         <Route path="/search" element={<SearchPage />} />
                         <Route path="/tag/:tag" element={<TagPage />} />
                         <Route path="/friends" element={<FriendsPage />} />

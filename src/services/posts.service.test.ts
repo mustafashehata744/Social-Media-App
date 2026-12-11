@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetDB } from './db'
-import { addComment, createPost, deleteComment, deletePost, getPost, listPostsPage, setReaction, sharePost } from './posts.service'
+import {
+  addComment, createPost, deleteComment, deletePost, getPost, getTrendingTags, listPostsPage, setReaction, sharePost,
+} from './posts.service'
+import { listNotifications } from './notifications.service'
 import { setApiToken } from '@/lib/api'
 import { getUser } from './users.service'
 
@@ -61,6 +64,36 @@ describe('posts.service', () => {
     await setReaction(post.id, 'u_a', 'sad')
     expect(getPost(post.id)?.reactions?.u_a).toBe('sad')
     expect(getPost(post.id)?.likes).toEqual(['u_a', 'u_b'])
+  })
+
+  it('notifies the person mentioned in a post, and only them', async () => {
+    await createPost('u_test', 'شكرًا @أحمد_محمد على الشغل')
+
+    const mentions = (await listNotifications('u1')).filter((item) => item.type === 'mention')
+    expect(mentions).toHaveLength(1)
+    expect(mentions[0].actorId).toBe('u_test')
+    expect((await listNotifications('u2')).filter((item) => item.type === 'mention')).toHaveLength(0)
+  })
+
+  it('notifies a mention inside a comment', async () => {
+    const post = await createPost('u_author', 'منشور')
+    await addComment(post.id, 'u_test', 'رأي @سارة_عبدالله؟')
+
+    const mentions = (await listNotifications('u2')).filter((item) => item.type === 'mention')
+    expect(mentions).toHaveLength(1)
+  })
+
+  it('ranks trending tags by recent engagement, not raw count', async () => {
+    const quiet = await createPost('u_a', 'كلام عن #هادئ')
+    const busy = await createPost('u_b', 'كلام عن #متفاعل')
+    await setReaction(busy.id, 'u1', 'love')
+    await setReaction(busy.id, 'u2', 'haha')
+    await setReaction(quiet.id, 'u1', 'like')
+
+    const tags = getTrendingTags(8)
+    const order = tags.map((item) => item.tag)
+    expect(order.indexOf('متفاعل')).toBeLessThan(order.indexOf('هادئ'))
+    expect(tags.find((item) => item.tag === 'متفاعل')?.count).toBe(1)
   })
 
   it('only lets the author delete a post', async () => {

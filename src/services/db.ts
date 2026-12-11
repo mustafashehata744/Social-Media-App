@@ -30,6 +30,9 @@ export const KEYS = {
   reports: 'reports',
   searchHistory: 'search-history',
   drafts: 'drafts',
+  postDrafts: 'post-drafts',
+  scheduledPosts: 'scheduled-posts',
+  collections: 'collections',
   settings: 'settings',
   session: 'session',
 } as const

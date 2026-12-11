@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Bookmark, EyeOff, Flag, MessageCircle, MoreHorizontal, Pencil, Share2, Sparkles, Trash2 } from 'lucide-react'
+import { Bookmark, EyeOff, Flag, FolderPlus, MessageCircle, MoreHorizontal, Pencil, Share2, Sparkles, Trash2 } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
 import ImagePicker from '@/components/ui/ImagePicker'
 import Modal from '@/components/ui/Modal'
@@ -9,6 +9,7 @@ import RichText from '@/components/ui/RichText'
 import CommentList from './CommentList'
 import Lightbox from './Lightbox'
 import PollCard from './PollCard'
+import SaveToCollectionDialog from './SaveToCollectionDialog'
 import PostAIPanel from './PostAIPanel'
 import ReactionButton from './ReactionButton'
 import { useAuth } from '@/context/AuthContext'
@@ -44,6 +45,7 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
+  const [collectionsOpen, setCollectionsOpen] = useState(false)
   const [draft, setDraft] = useState('')
   const [reacting, setReacting] = useState(false)
   const [lightbox, setLightbox] = useState<number | null>(null)
@@ -220,6 +222,9 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
                 <button onClick={() => { setMenuOpen(false); void toggleSave() }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-ink hover:bg-surface-2">
                   <Bookmark size={15} fill={saved ? 'currentColor' : 'none'} /> {saved ? t('إزالة من المحفوظات', 'Remove saved') : t('حفظ المنشور', 'Save post')}
                 </button>
+                <button onClick={() => { setMenuOpen(false); setCollectionsOpen(true) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-ink hover:bg-surface-2">
+                  <FolderPlus size={15} /> {t('حفظ في مجموعة', 'Save to collection')}
+                </button>
                 {mine ? (
                   <>
                     <button onClick={openEdit} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-ink hover:bg-surface-2">
@@ -316,6 +321,8 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
       )}
 
       <ReportDialog open={reportOpen} onClose={() => setReportOpen(false)} targetType="post" targetId={post.id} />
+
+      <SaveToCollectionDialog open={collectionsOpen} onClose={() => setCollectionsOpen(false)} userId={userId} postId={post.id} />
 
       <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} title={t('حذف المنشور', 'Delete post')} size="sm">
         <p className="text-sm leading-relaxed text-muted">{t('هل أنت متأكد من حذف هذا المنشور؟ لا يمكن التراجع عن ذلك.', 'Are you sure you want to delete this post? This cannot be undone.')}</p>
