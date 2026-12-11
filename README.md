@@ -9,6 +9,8 @@ Tawasol is a bilingual (Arabic RTL / English LTR) social feed built as a portfol
 
 **What is real:** sign-in and sign-up against an HTTP API, the feed (`GET /posts/feed`), creating posts (`POST /posts`), image compression before upload, RTL/LTR layout, dark mode, keyboard-accessible dialogs, and a Cloudflare Worker that proxies an AI helper so no server key ships in the bundle.
 
+**Phase 1 features:** six reactions (like, love, haha, wow, sad, angry) with a picker and per-kind counts; stories with text or photo, a 24-hour expiry, a viewer with progress and views; a real theme switcher (light / dark / system, saved per user, applied before first paint); and a PWA: installable, an offline app shell, and device notifications while the app is open.
+
 **What is a demo:** messages, stories, notifications, friends, polls and reactions/comments on API posts are stored in the browser only. There is no shared backend for them, so two people do not see each other's data. Demo accounts and the demo reset code are inside the bundle on purpose, which is fine for a demo and would not be for a product.
 
 **Known tradeoffs:** `HashRouter` keeps deep links working on GitHub Pages without a 404 redirect; images are stored as data URLs in `localStorage` (4.5 MB budget) rather than IndexedDB; the API is the course's shared training server, so it can change or go away.
@@ -134,6 +136,15 @@ POST /posts
 استجابات الـAPI تُقرأ كـ`unknown` وتُفحص مرة واحدة عند الحدود في `lib/validate.ts` و`src/services/posts.api.ts`، فلا يصل للواجهة شكل لم يتأكد منه الكود. وأخطاء الشبكة كلها من نوع `ApiError` (شبكة / مهلة / جلسة منتهية / خطأ خادم)، وللفيد حالة خطأ بزر «حاول تاني» بدل رسالة «لا توجد منشورات».
 
 > كلمة المرور في الحسابات التجريبية موجودة للعرض فقط. لا تُخزّن كلمات مرور المستخدمين في الواجهة؛ إدارة الجلسات الآمنة مسؤولية الخادم.
+
+## المرحلة الأولى من ميزات فيسبوك
+
+- **التفاعلات:** ستة أنواع (أعجبني، أحببته، هاها، واو، أحزنني، أغضبني) مع منتقي تفاعلات وعدّاد لكل نوع. الأسماء والألوان كلها في `src/lib/reactions.ts`، والعدّاد بيرجع لـ`likes` للمنشورات القديمة.
+- **القصص:** نص أو صورة، تختفي بعد ٢٤ ساعة، عارض فيه شريط تقدم وعدّاد مشاهدات وردود، وحلقة رمادية للقصة اللي اتشافت وجرادينت للي لسه.
+- **الوضع الداكن:** فاتح / داكن / تلقائي (يتبع إعداد النظام)، محفوظ لكل مستخدم، وبيتطبق قبل أول رسم عن طريق سكربت صغير في `index.html` فمفيش وميض، وكمان جوه قائمة الحساب على الموبايل.
+- **PWA:** `public/manifest.webmanifest` بأيقونات PNG (192/512/maskable)، و`public/sw.js` بيحفظ هيكل التطبيق للعمل بدون إنترنت (من غير تخزين ردود الـAPI)، وزرار تثبيت في الإعدادات لما المتصفح يدعمه، وتنبيهات جهاز حقيقية عن طريق الـservice worker.
+
+> التنبيهات محلية: التطبيق لازم يكون شغال. مفيش سيرفر push، فمفيش تنبيهات والتطبيق مقفول — وده مكتوب صريح في الإعدادات.
 
 ## مساعد AI الحقيقي
 

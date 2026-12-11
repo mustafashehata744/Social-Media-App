@@ -1,3 +1,4 @@
+import { pick } from '@/lib/lang'
 import { delay, read, uid, write } from '@/lib/storage'
 import { KEYS, ensureDB } from './db'
 import type { AppNotification, NotificationType, UserSettings } from '@/types'
@@ -38,22 +39,67 @@ export function pushNotification(input: PushInput): AppNotification | null {
   return notification
 }
 
+const NOTIFICATION_ICON = `${import.meta.env.BASE_URL}icons/icon-192.png`
+
 export async function requestPushPermission(): Promise<NotificationPermission | 'unsupported'> {
   if (typeof Notification === 'undefined') return 'unsupported'
   if (Notification.permission === 'granted' || Notification.permission === 'denied') return Notification.permission
   return Notification.requestPermission()
 }
 
+export function notificationPermission(): NotificationPermission | 'unsupported' {
+  if (typeof Notification === 'undefined') return 'unsupported'
+  return Notification.permission
+}
+
+/**
+ * Shows a system notification. Through the service worker when there is one,
+ * because `new Notification()` is not allowed on Android and in installed apps.
+ * These are local notifications: the app has to be running to raise them.
+ */
 export function showBrowserNotification(title: string, body: string, href?: string): void {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
-  const notification = new Notification(title, { body, icon: '/icons/icon.svg', tag: href ?? 'tawasol' })
-  if (href) {
-    notification.onclick = () => {
-      window.focus()
-      window.location.assign(href)
-      notification.close()
-    }
+  const options: NotificationOptions = {
+    body,
+    icon: NOTIFICATION_ICON,
+    tag: href ?? 'tawasol',
+    data: { href },
   }
+
+  if ('serviceWorker' in navigator) {
+    void navigator.serviceWorker.ready
+      .then((registration) => registration.showNotification(title, options))
+      .catch(() => fallbackNotification(title, options, href))
+    return
+  }
+  fallbackNotification(title, options, href)
+}
+
+function fallbackNotification(title: string, options: NotificationOptions, href?: string): void {
+  try {
+    const notification = new Notification(title, options)
+    if (href) {
+      notification.onclick = () => {
+        window.focus()
+        window.location.assign(href)
+        notification.close()
+      }
+    }
+  } catch {
+    // Notifications are best effort; the in-app badge still shows the activity.
+  }
+}
+
+/** Fires one real notification so the user can confirm the permission works on this device. */
+export async function sendTestNotification(): Promise<boolean> {
+  const permission = await requestPushPermission()
+  if (permission !== 'granted') return false
+  showBrowserNotification(
+    pick('تواصل', 'Tawasol'),
+    pick('كذا هتوصلك تنبيهاتك على الجهاز ده.', 'This is how your notifications will look on this device.'),
+    `${import.meta.env.BASE_URL}#/notifications`,
+  )
+  return true
 }
 
 export async function listNotifications(userId: string): Promise<AppNotification[]> {

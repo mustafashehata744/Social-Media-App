@@ -40,7 +40,13 @@ export default function StoriesRail() {
   const visibleStories = stories.filter((story) => story.authorId === userId || friendIds.includes(story.authorId))
   const grouped = new Map<string, Story[]>()
   visibleStories.forEach((story) => grouped.set(story.authorId, [...(grouped.get(story.authorId) ?? []), story]))
-  const groups = [...grouped.entries()].map(([authorId, items]) => ({ authorId, latest: items[items.length - 1], ids: items.map((item) => item.id) }))
+  const groups = [...grouped.entries()].map(([authorId, items]) => ({
+    authorId,
+    latest: items[items.length - 1],
+    ids: items.map((item) => item.id),
+    // Seen means every story in the group has been opened by this viewer.
+    seen: userId ? items.every((item) => item.viewedBy?.includes(userId)) : false,
+  }))
   const activeStory = activeGroup ? stories.find((story) => story.id === activeGroup[activeIndex]) : undefined
   const activeStoryId = activeStory?.id
   const activeAuthor = activeStory ? getUser(activeStory.authorId) : undefined
@@ -176,11 +182,23 @@ export default function StoriesRail() {
           const author = getUser(group.authorId)
           if (!author) return null
           return (
-            <button key={group.authorId} onClick={() => openGroup(group.ids)} className="flex w-[76px] shrink-0 flex-col items-center gap-1.5">
-              <span className="rounded-full bg-gradient-to-br from-fuchsia-500 via-rose-500 to-amber-400 p-[2px]">
+            <button
+              key={group.authorId}
+              onClick={() => openGroup(group.ids)}
+              className="flex w-[76px] shrink-0 flex-col items-center gap-1.5"
+              aria-label={`${author.name}${group.seen ? '' : ` — ${t('قصة جديدة', 'new story')}`}`}
+            >
+              <span className={cn(
+                'rounded-full p-[2px]',
+                group.seen
+                  ? 'bg-line'
+                  : 'bg-gradient-to-br from-fuchsia-500 via-rose-500 to-amber-400',
+              )}>
                 <Avatar user={author} size="md" className="border-2 border-surface" />
               </span>
-              <span className="w-full truncate text-center text-[10px] font-bold text-muted">{author.name.split(' ')[0]}</span>
+              <span className={cn('w-full truncate text-center text-[10px]', group.seen ? 'font-medium text-muted' : 'font-bold text-ink')}>
+                {author.name.split(' ')[0]}
+              </span>
             </button>
           )
         })}
@@ -268,7 +286,14 @@ export default function StoriesRail() {
             </div>
             {activeStory.authorId === user.id ? (
               <p className="relative z-10 mx-3 mb-2 flex items-center gap-1.5 rounded-xl bg-black/35 px-3 py-2 text-[11px] text-white/90">
-                <Eye size={14} /> {activeStory.viewedBy?.length ?? 0} {t('شاهد قصتك', 'views')}
+                <Eye size={14} /> {(() => {
+                  const views = activeStory.viewedBy?.length ?? 0
+                  if (views === 0) return t('لا مشاهدات بعد', 'No views yet')
+                  if (views === 1) return t('مشاهد واحد', '1 view')
+                  if (views === 2) return t('مشاهدان', '2 views')
+                  if (views <= 10) return t(`${views} مشاهدين`, `${views} views`)
+                  return t(`${views} مشاهدًا`, `${views} views`)
+                })()}
               </p>
             ) : (
               <div className="relative z-10 mx-3 mb-2">

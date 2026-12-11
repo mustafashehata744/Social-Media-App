@@ -52,6 +52,17 @@ describe('posts.service', () => {
     expect(getPost(post.id)?.likes).toEqual([])
   })
 
+  it('stores any of the six reactions and switches between them', async () => {
+    const post = await createPost('u_author', 'react twice')
+    await setReaction(post.id, 'u_a', 'haha')
+    await setReaction(post.id, 'u_b', 'angry')
+    expect(getPost(post.id)?.reactions).toEqual({ u_a: 'haha', u_b: 'angry' })
+
+    await setReaction(post.id, 'u_a', 'sad')
+    expect(getPost(post.id)?.reactions?.u_a).toBe('sad')
+    expect(getPost(post.id)?.likes).toEqual(['u_a', 'u_b'])
+  })
+
   it('only lets the author delete a post', async () => {
     const post = await createPost('u_author', 'mine')
     await expect(deletePost(post.id, 'u_other')).rejects.toThrow()

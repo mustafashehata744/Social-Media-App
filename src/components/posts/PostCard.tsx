@@ -17,6 +17,7 @@ import { useToast } from '@/context/ToastContext'
 import { useClickOutside } from '@/hooks/useClickOutside'
 import { relativeTime } from '@/lib/storage'
 import { postUrl } from '@/lib/urls'
+import { reactionMeta, summarizeReactions } from '@/lib/reactions'
 import { cn, safeImageUrl } from '@/lib/utils'
 import { deletePost, getPost, hidePost, setReaction, sharePost, toggleBookmark, unhidePost, updatePost } from '@/services/posts.service'
 import { getUser } from '@/services/users.service'
@@ -75,6 +76,7 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
     .filter((src): src is string => !!src)
   const selectedReaction: ReactionKind | null = post.reactions?.[user.id] ?? (post.likes.includes(user.id) ? 'like' : null)
   const saved = !!post.bookmarkedBy?.includes(user.id)
+  const summary = summarizeReactions(post.reactions, post.likes)
   const userId = user.id
 
   function showError(error: unknown) {
@@ -271,9 +273,29 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
       {post.poll && <PollCard post={post} poll={post.poll} onChange={onChange} />}
 
       <div className="mx-4 flex items-center justify-between border-b border-line py-2 text-[11px] font-medium text-muted sm:mx-5">
-        <span className="flex items-center gap-1">
-          {post.likes.length > 0 && <span className="grid h-5 w-5 place-items-center rounded-full bg-primary text-[9px] text-white">♥</span>}
-          {post.likes.length} {t('أعجبني', 'likes')}
+        <span className="flex items-center gap-1.5">
+          {summary.total > 0 && (
+            <span className="flex items-center -space-x-1.5 space-x-reverse">
+              {summary.top.slice(0, 3).map(({ kind }) => (
+                <span
+                  key={kind}
+                  className={cn('grid h-5 w-5 place-items-center rounded-full text-[10px] ring-2 ring-surface', reactionMeta(kind).bubble)}
+                  title={language === 'ar' ? reactionMeta(kind).ar : reactionMeta(kind).en}
+                >
+                  <span aria-hidden="true">{reactionMeta(kind).emoji}</span>
+                </span>
+              ))}
+            </span>
+          )}
+          {summary.total === 0
+            ? <span>{t('كن أول من يتفاعل', 'Be the first to react')}</span>
+            : summary.total === 1
+              ? <span>{t('تفاعل واحد', '1 reaction')}</span>
+              : summary.total === 2
+                ? <span>{t('تفاعلان', '2 reactions')}</span>
+                : summary.total <= 10
+                  ? <span>{t(`${summary.total} تفاعلات`, `${summary.total} reactions`)}</span>
+                  : <span>{t(`${summary.total} تفاعلًا`, `${summary.total} reactions`)}</span>}
         </span>
         <span>{post.comments.length} {t('تعليق', 'comments')} · {post.shares} {t('مشاركة', 'shares')}</span>
       </div>

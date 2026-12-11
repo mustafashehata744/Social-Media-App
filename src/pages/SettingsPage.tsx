@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Bell, Check, Globe2, Image as ImageIcon, LogOut, Moon, Palette, RefreshCw, ShieldCheck, Sun, Monitor, UserRound } from 'lucide-react'
+import { Bell, BellRing, Check, Download, Globe2, Image as ImageIcon, LogOut, Moon, Palette, RefreshCw, ShieldCheck, Smartphone, Sun, Monitor, UserRound } from 'lucide-react'
 import Modal from '@/components/ui/Modal'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
@@ -9,7 +9,8 @@ import { useToast } from '@/context/ToastContext'
 import { BACKGROUNDS } from '@/lib/backgrounds'
 import { cn } from '@/lib/utils'
 import { resetDB } from '@/services/db'
-import { requestPushPermission } from '@/services/notifications.service'
+import { requestPushPermission, sendTestNotification } from '@/services/notifications.service'
+import { useInstallPrompt } from '@/hooks/useInstallPrompt'
 import { getSettingsSync, updateSettings } from '@/services/settings.service'
 import { getBlockedIds, getMutedIds, getUser, unblockUser } from '@/services/users.service'
 import { toggleMute } from '@/services/moderation.service'
@@ -31,6 +32,7 @@ export default function SettingsPage() {
   const navigate = useNavigate()
   const [settings, setSettings] = useState<UserSettings>(() => getSettingsSync(user?.id ?? ''))
   const [confirmReset, setConfirmReset] = useState(false)
+  const { canInstall, installed, install } = useInstallPrompt()
   const blocked = user ? getBlockedIds(user.id).map((id) => getUser(id)).filter((person): person is NonNullable<typeof person> => !!person) : []
   const muted = user ? getMutedIds(user.id).map((id) => getUser(id)).filter((person): person is NonNullable<typeof person> => !!person) : []
 
@@ -44,6 +46,17 @@ export default function SettingsPage() {
     } catch (error) {
       toast((error as Error).message || 'تعذّر حفظ الإعدادات', 'error')
     }
+  }
+
+  async function handleInstall() {
+    const outcome = await install()
+    if (outcome === 'accepted') toast(t('تم تثبيت التطبيق', 'App installed'))
+    else if (outcome === 'dismissed') toast(t('تم إلغاء التثبيت', 'Install dismissed'), 'info')
+  }
+
+  async function handleTestNotification() {
+    const sent = await sendTestNotification()
+    if (!sent) toast(t('لازم تسمح بالتنبيهات الأول', 'Allow notifications first'), 'error')
   }
 
   const themes: Array<{ value: ThemeMode; label: string; icon: typeof Sun }> = [
@@ -126,7 +139,7 @@ export default function SettingsPage() {
         <Toggle label={t('طلبات صداقة', 'Friend requests')} checked={settings.notifyFriends} onChange={(value) => patch({ notifyFriends: value })} />
         <Toggle label={t('رسائل جديدة', 'New messages')} checked={settings.notifyMessages} onChange={(value) => patch({ notifyMessages: value })} />
         <Toggle
-          label={t('تنبيهات المتصفح (محاكاة محلية)', 'Browser notifications (local simulation)')}
+          label={t('تنبيهات المتصفح', 'Browser notifications')}
           checked={settings.pushNotifications ?? false}
           onChange={async (value) => {
             if (!value) { await patch({ pushNotifications: false }); return }
@@ -135,6 +148,34 @@ export default function SettingsPage() {
             else toast(t('لم يتم منح إذن التنبيهات', 'Notification permission was not granted'), 'error')
           }}
         />
+      </Section>
+
+      <Section icon={Smartphone} title={t('التطبيق', 'App')} subtitle={t('تثبيت، عمل بدون إنترنت، وتنبيهات الجهاز', 'Install, offline use and device alerts')}>
+        {installed ? (
+          <p className="text-xs font-bold text-emerald-600">{t('التطبيق مثبّت على الجهاز ده.', 'The app is installed on this device.')}</p>
+        ) : canInstall ? (
+          <button onClick={() => void handleInstall()} className="btn-primary w-full">
+            <Download size={16} /> {t('ثبّت تواصل على جهازك', 'Install Tawasol')}
+          </button>
+        ) : (
+          <p className="text-[11px] leading-relaxed text-muted">
+            {t('التثبيت من Chrome أو Edge على الكمبيوتر والأندرويد (زر التثبيت في شريط العنوان)، وعلى iPhone من Safari: مشاركة ← إضافة إلى الشاشة الرئيسية.',
+              'Install from Chrome or Edge on desktop and Android (install button in the address bar), or on iPhone from Safari: Share → Add to Home Screen.')}
+          </p>
+        )}
+        <p className="mt-2 text-[11px] leading-relaxed text-muted">
+          {t('التطبيق بيفتح من غير إنترنت ويعرض آخر نسخة محفوظة من الواجهة. المنشورات الجديدة محتاجة اتصال.',
+            'The app opens without a network and shows the last saved version of the interface. New posts need a connection.')}
+        </p>
+        <div className="mt-3 border-t border-line pt-3">
+          <button onClick={() => void handleTestNotification()} className="btn-outline w-full">
+            <BellRing size={16} /> {t('جرّب إشعار على الجهاز', 'Send a test notification')}
+          </button>
+          <p className="mt-2 text-[11px] leading-relaxed text-muted">
+            {t('التنبيهات بتشتغل والتطبيق شغال بس، لأن مفيش سيرفر إشعارات. لو منعت الإذن، رجّعه من إعدادات المتصفح.',
+              'Notifications work while the app is running, because there is no push server. If you blocked the permission, re-enable it in the browser settings.')}
+          </p>
+        </div>
       </Section>
 
       <Section icon={ShieldCheck} title={t('الخصوصية', 'Privacy')} subtitle={t('من يستطيع رؤية بياناتك', 'Control who can see your information')}>

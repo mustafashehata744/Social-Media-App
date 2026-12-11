@@ -66,7 +66,7 @@ export interface Post {
   source?: 'local' | 'api'
 }
 
-export type ReactionKind = 'like' | 'love' | 'care'
+export type ReactionKind = 'like' | 'love' | 'haha' | 'wow' | 'sad' | 'angry'
 
 export interface StoryReply {
   id: ID
