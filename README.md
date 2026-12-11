@@ -1,5 +1,8 @@
 # تواصل — واجهة موقع تواصل اجتماعي
 
+[![CI](https://github.com/mustafashehata744/Social-Media-App/actions/workflows/ci.yml/badge.svg)](https://github.com/mustafashehata744/Social-Media-App/actions/workflows/ci.yml)
+
+
 واجهة اجتماعية ثنائية اللغة (العربية RTL والإنجليزية LTR)، مبنية بـ **React + Vite + TypeScript + Tailwind CSS + React Router**.
 تستخدم المصادقة وقراءة/إنشاء المنشورات API، بينما ما زالت ميزات اجتماعية أخرى تعمل ببيانات محلية تجريبية في `localStorage`.
 
@@ -165,3 +168,9 @@ npx wrangler secret put TURNSTILE_SECRET -c server/cloudflare/wrangler.jsonc
 ```
 
 يجب استخدام Widget إنتاجي مسموح له باسم موقع الواجهة. لا تستخدم مفاتيح الاختبار في الإنتاج. لا تفعل الخطة المدفوعة أو تضف بطاقة دون إذن. إذا تعطلت الخدمة تُعرض رسالة واضحة، ولا يُستبدل الرد الحقيقي برد مزيف. النسخ غير المعدّة تعرض علامة صريحة على الردود التجريبية.
+
+## Tests
+
+- `npm test` — unit and service tests (Vitest) plus the Cloudflare Worker security checks.
+- `npm run test:e2e` — Playwright journeys against the built app: sign in, post, react, comment, share link, search, friend request, bookmark, story, dark mode, account deletion. Add `E2E_BASE_URL=...` (or `npm run test:e2e:live`) to point the suite at the deployed site.
+- `.github/workflows/ci.yml` runs lint, typecheck, unit tests and the E2E suite on every push and pull request.
