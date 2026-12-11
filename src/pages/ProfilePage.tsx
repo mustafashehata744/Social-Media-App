@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Briefcase, CalendarDays, MapPin, MessageCircle, Pencil, ShieldAlert, ShieldCheck, UserMinus, UserPlus, Users } from 'lucide-react'
+import { BellOff, BellRing, Briefcase, CalendarDays, Image as ImageIcon, MapPin, MessageCircle, Pencil, ShieldAlert, ShieldCheck, UserMinus, UserPlus, Users } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
 import EmptyState from '@/components/ui/EmptyState'
 import PostCard from '@/components/posts/PostCard'
@@ -15,14 +15,14 @@ import { getPostsByAuthor } from '@/services/posts.service'
 import { listStories } from '@/services/stories.service'
 import type { Story } from '@/types'
 import {
-  areFriends, blockUser, canViewProfile, getFollowerIds, getFollowingIds, getFriendIds,
-  getIncomingRequests, getOutgoingRequests, getUser, isBlocked, isFollowing, removeFriend,
-  sendFriendRequest, toggleFollow, unblockUser,
+  areFriends, blockUser, canViewProfile, getFollowerIds, getFollowingIds, getFriends,
+  getIncomingRequests, getOutgoingRequests, getUser, isBlocked, isFollowing, isMuted, removeFriend,
+  sendFriendRequest, toggleFollow, toggleMute, unblockUser,
 } from '@/services/users.service'
 import { getOrCreateConversation } from '@/services/messages.service'
 import { getSettingsSync } from '@/services/settings.service'
 
-type Tab = 'posts' | 'friends' | 'about'
+type Tab = 'posts' | 'photos' | 'friends' | 'about'
 
 export default function ProfilePage() {
   const { id } = useParams()
@@ -50,12 +50,14 @@ export default function ProfilePage() {
   const isMe = profile.id === current.id
   const blocked = !isMe && isBlocked(current.id, profile.id)
   const canView = canViewProfile(current.id, profile.id)
-  const friends = isMe ? getFriendIds(profile.id) : []
   const myPosts = canView ? getPostsByAuthor(profile.id) : []
   const friendship = !isMe && areFriends(current.id, profile.id)
   const following = !isMe && isFollowing(current.id, profile.id)
   const followersCount = getFollowerIds(profile.id).length
   const followingCount = getFollowingIds(profile.id).length
+  const muted = !isMe && isMuted(current.id, profile.id)
+  const profileFriends = canView || isMe ? getFriends(profile.id) : []
+  const photos = myPosts.flatMap((post) => (post.images?.length ? post.images : post.image ? [post.image] : []))
   const outgoing = getOutgoingRequests(current.id).some((request) => request.toId === profile.id)
   const incoming = getIncomingRequests(current.id).some((request) => request.fromId === profile.id)
 
@@ -77,6 +79,15 @@ export default function ProfilePage() {
     try {
       const nowFollowing = await toggleFollow(current!.id, profile!.id)
       toast(nowFollowing ? t('أصبحت تتابع هذا الحساب', 'Now following') : t('تم إلغاء المتابعة', 'Unfollowed'))
+    } catch (error) { toast((error as Error).message, 'error') }
+  }
+
+  async function toggleMuteAction() {
+    try {
+      const nowMuted = await toggleMute(current!.id, profile!.id)
+      toast(nowMuted
+        ? t('تم كتم الحساب: منشوراته مش هتظهر في الخلاصة، والصداقة زي ما هي', 'Muted: their posts stop showing in your feed, the friendship stays')
+        : t('تم إلغاء الكتم', 'Unmuted'))
     } catch (error) { toast((error as Error).message, 'error') }
   }
 
@@ -153,6 +164,9 @@ export default function ProfilePage() {
                     <button onClick={addFriend} className="btn-secondary"><UserPlus size={16} /> {t('إضافة صديق', 'Add friend')}</button>
                   )}
                   <button onClick={openChat} className="btn-secondary"><MessageCircle size={16} /> {t('رسالة', 'Message')}</button>
+                  <button onClick={toggleMuteAction} className="btn-ghost" aria-pressed={muted}>
+                    {muted ? <><BellRing size={16} /> {t('إلغاء الكتم', 'Unmute')}</> : <><BellOff size={16} /> {t('كتم', 'Mute')}</>}
+                  </button>
                   <button onClick={toggleBlock} className="btn-ghost text-rose-500">
                     {blocked ? <><ShieldCheck size={16} /> {t('إلغاء الحظر', 'Unblock')}</> : <><ShieldAlert size={16} /> {t('حظر', 'Block')}</>}
                   </button>
@@ -165,6 +179,8 @@ export default function ProfilePage() {
             <h1 className="flex items-center gap-2 text-2xl font-extrabold text-ink">
               {profile.name}
               {profile.verified && <span className="text-sm font-bold text-sky-500">✓ {t('موثّق', 'Verified')}</span>}
+              {friendship && <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-bold text-primary">{t('صديق', 'Friend')}</span>}
+              {muted && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-bold text-muted">{t('مكتوم', 'Muted')}</span>}
             </h1>
             <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-muted">{profile.bio || t('لم يكتب نبذة بعد.', 'No bio yet.')}</p>
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted">
@@ -184,7 +200,7 @@ export default function ProfilePage() {
       </section>
 
       <div className="card flex border-b border-line">
-        {([['posts', t('المنشورات', 'Posts')], ['friends', t('الأصدقاء', 'Friends')], ['about', t('عن', 'About')]] as const).map(([value, label]) => (
+        {([['posts', t('المنشورات', 'Posts')], ['photos', t('الصور', 'Photos')], ['friends', t('الأصدقاء', 'Friends')], ['about', t('عن', 'About')]] as const).map(([value, label]) => (
           <button
             key={value}
             onClick={() => setTab(value)}
@@ -222,20 +238,39 @@ export default function ProfilePage() {
         )
       )}
 
+      {tab === 'photos' && (
+        photos.length === 0
+          ? <EmptyState icon={ImageIcon} title={t('لا توجد صور', 'No photos')} description={t('أي صور في منشورات هذا الحساب هتظهر هنا.', 'Photos from this account’s posts appear here.')} />
+          : (
+            <div className="card grid grid-cols-2 gap-1 p-1 sm:grid-cols-3">
+              {photos.map((src, index) => (
+                <button
+                  key={`${index}-${src.slice(0, 16)}`}
+                  type="button"
+                  onClick={() => setPreviewImage(src)}
+                  className="aspect-square overflow-hidden bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                  aria-label={t(`عرض الصورة ${index + 1}`, `View photo ${index + 1}`)}
+                >
+                  <img src={src} alt="" loading="lazy" className="h-full w-full object-cover transition hover:scale-105" />
+                </button>
+              ))}
+            </div>
+          )
+      )}
+
       {tab === 'friends' && (
         <div className="card grid gap-3 p-4 sm:grid-cols-2">
-          {!isMe && <p className="col-span-full text-center text-sm text-muted">{t('قائمة أصدقاء هذا المستخدم غير متاحة في النسخة التجريبية', 'This user’s friend list is unavailable in the demo')}</p>}
-          {isMe && friends.length === 0 && <p className="col-span-full text-center text-sm text-muted">{t('لم تضف أصدقاء بعد', 'You have not added any friends yet')}</p>}
-          {isMe && friends.map((friendId) => {
-            const friend = getUser(friendId)
-            if (!friend) return null
-            return (
-              <Link key={friend.id} to={`/profile/${friend.id}`} className="flex items-center gap-3 rounded-xl border border-line p-3 transition hover:border-primary">
-                <Avatar user={friend} size="md" />
-                <div><p className="text-sm font-bold text-ink">{friend.name}</p><p className="text-xs text-muted">{friend.work || t('عضو', 'Member')}</p></div>
-              </Link>
-            )
-          })}
+          {profileFriends.length === 0 && (
+            <p className="col-span-full text-center text-sm text-muted">
+              {isMe ? t('لم تضف أصدقاء بعد', 'You have not added any friends yet') : t('لا يوجد أصدقاء لعرضهم', 'No friends to show')}
+            </p>
+          )}
+          {profileFriends.map((friend) => (
+            <Link key={friend.id} to={`/profile/${friend.id}`} className="flex items-center gap-3 rounded-xl border border-line p-3 transition hover:border-primary">
+              <Avatar user={friend} size="md" />
+              <div><p className="text-sm font-bold text-ink">{friend.name}</p><p className="text-xs text-muted">{friend.work || t('عضو', 'Member')}</p></div>
+            </Link>
+          ))}
         </div>
       )}
 

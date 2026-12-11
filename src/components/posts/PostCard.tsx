@@ -21,7 +21,7 @@ import { postUrl } from '@/lib/urls'
 import { reactionMeta, summarizeReactions } from '@/lib/reactions'
 import { cn, safeImageUrl } from '@/lib/utils'
 import { deletePost, getPost, hidePost, setReaction, sharePost, toggleBookmark, unhidePost, updatePost } from '@/services/posts.service'
-import { getUser } from '@/services/users.service'
+import { areFriends, getUser } from '@/services/users.service'
 import type { Post, ReactionKind } from '@/types'
 
 interface Props {
@@ -73,6 +73,7 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
   if (!user) return null
 
   const mine = post.authorId === user.id
+  const friend = !mine && areFriends(user.id, post.authorId)
   const images = (post.images?.length ? post.images : post.image ? [post.image] : [])
     .map(safeImageUrl)
     .filter((src): src is string => !!src)
@@ -206,6 +207,11 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <Link to={`/profile/${post.authorId}`} className="truncate text-sm font-extrabold text-ink hover:text-primary">{author?.name ?? t('مستخدم', 'User')}</Link>
+            {friend && (
+              <span className="rounded-full bg-primary-soft px-1.5 py-0.5 text-[10px] font-bold text-primary">
+                {t('صديق', 'Friend')}
+              </span>
+            )}
             {post.feeling && <span className="hidden text-xs text-muted sm:inline">{t('يشعر بـ', 'is feeling')} {post.feeling}</span>}
           </div>
           <p className="text-[11px] text-muted">
