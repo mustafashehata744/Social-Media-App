@@ -1,4 +1,5 @@
 import { asArray, firstCount, firstNumber, firstString, idList, isRecord, stringList } from '@/lib/validate'
+import { REACTION_KINDS } from '@/lib/reactions'
 import type { Comment, ReactionKind } from '@/types'
 
 /**
@@ -45,8 +46,6 @@ export interface PostsMeta {
   nextPage?: number | null
 }
 
-const REACTION_KINDS: string[] = ['like', 'love', 'care']
-
 function toAuthor(value: unknown): ApiAuthor | null {
   if (!isRecord(value)) return null
   const id = firstString(value, ['_id', 'id'])
@@ -86,7 +85,7 @@ function toReactions(value: unknown): Record<string, ReactionKind> | undefined {
   if (!isRecord(value)) return undefined
   const entries = Object.entries(value)
     .filter((entry): entry is [string, ReactionKind] =>
-      typeof entry[1] === 'string' && REACTION_KINDS.includes(entry[1]))
+      typeof entry[1] === 'string' && REACTION_KINDS.includes(entry[1] as ReactionKind))
   return entries.length ? Object.fromEntries(entries) : undefined
 }
 

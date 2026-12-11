@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
-import { Bell, Bookmark, Home, LogOut, MessageCircle, Settings, Users, UserRound } from 'lucide-react'
+import { Bell, Bookmark, Home, LogOut, MessageCircle, Moon, Settings, Sun, Users, UserRound } from 'lucide-react'
 import Logo from '@/components/ui/Logo'
 import Avatar from '@/components/ui/Avatar'
 import CommandPalette from '@/components/ui/CommandPalette'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
+import { useTheme } from '@/context/ThemeContext'
 import { unreadCount } from '@/services/notifications.service'
 import { unreadMessagesCount } from '@/services/messages.service'
 import { isApiMode } from '@/services/auth.service'
@@ -23,6 +24,7 @@ const links = [
 export default function TopBar() {
   const { user, logout } = useAuth()
   const { t } = useLanguage()
+  const { isDark, toggleTheme } = useTheme()
   const navigate = useNavigate()
   const version = useDataVersion()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -98,6 +100,11 @@ export default function TopBar() {
               <div className="p-1.5">
                 <MenuItem icon={UserRound} label={t('الملف الشخصي', 'Profile')} onClick={() => { setMenuOpen(false); navigate(`/profile/${user.id}`) }} />
                 <MenuItem icon={Bookmark} label={t('المحفوظات', 'Saved')} onClick={() => { setMenuOpen(false); navigate('/saved') }} />
+                <MenuItem
+                  icon={isDark ? Sun : Moon}
+                  label={isDark ? t('الوضع الفاتح', 'Light mode') : t('الوضع الداكن', 'Dark mode')}
+                  onClick={() => { setMenuOpen(false); toggleTheme() }}
+                />
                 <MenuItem icon={Settings} label={t('الإعدادات', 'Settings')} onClick={() => { setMenuOpen(false); navigate('/settings') }} />
                 <MenuItem icon={LogOut} label={t('تسجيل الخروج', 'Sign out')} danger onClick={() => { setMenuOpen(false); logout(); navigate('/login') }} />
               </div>

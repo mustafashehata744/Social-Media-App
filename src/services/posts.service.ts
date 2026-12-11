@@ -6,6 +6,7 @@ import type { Comment, Poll, Post, ReactionKind, Report, User } from '@/types'
 import { apiRequest, apiRequestWithMeta, getApiToken } from '@/lib/api'
 import { cacheApiUsers } from './users.service'
 import { extractTags } from '@/lib/utils'
+import { reactionMeta } from '@/lib/reactions'
 import { parsePostResponse, parsePostsResponse, type ApiPost } from './posts.api'
 
 export interface PostsPage {
@@ -338,7 +339,8 @@ export async function setReaction(postId: string, userId: string, reaction: Reac
   post.likes = Object.keys(reactions)
   writeSilently(KEYS.posts, all)
   if (!hadReaction && reaction && post.authorId !== userId) {
-    pushNotification({ userId: post.authorId, type: 'like', actorId: userId, text: 'أعجب بمنشورك', href: '/feed' })
+    const label = reactionMeta(reaction).ar
+    pushNotification({ userId: post.authorId, type: 'like', actorId: userId, text: `${label} على منشورك`, href: '/feed' })
   }
   return post
 }

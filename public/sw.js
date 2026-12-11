@@ -1,31 +1,42 @@
 /*
- * Tawasol demo service worker — static assets only.
+ * Tawasol service worker.
  *
- * It is intentionally NOT registered by the app. It does not provide offline
- * support, does not intercept navigation or API requests, and never caches
- * responses from the network. Only the small static assets listed below are
- * cached at install time, and those are served from cache when present.
+ * It does two things: it keeps an offline copy of the app shell so the app
+ * opens without a network, and it shows notifications that the app asks for.
+ * It never caches API responses, so no one's feed is served from a stale cache
+ * and nothing private is stored by the worker.
  */
-const CACHE_NAME = 'tawasol-static-v1'
-const STATIC_ASSETS = ['/icons/icon.svg', '/manifest.webmanifest']
+const CACHE = 'tawasol-shell-v1'
+const SCOPE = self.registration.scope
+const SHELL = `${SCOPE}index.html`
+const PRECACHE = [
+  `${SCOPE}`,
+  SHELL,
+  `${SCOPE}manifest.webmanifest`,
+  `${SCOPE}icons/icon.svg`,
+  `${SCOPE}icons/icon-192.png`,
+  `${SCOPE}icons/icon-512.png`,
+]
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(STATIC_ASSETS))
-      .then(() => self.skipWaiting())
-      .catch(() => self.skipWaiting()),
-  )
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE)
+    // One missing file must not fail the whole install.
+    await Promise.all(PRECACHE.map((url) => cache.add(url).catch(() => undefined)))
+    await self.skipWaiting()
+  })())
 })
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)),
-      ))
-      .then(() => self.clients.claim()),
-  )
+  event.waitUntil((async () => {
+    const keys = await caches.keys()
+    await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))
+    await self.clients.claim()
+  })())
+})
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting()
 })
 
 self.addEventListener('fetch', (event) => {
@@ -35,13 +46,54 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
   if (url.pathname.startsWith('/api/')) return
-  if (request.mode === 'navigate') return
 
-  // Only pre-cached static resources are handled. Everything else goes to the network.
-  const staticDestinations = ['style', 'script', 'image', 'font', 'manifest']
-  if (!staticDestinations.includes(request.destination)) return
+  // Pages: network first, then the cached shell, so an offline open still works.
+  if (request.mode === 'navigate') {
+    event.respondWith((async () => {
+      try {
+        const fresh = await fetch(request)
+        if (fresh.ok) {
+          const cache = await caches.open(CACHE)
+          await cache.put(SHELL, fresh.clone())
+        }
+        return fresh
+      } catch {
+        const cache = await caches.open(CACHE)
+        const cached = await cache.match(SHELL)
+        return cached || Response.error()
+      }
+    })())
+    return
+  }
 
-  event.respondWith(
-    caches.match(request).then((cached) => cached || fetch(request)),
-  )
+  // Build assets are content-hashed, so cache first and refresh in the background.
+  const cacheable = ['script', 'style', 'font', 'image', 'manifest']
+  if (!cacheable.includes(request.destination)) return
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE)
+    const cached = await cache.match(request)
+    const network = fetch(request)
+      .then(async (response) => {
+        if (response.ok) await cache.put(request, response.clone())
+        return response
+      })
+      .catch(() => cached)
+    return cached || network
+  })())
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const target = (event.notification.data && event.notification.data.href) || `${SCOPE}#/feed`
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    const open = all.find((client) => client.url.startsWith(SCOPE))
+    if (open) {
+      await open.focus()
+      if ('navigate' in open) await open.navigate(target)
+      return
+    }
+    await self.clients.openWindow(target)
+  })())
 })

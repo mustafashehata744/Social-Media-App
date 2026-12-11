@@ -16,9 +16,20 @@
     <meta name="twitter:card" content="summary" />
 
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
-    <link rel="apple-touch-icon" href="/icons/icon.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <!-- public/sw.js is intentionally not registered here; no offline claims are made. -->
+    <script>
+      // Apply the saved theme before first paint so the app never flashes light.
+      (function () {
+        try {
+          var stored = JSON.parse(localStorage.getItem('tawasol:theme') || '"system"')
+          var dark = stored === 'dark' ||
+            (stored !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.classList.toggle('dark', dark)
+          document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+        } catch (error) { /* a broken preference must never block the app */ }
+      })()
+    </script>
 
     <!--
       Development note: @vitejs/plugin-react injects an inline module script for React Refresh,
