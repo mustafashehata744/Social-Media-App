@@ -9,6 +9,7 @@ const settingFor: Partial<Record<NotificationType, keyof UserSettings>> = {
   comment: 'notifyComments',
   friend: 'notifyFriends',
   message: 'notifyMessages',
+  mention: 'notifyMentions',
 }
 
 interface PushInput {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
-import { Bell, Bookmark, Home, LogOut, MessageCircle, Moon, Settings, Sun, Users, UserRound } from 'lucide-react'
+import { Bell, Bookmark, FileText, Home, LogOut, MessageCircle, Moon, Settings, Sun, Users, UserRound } from 'lucide-react'
 import Logo from '@/components/ui/Logo'
 import Avatar from '@/components/ui/Avatar'
 import CommandPalette from '@/components/ui/CommandPalette'
@@ -100,6 +100,7 @@ export default function TopBar() {
               <div className="p-1.5">
                 <MenuItem icon={UserRound} label={t('الملف الشخصي', 'Profile')} onClick={() => { setMenuOpen(false); navigate(`/profile/${user.id}`) }} />
                 <MenuItem icon={Bookmark} label={t('المحفوظات', 'Saved')} onClick={() => { setMenuOpen(false); navigate('/saved') }} />
+                <MenuItem icon={FileText} label={t('المسودات والمجدولة', 'Drafts & scheduled')} onClick={() => { setMenuOpen(false); navigate('/drafts') }} />
                 <MenuItem
                   icon={isDark ? Sun : Moon}
                   label={isDark ? t('الوضع الفاتح', 'Light mode') : t('الوضع الداكن', 'Dark mode')}

@@ -68,6 +68,37 @@ export interface Post {
 
 export type ReactionKind = 'like' | 'love' | 'haha' | 'wow' | 'sad' | 'angry'
 
+export interface Collection {
+  id: ID
+  userId: ID
+  name: string
+  postIds: ID[]
+  createdAt: string
+}
+
+export interface PostDraft {
+  id: ID
+  authorId: ID
+  content: string
+  images: string[]
+  feeling?: string
+  updatedAt: string
+}
+
+export type ScheduledStatus = 'scheduled' | 'published' | 'canceled'
+
+export interface ScheduledPost {
+  id: ID
+  authorId: ID
+  content: string
+  images: string[]
+  feeling?: string
+  publishAt: string
+  status: ScheduledStatus
+  createdAt: string
+  publishedPostId?: ID
+}
+
 export interface StoryReply {
   id: ID
   authorId: ID
@@ -115,7 +146,7 @@ export interface Conversation {
   typing?: ID[]
 }
 
-export type NotificationType = 'like' | 'comment' | 'friend' | 'message' | 'share' | 'system'
+export type NotificationType = 'like' | 'comment' | 'friend' | 'message' | 'share' | 'mention' | 'system'
 
 export interface AppNotification {
   id: ID
@@ -139,6 +170,7 @@ export interface UserSettings {
   notifyComments: boolean
   notifyFriends: boolean
   notifyMessages: boolean
+  notifyMentions: boolean
   privateAccount: boolean
   showEmail: boolean
   themeSchedule?: boolean

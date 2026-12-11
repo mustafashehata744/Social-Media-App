@@ -110,6 +110,28 @@ export async function updateUser(id: string, patch: Partial<User>): Promise<User
   return updated
 }
 
+/** The @handle a person is mentioned by: their name, spaces turned into underscores. */
+export function handleFor(user: User): string {
+  return user.name.trim().replace(/\s+/g, '_').toLowerCase()
+}
+
+export function findUserByHandle(handle: string): User | undefined {
+  const clean = handle.replace(/^@/, '').toLowerCase()
+  return read<User[]>(KEYS.users, []).find((user) => handleFor(user) === clean)
+}
+
+/** People to offer while the user is typing an @mention. */
+export function mentionSuggestions(query: string, excludeUserId?: string, limit = 5): User[] {
+  ensureDB()
+  const clean = query.replace(/^@/, '').trim().toLowerCase()
+  return read<User[]>(KEYS.users, [])
+    .filter((user) => user.id !== excludeUserId)
+    .filter((user) => !clean ||
+      user.name.toLowerCase().includes(clean) ||
+      handleFor(user).includes(clean.replace(/\s+/g, '_')))
+    .slice(0, limit)
+}
+
 export function getFriendIds(userId: string): string[] {
   return requests()
     .filter((request) => request.status === 'accepted')
