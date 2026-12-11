@@ -234,6 +234,7 @@ export default function PostComposer({ onCreated }: { onCreated: () => void }) {
           value={content}
           onChange={(event) => { setContent(event.target.value); syncMention(event.target) }}
           onKeyUp={(event) => syncMention(event.currentTarget)}
+          onKeyDown={(event) => { if (event.key === 'Escape' && mention) { event.stopPropagation(); setMention(null) } }}
           onClick={(event) => syncMention(event.currentTarget)}
           onBlur={() => {
             blurTimer.current = window.setTimeout(() => setMention(null), 150)
