@@ -4,7 +4,7 @@ import { KEYS, ensureDB } from './db'
 import { pushNotification } from './notifications.service'
 import type { Comment, Poll, Post, ReactionKind, Report, User } from '@/types'
 import { apiRequest, apiRequestWithMeta, getApiToken } from '@/lib/api'
-import { cacheApiUsers, findUserByHandle } from './users.service'
+import { cacheApiUsers, findUserByHandle, getMutedIds } from './users.service'
 import { extractMentions, extractTags } from '@/lib/utils'
 import { reactionMeta } from '@/lib/reactions'
 import { parsePostResponse, parsePostsResponse, type ApiPost } from './posts.api'
@@ -92,6 +92,7 @@ function cacheApiPosts(apiPosts: Post[]): void {
 export async function listPostsPage(viewerId: string | undefined, page = 1, limit = 10): Promise<PostsPage> {
   ensureDB()
   const hidden = viewerId ? read<Record<string, string[]>>(KEYS.hiddenPosts, {})[viewerId] ?? [] : []
+  const muted = viewerId ? getMutedIds(viewerId) : []
   const localSession = read<{ userId: string } | null>(KEYS.session, null)
   if (!localSession && getApiToken()) {
     const result = await apiRequestWithMeta(`/posts/feed?only=all&page=${page}&limit=${limit}`)
@@ -110,7 +111,7 @@ export async function listPostsPage(viewerId: string | undefined, page = 1, limi
     const reactionOverrides = read<Record<string, Record<string, ReactionKind>>>(KEYS.reactionOverrides, {})
     const deletedPosts = read<string[]>(KEYS.deletedPosts, [])
     const apiPosts = rawPosts
-      .filter((post) => !deletedPosts.includes(post.id) && !hidden.includes(post.id))
+      .filter((post) => !deletedPosts.includes(post.id) && !hidden.includes(post.id) && !muted.includes(post.authorId))
       .map(mapApiPost).map((post) => {
         const reactions = reactionOverrides[post.id]
         if (!reactions) return post
@@ -126,7 +127,7 @@ export async function listPostsPage(viewerId: string | undefined, page = 1, limi
   }
 
   await delay(220)
-  const all = posts().filter((post) => !hidden.includes(post.id))
+  const all = posts().filter((post) => !hidden.includes(post.id) && !muted.includes(post.authorId))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const start = (page - 1) * limit
   const pagePosts = all.slice(start, start + limit)
@@ -163,7 +164,8 @@ export function getHiddenPostIds(viewerId: string): string[] {
 /** The store's view of the feed for one viewer: no hidden or deleted posts. */
 export function getVisiblePosts(viewerId: string): Post[] {
   const hidden = getHiddenPostIds(viewerId)
-  return posts().filter((post) => !hidden.includes(post.id))
+  const muted = getMutedIds(viewerId)
+  return posts().filter((post) => !hidden.includes(post.id) && !muted.includes(post.authorId))
 }
 
 export async function listPosts(viewerId?: string): Promise<Post[]> {
