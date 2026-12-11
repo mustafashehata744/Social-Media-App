@@ -3,6 +3,27 @@
 واجهة اجتماعية ثنائية اللغة (العربية RTL والإنجليزية LTR)، مبنية بـ **React + Vite + TypeScript + Tailwind CSS + React Router**.
 تستخدم المصادقة وقراءة/إنشاء المنشورات API، بينما ما زالت ميزات اجتماعية أخرى تعمل ببيانات محلية تجريبية في `localStorage`.
 
+## In English (short version)
+
+Tawasol is a bilingual (Arabic RTL / English LTR) social feed built as a portfolio project with **React 19 + Vite + TypeScript (strict) + Tailwind + React Router**, deployed to GitHub Pages.
+
+**What is real:** sign-in and sign-up against an HTTP API, the feed (`GET /posts/feed`), creating posts (`POST /posts`), image compression before upload, RTL/LTR layout, dark mode, keyboard-accessible dialogs, and a Cloudflare Worker that proxies an AI helper so no server key ships in the bundle.
+
+**What is a demo:** messages, stories, notifications, friends, polls and reactions/comments on API posts are stored in the browser only. There is no shared backend for them, so two people do not see each other's data. Demo accounts and the demo reset code are inside the bundle on purpose, which is fine for a demo and would not be for a product.
+
+**Known tradeoffs:** `HashRouter` keeps deep links working on GitHub Pages without a 404 redirect; images are stored as data URLs in `localStorage` (4.5 MB budget) rather than IndexedDB; the API is the course's shared training server, so it can change or go away.
+
+**Run it:**
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm test         # 53 tests: services, API boundary, URL building, one interaction test
+npm run build    # typecheck + production build
+```
+
+Code review notes live in `src/lib` (validation and URL helpers) and `src/services/posts.api.ts` (one normalised shape per API object). Next steps would be moving images to IndexedDB and adding an offline queue for failed writes.
+
 > **تنبيه مهم:** المشروع غير جاهز بعد كمنتج متكامل. رمز جلسة API يُخزَّن في `sessionStorage` (يُمسح بإغلاق التبويب)، وبيانات المستخدم المؤقتة في `localStorage`، وبعض الميزات ما زالت محلية. لا تستخدم بيانات حقيقية قبل إعداد المصادقة والتخزين الآمنين على الخادم. أثناء الجلسة المحلية يظهر شعار «وضع تجريبي» في الشريط العلوي.
 
 ## الديمو المباشر
@@ -108,7 +129,9 @@ POST /posts
 - **الرسائل** محلية بالكامل، وعلامات التسليم والقراءة (✓✓) محاكاة بمؤقت وليست إشعارات حقيقية بين مستخدمين.
 - **التفاعلات والتعليقات** على منشورات الـAPI تُحفظ محليًا على الجهاز ولا تصل للخادم.
 
-المفاتيح المحلية تبدأ بـ `tawasol:*`. عند أي تعديل، يُطلق حدث `tawasol:changed` (انظر `lib/storage.ts`) لتتحدث الواجهة تلقائيًا عبر `useDataVersion`.
+المفاتيح المحلية تبدأ بـ `tawasol:*`. القيم المقروءة تُحفظ في الذاكرة داخل `lib/storage.ts` حتى لا يُعاد تحليل المخزن كله مع كل قراءة، ومع كل كتابة يزيد عدّاد إصدار ويُطلق حدث `tawasol:changed`، فتتحدث الواجهة عبر `useDataVersion` من غير أي طلب شبكة.
+
+استجابات الـAPI تُقرأ كـ`unknown` وتُفحص مرة واحدة عند الحدود في `lib/validate.ts` و`src/services/posts.api.ts`، فلا يصل للواجهة شكل لم يتأكد منه الكود. وأخطاء الشبكة كلها من نوع `ApiError` (شبكة / مهلة / جلسة منتهية / خطأ خادم)، وللفيد حالة خطأ بزر «حاول تاني» بدل رسالة «لا توجد منشورات».
 
 > كلمة المرور في الحسابات التجريبية موجودة للعرض فقط. لا تُخزّن كلمات مرور المستخدمين في الواجهة؛ إدارة الجلسات الآمنة مسؤولية الخادم.
 

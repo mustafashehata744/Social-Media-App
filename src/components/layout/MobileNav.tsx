@@ -29,6 +29,7 @@ export default function MobileNav() {
           <NavLink
             key={label}
             to={to}
+            aria-label={count && count > 0 ? `${label} (${count})` : label}
             className={({ isActive }) => cn(
               'relative flex flex-col items-center gap-1 py-2.5 text-[10px] font-bold transition',
               isActive ? 'text-primary' : 'text-muted',
@@ -38,7 +39,7 @@ export default function MobileNav() {
               <Icon size={21} strokeWidth={2} />
               {!!count && count > 0 && (
                 <span className="absolute -left-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-rose-500 px-0.5 text-[9px] text-white">
-                  {count > 9 ? '٩+' : count}
+                  {count > 9 ? t('٩+', '9+') : count}
                 </span>
               )}
             </span>

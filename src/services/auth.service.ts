@@ -2,6 +2,7 @@ import { pick } from '@/lib/lang'
 import { delay, read, remove, uid, write } from '@/lib/storage'
 import { emailIsValid } from '@/lib/utils'
 import { hashPassword, verifyPassword } from '@/lib/security'
+import { firstString, isRecord } from '@/lib/validate'
 import { DEMO_RESET_CODE } from '@/data/demo'
 import { defaultSettings } from '@/data/seed'
 import { KEYS, ensureDB } from './db'
@@ -12,70 +13,52 @@ import {
 } from '@/lib/api'
 import avatar1 from '@/img/demo-avatar-1.jpg'
 
-interface ApiUser {
-  _id?: string
-  id?: string
-  name?: string
-  username?: string
-  email?: string
-  profilePhoto?: string
-  photo?: string
-  avatar?: string
-  image?: string
-  bio?: string
-  location?: string
-  work?: string
-  cover?: string
-  createdAt?: string
-  joinedAt?: string
-}
-
-interface AuthApiPayload {
-  token?: string
-  accessToken?: string
-  user?: ApiUser
-  data?: ApiUser | AuthApiPayload
-}
-
 interface PasswordReset {
   userId: string
   code: string
   expiresAt: string
 }
 
-function apiUserToUser(apiUser: ApiUser): User {
+/** One normalised user from the auth response, validated field by field. */
+function toApiUser(value: unknown): User | null {
+  if (!isRecord(value)) return null
+  const id = firstString(value, ['_id', 'id'])
+  const name = firstString(value, ['name', 'username'])
+  if (!id || !name) return null
   return {
-    id: apiUser._id || apiUser.id || '',
-    name: apiUser.name || apiUser.username || '',
-    email: apiUser.email || '',
-    avatar: apiUser.profilePhoto || apiUser.photo || apiUser.avatar || apiUser.image || '',
-    bio: apiUser.bio || '',
-    location: apiUser.location || '',
-    work: apiUser.work || '',
-    cover: apiUser.cover || 'from-sky-400 via-indigo-500 to-violet-600',
-    joinedAt: apiUser.joinedAt || apiUser.createdAt || new Date().toISOString(),
+    id,
+    name,
+    email: firstString(value, ['email']) ?? '',
+    avatar: firstString(value, ['profilePhoto', 'photo', 'avatar', 'image']) ?? '',
+    bio: firstString(value, ['bio']) ?? '',
+    location: firstString(value, ['location']) ?? '',
+    work: firstString(value, ['work']) ?? '',
+    cover: firstString(value, ['cover']) ?? 'from-sky-400 via-indigo-500 to-violet-600',
+    joinedAt: firstString(value, ['joinedAt', 'createdAt']) ?? new Date().toISOString(),
   }
+}
+
+/**
+ * Sign-in and sign-up responses nest differently across the API (`data`, a bare
+ * user, `token` vs `accessToken`). This reads every accepted shape once and
+ * returns either a real user and token or nulls.
+ */
+function parseAuthResponse(raw: unknown): { token: string | null; user: User | null } {
+  if (!isRecord(raw)) return { token: null, user: null }
+  const nested = isRecord(raw.data) ? raw.data : undefined
+  const token = firstString(raw, ['token', 'accessToken'])
+    ?? (nested ? firstString(nested, ['token', 'accessToken']) : undefined)
+    ?? null
+  const user = toApiUser(raw.user)
+    ?? (nested ? toApiUser(nested.user) : null)
+    ?? (nested && !nested.token && !nested.accessToken ? toApiUser(nested) : null)
+    ?? toApiUser(raw)
+  return { token, user }
 }
 
 function cacheApiUser(user: User): User {
   setCachedApiUser(user)
   return user
-}
-
-function resolveAuthPayload(payload: AuthApiPayload): { token: string | null; user: ApiUser | null } {
-  if (payload.data && typeof payload.data === 'object') {
-    const nested = payload.data as AuthApiPayload
-    if (nested.token || nested.accessToken || nested.user) {
-      return {
-        token: payload.token || payload.accessToken || nested.token || nested.accessToken || null,
-        user: payload.user || nested.user || null,
-      }
-    }
-  }
-  return {
-    token: payload.token || payload.accessToken || null,
-    user: payload.user || (payload.data as ApiUser) || (payload as unknown as ApiUser),
-  }
 }
 
 export interface RegisterInput {
@@ -143,14 +126,12 @@ export async function login(email: string, password: string): Promise<User> {
 
 /** Signs in against the remote API and caches the returned session. Exported for direct API-path tests. */
 export async function loginWithApi(email: string, password: string): Promise<User> {
-  const payload = await apiRequest<AuthApiPayload>('/users/signin', {
+  const { token, user: serverUser } = parseAuthResponse(await apiRequest('/users/signin', {
     method: 'POST',
     body: JSON.stringify({ login: email.trim(), email: email.trim(), password }),
-  })
-  const { token, user: apiUser } = resolveAuthPayload(payload)
+  }))
   if (!token) throw new Error(pick('لم يرجع الخادم رمز تسجيل الدخول', 'The server did not return a login token'))
-  if (!apiUser || typeof apiUser !== 'object') throw new Error(pick('لم يرجع الخادم بيانات المستخدم', 'The server did not return user data'))
-  const serverUser = apiUserToUser(apiUser)
+  if (!serverUser) throw new Error(pick('لم يرجع الخادم بيانات المستخدم', 'The server did not return user data'))
   const cachedUser = getCachedApiUser()
   setApiToken(token)
   remove(KEYS.session)
@@ -210,7 +191,7 @@ export async function registerWithApi(input: RegisterInput): Promise<User> {
   const name = input.name.trim()
   const username = (input.username || name).trim().toLowerCase()
   const email = input.email.trim().toLowerCase()
-  const payload = await apiRequest<AuthApiPayload>('/users/signup', {
+  const { token, user: serverUser } = parseAuthResponse(await apiRequest('/users/signup', {
     method: 'POST',
     body: JSON.stringify({
       name,
@@ -221,11 +202,9 @@ export async function registerWithApi(input: RegisterInput): Promise<User> {
       dateOfBirth: input.dateOfBirth,
       gender: input.gender,
     }),
-  })
-  const { token, user: apiUser } = resolveAuthPayload(payload)
+  }))
   if (!token) throw new Error(pick('لم يرجع الخادم رمز تسجيل الدخول', 'The server did not return a login token'))
-  if (!apiUser || typeof apiUser !== 'object') throw new Error(pick('لم يرجع الخادم بيانات المستخدم', 'The server did not return user data'))
-  const serverUser = apiUserToUser(apiUser)
+  if (!serverUser) throw new Error(pick('لم يرجع الخادم بيانات المستخدم', 'The server did not return user data'))
   const cachedUser = getCachedApiUser()
   setApiToken(token)
   remove(KEYS.session)

@@ -5,11 +5,12 @@ import PostComposer from '@/components/posts/PostComposer'
 import PostCard from '@/components/posts/PostCard'
 import StoriesRail from '@/components/stories/StoriesRail'
 import EmptyState from '@/components/ui/EmptyState'
+import ErrorState from '@/components/ui/ErrorState'
 import { PostSkeleton } from '@/components/ui/Skeletons'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { useDataVersion } from '@/hooks/useDataVersion'
-import { findPostById, listPostsPage } from '@/services/posts.service'
+import { findPostById, getHiddenPostIds, getVisiblePosts, listPostsPage } from '@/services/posts.service'
 import { getFriendIds } from '@/services/users.service'
 import { cn } from '@/lib/utils'
 import type { Post } from '@/types'
@@ -28,6 +29,7 @@ export default function FeedPage() {
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [loadError, setLoadError] = useState<Error | null>(null)
   const [hasMore, setHasMore] = useState(true)
   const [nextPage, setNextPage] = useState<number | null>(1)
   const [filter, setFilter] = useState<'all' | 'friends'>('all')
@@ -64,8 +66,10 @@ export default function FeedPage() {
       setPosts((current) => mergePosts(current, result.posts, replace))
       setHasMore(result.hasMore)
       setNextPage(result.nextPage)
-    } catch {
-      // Keep the already loaded posts visible; the old feed is better than an empty screen.
+      setLoadError(null)
+    } catch (error) {
+      // Say what went wrong and offer a retry. The posts already on screen stay.
+      setLoadError(error instanceof Error ? error : new Error(String(error)))
     } finally {
       if (page === 1) {
         loadingRef.current = false
@@ -79,12 +83,22 @@ export default function FeedPage() {
 
   useEffect(() => { void loadPage(1, true) }, [loadPage])
 
-  // Local writes emit tawasol:changed. Merge page 1 instead of resetting the whole feed.
+  // Local writes emit tawasol:changed. Merge what changed in the store instead of
+  // refetching the whole feed: saving a post must not cost a network round trip.
   useEffect(() => {
     if (version === versionRef.current) return
     versionRef.current = version
-    if (version > 0) void loadPage(1, false)
-  }, [version, loadPage])
+    if (version === 0) return
+    const local = getVisiblePosts(userId ?? '')
+    const hidden = getHiddenPostIds(userId ?? '')
+    const localById = new Map(local.map((post) => [post.id, post]))
+    setPosts((current) => mergePosts(
+      current
+        .filter((post) => !hidden.includes(post.id))
+        .map((post) => localById.get(post.id) ?? post),
+      [...localById.values()],
+    ))
+  }, [version, userId])
 
   useEffect(() => {
     const target = loadMoreRef.current
@@ -165,6 +179,13 @@ export default function FeedPage() {
 
       {loading ? (
         <div className="space-y-4"><PostSkeleton /><PostSkeleton /></div>
+      ) : loadError && visible.length === 0 ? (
+        <ErrorState
+          title={t('تعذّر تحميل المنشورات', 'Could not load posts')}
+          description={loadError.message}
+          retryLabel={t('حاول تاني', 'Try again')}
+          onRetry={() => void loadPage(1, true)}
+        />
       ) : visible.length === 0 ? (
         <EmptyState
           icon={Newspaper}
@@ -174,6 +195,16 @@ export default function FeedPage() {
         />
       ) : (
         <div className="space-y-4">
+          {loadError && (
+            <div className="card flex flex-wrap items-center justify-between gap-2 px-4 py-3" role="alert">
+              <p className="text-xs font-bold text-rose-500">
+                {t('مش قادرين نحدّث الفيد دلوقتي. اللي عندك على الشاشة لسه ظاهر.', 'We could not refresh the feed. What you see is still here.')}
+              </p>
+              <button type="button" onClick={() => void loadPage(1, true)} className="btn-secondary">
+                {t('حاول تاني', 'Try again')}
+              </button>
+            </div>
+          )}
           {visible.map((post) => (
             <PostCard
               key={post.id}
@@ -188,7 +219,7 @@ export default function FeedPage() {
           ))}
           <div ref={loadMoreRef} className="h-1" />
           {loadingMore && <PostSkeleton />}
-          {!hasMore && visible.length > 3 && (
+          {!hasMore && !loadError && visible.length > 3 && (
             <p className="py-4 text-center text-xs text-muted">{t('وصلت لنهاية المنشورات', 'You’re all caught up')}</p>
           )}
         </div>

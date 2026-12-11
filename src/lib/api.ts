@@ -10,6 +10,31 @@ export const API_BASE_URL = (
 export const API_TOKEN_KEY = 'tawasol:api-token'
 export const API_USER_KEY = 'tawasol:api-user'
 
+/** How long a single API call may take before the user is told it failed. */
+export const API_TIMEOUT_MS = 15000
+
+export type ApiErrorKind = 'network' | 'timeout' | 'auth' | 'server' | 'client' | 'response'
+
+/**
+ * Every failed request is one of these, so screens can tell "you are offline"
+ * apart from "the server is down" and show the right message and retry.
+ */
+export class ApiError extends Error {
+  readonly kind: ApiErrorKind
+  readonly status?: number
+
+  constructor(message: string, kind: ApiErrorKind, status?: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.kind = kind
+    this.status = status
+  }
+}
+
+export function isApiError(error: unknown): error is ApiError {
+  return error instanceof ApiError
+}
+
 function isCachedApiUser(value: unknown): value is User {
   return typeof value === 'object' && value !== null &&
     'id' in value && typeof value.id === 'string' &&
@@ -58,8 +83,7 @@ export function getCachedApiUser(): User | null {
     const user: unknown = JSON.parse(cached)
     if (isCachedApiUser(user)) return user
   } catch {
-    localStorage.removeItem(API_USER_KEY)
-    return null
+    // fall through to the cleanup below
   }
 
   localStorage.removeItem(API_USER_KEY)
@@ -109,31 +133,38 @@ export function clearApiSession(): void {
   }
 }
 
-interface ApiEnvelope<T> {
+interface ApiEnvelope {
   success?: boolean
   message?: string
-  data?: T
+  data?: unknown
   errors?: unknown
 }
 
-export async function apiRequest<T>(
-  path: string,
-  options: RequestInit = {},
-): Promise<T> {
-  const result = await apiRequestWithMeta<T>(path, options)
-  return result.data
-}
-
-export interface ApiResult<T> {
-  data: T
+export interface ApiResult {
+  /** Raw `data` from the envelope. Callers validate it before using it. */
+  data: unknown
   meta?: Record<string, unknown>
   message?: string
 }
 
-export async function apiRequestWithMeta<T>(
+/**
+ * Performs one API call. The response body is returned as `unknown`: nothing
+ * downstream may assume a shape the server did not prove. Each service parses
+ * it once, at the boundary.
+ */
+export async function apiRequest(
   path: string,
   options: RequestInit = {},
-): Promise<ApiResult<T>> {
+): Promise<unknown> {
+  const result = await apiRequestWithMeta(path, options)
+  return result.data
+}
+
+export async function apiRequestWithMeta(
+  path: string,
+  options: RequestInit = {},
+  timeoutMs: number = API_TIMEOUT_MS,
+): Promise<ApiResult> {
   const token = getApiToken()
   const headers = new Headers(options.headers)
   headers.set('Accept', 'application/json')
@@ -142,18 +173,44 @@ export async function apiRequestWithMeta<T>(
   }
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
-  const response = await fetch(`${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`, {
-    ...options,
-    headers,
-  })
+  const controller = new AbortController()
+  const external = options.signal
+  const abortFromCaller = () => controller.abort()
+  external?.addEventListener('abort', abortFromCaller)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`, {
+      ...options,
+      headers,
+      signal: controller.signal,
+    })
+  } catch (error) {
+    if (external?.aborted) throw error
+    if (controller.signal.aborted) {
+      throw new ApiError(
+        pick('الخادم استغرق وقتًا طويلًا للرد. جرّب تاني.', 'The server took too long to respond. Try again.'),
+        'timeout',
+      )
+    }
+    throw new ApiError(
+      pick('مش قادر أوصل للخادم. اتأكد من الإنترنت وجرّب تاني.', 'Cannot reach the server. Check your connection and try again.'),
+      'network',
+    )
+  } finally {
+    clearTimeout(timer)
+    external?.removeEventListener('abort', abortFromCaller)
+  }
 
   const text = await response.text()
-  let payload: ApiEnvelope<T> | null = null
+  let payload: ApiEnvelope | null = null
   if (text) {
     try {
-      payload = JSON.parse(text) as ApiEnvelope<T>
+      const parsed: unknown = JSON.parse(text)
+      payload = typeof parsed === 'object' && parsed !== null ? parsed as ApiEnvelope : null
     } catch {
-      throw new Error(text)
+      payload = null
     }
   }
 
@@ -161,19 +218,51 @@ export async function apiRequestWithMeta<T>(
 
   if (!response.ok || payload?.success === false) {
     const details = payload?.errors
-    const errorMessage = Array.isArray(details)
-      ? details.join(', ')
+    const detailMessage = Array.isArray(details)
+      ? details.filter((item): item is string => typeof item === 'string').join(', ')
       : typeof details === 'string'
         ? details
-        : payload?.message
-    throw new Error(errorMessage || `API request failed (${response.status})`)
+        : undefined
+    throw new ApiError(
+      detailMessage || payload?.message || failureMessage(response.status),
+      kindForStatus(response.status),
+      response.status,
+    )
+  }
+
+  if (text && payload === null) {
+    // A 2xx that is not JSON: the page cannot render anything useful from it.
+    throw new ApiError(
+      pick('رد غير متوقع من الخادم. جرّب تاني.', 'Unexpected response from the server. Try again.'),
+      'response',
+      response.status,
+    )
   }
 
   return {
-    data: (payload?.data ?? payload ?? null) as T,
-    meta: payload && typeof payload === 'object' && 'meta' in payload
+    data: payload?.data ?? payload ?? null,
+    meta: payload && typeof payload === 'object' && 'meta' in payload && typeof payload.meta === 'object' && payload.meta !== null
       ? payload.meta as Record<string, unknown>
       : undefined,
     message: payload?.message,
   }
+}
+
+function kindForStatus(status: number): ApiErrorKind {
+  if (status === 401) return 'auth'
+  if (status >= 500) return 'server'
+  return 'client'
+}
+
+function failureMessage(status: number): string {
+  if (status === 401) {
+    return pick('انتهت الجلسة. سجّل الدخول من جديد.', 'Your session expired. Sign in again.')
+  }
+  if (status >= 500) {
+    return pick(
+      `الخادم عليه مشكلة دلوقتي (${status}). جرّب تاني بعد شوية.`,
+      `The server is having problems (${status}). Try again shortly.`,
+    )
+  }
+  return pick(`الطلب مرفوض (${status}).`, `The request was rejected (${status}).`)
 }

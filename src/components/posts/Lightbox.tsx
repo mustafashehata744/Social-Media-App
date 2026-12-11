@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { useLanguage } from '@/context/LanguageContext'
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
 
 interface Props {
@@ -16,6 +17,8 @@ export default function Lightbox({ images, index, onIndexChange, onClose }: Prop
   const dialogRef = useRef<HTMLDivElement>(null)
   const total = images.length
   useFocusTrap(dialogRef, true)
+  // The shared lock, so a modal opened on top of the lightbox cannot unlock the page.
+  useBodyScrollLock(true)
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -24,10 +27,8 @@ export default function Lightbox({ images, index, onIndexChange, onClose }: Prop
       if (event.key === 'ArrowRight') onIndexChange((index - 1 + total) % total)
     }
     document.addEventListener('keydown', handleKey)
-    document.body.style.overflow = 'hidden'
     return () => {
       document.removeEventListener('keydown', handleKey)
-      document.body.style.overflow = ''
     }
   }, [index, total, onClose, onIndexChange])
 

@@ -63,14 +63,15 @@ export default function TopBar() {
               key={to}
               to={to}
               title={label}
+              aria-label={label}
               className={({ isActive }) => cn(
                 'relative grid h-10 w-10 place-items-center rounded-xl transition',
                 isActive ? 'bg-primary-soft text-primary' : 'bg-surface-2 text-muted hover:text-ink',
               )}
             >
               <Icon size={20} />
-              {to === '/messages' && messages > 0 && <Badge count={messages} />}
-              {to === '/notifications' && notices > 0 && <Badge count={notices} />}
+              {to === '/messages' && messages > 0 && <Badge count={messages} overflow={t('٩+', '9+')} />}
+              {to === '/notifications' && notices > 0 && <Badge count={notices} overflow={t('٩+', '9+')} />}
             </NavLink>
             )
           })}
@@ -108,10 +109,10 @@ export default function TopBar() {
   )
 }
 
-function Badge({ count }: { count: number }) {
+function Badge({ count, overflow }: { count: number; overflow: string }) {
   return (
     <span className="absolute -left-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-extrabold text-white">
-      {count > 9 ? '٩+' : count}
+      {count > 9 ? overflow : count}
     </span>
   )
 }

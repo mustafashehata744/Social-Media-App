@@ -1,11 +1,12 @@
 import { pick } from '@/lib/lang'
-import { delay, read, uid, write, writeSilently } from '@/lib/storage'
+import { delay, getStorageVersion, read, uid, write, writeSilently } from '@/lib/storage'
 import { KEYS, ensureDB } from './db'
 import { pushNotification } from './notifications.service'
 import type { Comment, Poll, Post, ReactionKind, Report, User } from '@/types'
 import { apiRequest, apiRequestWithMeta, getApiToken } from '@/lib/api'
 import { cacheApiUsers } from './users.service'
 import { extractTags } from '@/lib/utils'
+import { parsePostResponse, parsePostsResponse, type ApiPost } from './posts.api'
 
 export interface PostsPage {
   posts: Post[]
@@ -13,127 +14,30 @@ export interface PostsPage {
   nextPage: number | null
 }
 
-interface ApiPost {
-  _id?: string
-  id?: string
-  authorId?: string
-  userId?: string
-  ownerId?: string
-  user?: ApiAuthor
-  author?: ApiAuthor
-  content?: string
-  text?: string
-  body?: string
-  image?: string
-  images?: string[]
-  imageUrls?: string[]
-  feeling?: string
-  createdAt?: string
-  updatedAt?: string
-  likes?: Array<string | { _id?: string; id?: string }>
-  reactions?: Record<string, ReactionKind>
-  comments?: Comment[]
-  commentsCount?: number | string
-  commentCount?: number | string
-  comments_count?: number | string
-  shares?: number | string
-  sharesCount?: number | string
-  shareCount?: number | string
-  shares_count?: number | string
-  sharedBy?: string[]
-}
-
-interface ApiAuthor {
-  _id?: string
-  id?: string
-  name?: string
-  username?: string
-  firstName?: string
-  lastName?: string
-  email?: string
-  profilePhoto?: string
-  photo?: string
-  avatar?: string
-  image?: string
-  bio?: string
-  location?: string
-  work?: string
-  cover?: string
-  createdAt?: string
-  joinedAt?: string
-}
-
-interface PostsApiPayload {
-  posts?: ApiPost[]
-  items?: ApiPost[]
-  meta?: Record<string, unknown>
-  [key: string]: unknown
-}
-
 function mapApiAuthor(apiPost: ApiPost): User | null {
-  const author = apiPost.user || apiPost.author
-  const id = apiPost.authorId || apiPost.userId || apiPost.ownerId || author?._id || author?.id
-  if (!author || !id) return null
-  const name = author.name || author.username || [author.firstName, author.lastName].filter(Boolean).join(' ')
-  if (!name) return null
+  if (!apiPost.author) return null
   return {
-    id,
-    name,
-    email: author.email || '',
-    avatar: author.profilePhoto || author.photo || author.avatar || author.image || '',
-    bio: author.bio || '',
-    location: author.location || '',
-    work: author.work || '',
-    cover: author.cover || 'from-sky-400 via-indigo-500 to-violet-600',
-    joinedAt: author.joinedAt || author.createdAt || '',
+    ...apiPost.author,
+    cover: apiPost.author.cover ?? 'from-sky-400 via-indigo-500 to-violet-600',
+    joinedAt: apiPost.author.joinedAt ?? '',
   }
 }
 
-function parseCount(value: number | string | undefined): number | undefined {
-  const count = typeof value === 'string' ? Number(value) : value
-  return typeof count === 'number' && Number.isFinite(count) && count >= 0
-    ? Math.floor(count)
-    : undefined
-}
-
 function mapApiPost(apiPost: ApiPost): Post {
-  const author = apiPost.user || apiPost.author
-  const authorId = apiPost.authorId || apiPost.userId || apiPost.ownerId || author?._id || author?.id || ''
-  const likes = (apiPost.likes || []).map((like) =>
-    typeof like === 'string' ? like : like._id || like.id || '',
-  ).filter(Boolean)
-  const images = apiPost.images?.length
-    ? apiPost.images
-    : apiPost.imageUrls?.length
-      ? apiPost.imageUrls
-      : apiPost.image
-        ? [apiPost.image]
-        : []
-  const comments = apiPost.comments || []
-  // Until remote comment loading/sending is supported, only count the
-  // actual comments available in this browser, never an inaccessible total.
-  const commentsCount = comments.length
-  const shares = parseCount(apiPost.shares)
-    ?? parseCount(apiPost.sharesCount)
-    ?? parseCount(apiPost.shareCount)
-    ?? parseCount(apiPost.shares_count)
-    ?? apiPost.sharedBy?.length
-    ?? 0
-
   return {
-    id: apiPost._id || apiPost.id || '',
-    authorId,
-    content: apiPost.content || apiPost.text || apiPost.body || '',
-    image: apiPost.image,
-    images,
+    id: apiPost.id,
+    authorId: apiPost.authorId || apiPost.author?.id || '',
+    content: apiPost.content,
+    image: apiPost.images[0],
+    images: apiPost.images,
     feeling: apiPost.feeling,
-    createdAt: apiPost.createdAt || new Date().toISOString(),
+    createdAt: apiPost.createdAt,
     updatedAt: apiPost.updatedAt,
-    likes,
+    likes: apiPost.likes,
     reactions: apiPost.reactions,
-    comments,
-    commentsCount,
-    shares,
+    comments: apiPost.comments,
+    commentsCount: apiPost.comments.length,
+    shares: apiPost.shares,
     sharedBy: apiPost.sharedBy,
     source: 'api',
   }
@@ -180,18 +84,12 @@ export async function listPostsPage(viewerId: string | undefined, page = 1, limi
   const hidden = viewerId ? read<Record<string, string[]>>(KEYS.hiddenPosts, {})[viewerId] ?? [] : []
   const localSession = read<{ userId: string } | null>(KEYS.session, null)
   if (!localSession && getApiToken()) {
-    const result = await apiRequestWithMeta<PostsApiPayload | ApiPost[]>(
-      `/posts/feed?only=all&page=${page}&limit=${limit}`,
-    )
-    const payload = result.data
-    const rawPosts = Array.isArray(payload) ? payload : payload.posts || payload.items || []
-    const meta = (result.meta || (!Array.isArray(payload) ? payload.meta : undefined)) as
-      | { page?: number; pages?: number; totalPages?: number; hasNextPage?: boolean; nextPage?: number | null }
-      | undefined
-    const currentPage = meta?.page ?? page
-    const totalPages = meta?.pages ?? meta?.totalPages
-    const hasMore = meta?.hasNextPage
-      ?? (meta?.nextPage !== undefined
+    const result = await apiRequestWithMeta(`/posts/feed?only=all&page=${page}&limit=${limit}`)
+    const { posts: rawPosts, meta } = parsePostsResponse(result.data, result.meta)
+    const currentPage = meta.page ?? page
+    const totalPages = meta.pages ?? meta.totalPages
+    const hasMore = meta.hasNextPage
+      ?? (meta.nextPage !== undefined
         ? meta.nextPage !== null
         : totalPages != null
           ? currentPage < totalPages
@@ -202,10 +100,7 @@ export async function listPostsPage(viewerId: string | undefined, page = 1, limi
     const reactionOverrides = read<Record<string, Record<string, ReactionKind>>>(KEYS.reactionOverrides, {})
     const deletedPosts = read<string[]>(KEYS.deletedPosts, [])
     const apiPosts = rawPosts
-      .filter((post) => {
-        const id = post._id || post.id
-        return !!id && !deletedPosts.includes(id) && !hidden.includes(id)
-      })
+      .filter((post) => !deletedPosts.includes(post.id) && !hidden.includes(post.id))
       .map(mapApiPost).map((post) => {
         const reactions = reactionOverrides[post.id]
         if (!reactions) return post
@@ -216,7 +111,7 @@ export async function listPostsPage(viewerId: string | undefined, page = 1, limi
     return {
       posts: apiPosts.map((post) => getPost(post.id) ?? post),
       hasMore,
-      nextPage: hasMore ? (meta?.nextPage ?? currentPage + 1) : null,
+      nextPage: hasMore ? (meta.nextPage ?? currentPage + 1) : null,
     }
   }
 
@@ -232,8 +127,33 @@ export async function listPostsPage(viewerId: string | undefined, page = 1, limi
   }
 }
 
+let postsSnapshot: Post[] | null = null
+let postsSnapshotVersion = -1
+
+/**
+ * The post list, re-derived only when the store actually changed. Reads are
+ * cheap now, but callers sit in render paths, so the mapping is memoized too.
+ */
 function posts(): Post[] {
-  return read<Post[]>(KEYS.posts, []).map((post) => ({ ...post, commentsCount: post.comments.length }))
+  const version = getStorageVersion()
+  if (postsSnapshot && postsSnapshotVersion === version) return postsSnapshot
+  postsSnapshot = read<Post[]>(KEYS.posts, [])
+    .map((post) => ({ ...post, commentsCount: post.comments.length }))
+  postsSnapshotVersion = version
+  return postsSnapshot
+}
+
+/** Posts hidden or deleted for this viewer, so a refresh can drop them locally. */
+export function getHiddenPostIds(viewerId: string): string[] {
+  const hidden = read<Record<string, string[]>>(KEYS.hiddenPosts, {})[viewerId] ?? []
+  const deleted = read<string[]>(KEYS.deletedPosts, [])
+  return [...hidden, ...deleted]
+}
+
+/** The store's view of the feed for one viewer: no hidden or deleted posts. */
+export function getVisiblePosts(viewerId: string): Post[] {
+  const hidden = getHiddenPostIds(viewerId)
+  return posts().filter((post) => !hidden.includes(post.id))
 }
 
 export async function listPosts(viewerId?: string): Promise<Post[]> {
@@ -293,11 +213,16 @@ export async function createPost(
       requestPayload.images = list
       requestPayload.image = list[0]
     }
-    const payload = await apiRequest<ApiPost | { post?: ApiPost }>('/posts', {
+    const apiPost = parsePostResponse(await apiRequest('/posts', {
       method: 'POST',
       body: JSON.stringify(requestPayload),
-    })
-    const apiPost = 'post' in payload && payload.post ? payload.post : payload as ApiPost
+    }))
+    if (!apiPost) {
+      throw new Error(pick(
+        'الخادم رجّع رد غير متوقع. جرّب تنشر تاني.',
+        'The server returned an unexpected response. Try posting again.',
+      ))
+    }
     const mapped = mapApiPost(apiPost)
     const normalized: Post = {
       ...mapped,
