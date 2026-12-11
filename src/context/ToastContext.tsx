@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { CheckCircle2, Info, Undo2, X, XCircle } from 'lucide-react'
+import { useLanguage } from '@/context/LanguageContext'
 
 export type ToastType = 'success' | 'error' | 'info'
 
@@ -23,6 +24,7 @@ const ToastContext = createContext<ToastContextValue | null>(null)
 let counter = 0
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const { t } = useLanguage()
   const [toasts, setToasts] = useState<Toast[]>([])
 
   const dismiss = useCallback((id: number) => {
@@ -64,7 +66,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   <Undo2 size={14} /> {item.action.label}
                 </button>
               )}
-              <button onClick={() => dismiss(item.id)} aria-label="إغلاق التنبيه" className="rounded-lg p-1 text-muted transition hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+              <button onClick={() => dismiss(item.id)} aria-label={t('إغلاق التنبيه', 'Dismiss notification')} className="rounded-lg p-1 text-muted transition hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                 <X size={16} />
               </button>
             </div>

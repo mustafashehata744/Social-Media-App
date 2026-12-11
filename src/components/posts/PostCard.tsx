@@ -16,6 +16,7 @@ import { useLanguage } from '@/context/LanguageContext'
 import { useToast } from '@/context/ToastContext'
 import { useClickOutside } from '@/hooks/useClickOutside'
 import { relativeTime } from '@/lib/storage'
+import { postUrl } from '@/lib/urls'
 import { cn, safeImageUrl } from '@/lib/utils'
 import { deletePost, getPost, hidePost, setReaction, sharePost, toggleBookmark, unhidePost, updatePost } from '@/services/posts.service'
 import { getUser } from '@/services/users.service'
@@ -36,6 +37,8 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
   useEffect(() => setPost(initialPost), [initialPost])
   const author = getUser(post.authorId)
   const menuRef = useRef<HTMLDivElement>(null)
+  const menuTriggerRef = useRef<HTMLButtonElement>(null)
+  const menuListRef = useRef<HTMLDivElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
@@ -50,6 +53,19 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
   const [saving, setSaving] = useState(false)
 
   useClickOutside(menuRef, () => setMenuOpen(false), menuOpen)
+
+  // Keyboard users land on the first item, and Escape puts them back on the trigger.
+  useEffect(() => {
+    if (!menuOpen) return
+    menuListRef.current?.querySelector<HTMLButtonElement>('button')?.focus()
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setMenuOpen(false)
+      menuTriggerRef.current?.focus()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [menuOpen])
 
   if (!user) return null
 
@@ -167,7 +183,7 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
       return
     }
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/feed?post=${post.id}`)
+      await navigator.clipboard.writeText(postUrl(post.id))
       toast(alreadyShared ? t('تم نسخ رابط المنشور 🔗', 'Post link copied 🔗') : t('تم نسخ رابط المنشور ومشاركته 🔗', 'Post link copied and shared 🔗'))
     } catch {
       toast(alreadyShared ? t('شاركت هذا المنشور من قبل', 'You already shared this post') : t('تمت مشاركة المنشور', 'Post shared'))
@@ -194,11 +210,11 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
           </p>
         </div>
         <div ref={menuRef} className="relative">
-            <button onClick={() => setMenuOpen((open) => !open)} className="icon-btn h-8 w-8" aria-label={t('خيارات المنشور', 'Post options')} aria-expanded={menuOpen}>
+            <button ref={menuTriggerRef} onClick={() => setMenuOpen((open) => !open)} className="icon-btn h-8 w-8" aria-label={t('خيارات المنشور', 'Post options')} aria-haspopup="menu" aria-expanded={menuOpen}>
               <MoreHorizontal size={18} />
             </button>
             {menuOpen && (
-              <div className="absolute left-0 top-full z-20 mt-1 w-44 animate-pop-in rounded-xl border border-line bg-surface p-1.5 shadow-pop">
+              <div ref={menuListRef} role="menu" aria-label={t('خيارات المنشور', 'Post options')} className="absolute left-0 top-full z-20 mt-1 w-44 animate-pop-in rounded-xl border border-line bg-surface p-1.5 shadow-pop">
                 <button onClick={() => { setMenuOpen(false); void toggleSave() }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-ink hover:bg-surface-2">
                   <Bookmark size={15} fill={saved ? 'currentColor' : 'none'} /> {saved ? t('إزالة من المحفوظات', 'Remove saved') : t('حفظ المنشور', 'Save post')}
                 </button>

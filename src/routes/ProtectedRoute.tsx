@@ -19,6 +19,7 @@ export default function ProtectedRoute() {
     )
   }
 
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  // Keep the query string: a shared post link must survive the sign-in detour.
+  if (!user) return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />
   return <Outlet />
 }
