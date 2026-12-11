@@ -2,9 +2,10 @@ import { pick } from '@/lib/lang'
 import { delay, getStorageVersion, read, uid, write, writeSilently } from '@/lib/storage'
 import { KEYS, ensureDB } from './db'
 import { pushNotification } from './notifications.service'
-import type { Comment, Poll, Post, ReactionKind, Report, User } from '@/types'
+import type { Comment, Poll, Post, PostPrivacy, ReactionKind, Report, User } from '@/types'
 import { apiRequest, apiRequestWithMeta, getApiToken } from '@/lib/api'
-import { cacheApiUsers, findUserByHandle, getMutedIds } from './users.service'
+import { areFriends, cacheApiUsers, findUserByHandle, getMutedIds } from './users.service'
+import { isHiddenByModeration } from '@/lib/moderation'
 import { extractMentions, extractTags } from '@/lib/utils'
 import { reactionMeta } from '@/lib/reactions'
 import { parsePostResponse, parsePostsResponse, type ApiPost } from './posts.api'
@@ -42,6 +43,19 @@ function mapApiPost(apiPost: ApiPost): Post {
     sharedBy: apiPost.sharedBy,
     source: 'api',
   }
+}
+
+/**
+ * Who may see a post: its author always, `only-me` nobody else, `friends`
+ * only friends, and anything a moderator hid disappears for everyone.
+ */
+export function canSeePost(post: Post, viewerId: string | undefined): boolean {
+  if (isHiddenByModeration(post.id)) return false
+  const privacy = post.privacy ?? 'public'
+  if (viewerId && post.authorId === viewerId) return true
+  if (privacy === 'only-me') return false
+  if (privacy === 'friends') return !!viewerId && areFriends(viewerId, post.authorId)
+  return true
 }
 
 /** Notifies everyone mentioned with @handle, so a mention is never silent. */
@@ -112,6 +126,7 @@ export async function listPostsPage(viewerId: string | undefined, page = 1, limi
     const deletedPosts = read<string[]>(KEYS.deletedPosts, [])
     const apiPosts = rawPosts
       .filter((post) => !deletedPosts.includes(post.id) && !hidden.includes(post.id) && !muted.includes(post.authorId))
+      .filter((post) => canSeePost(post, viewerId))
       .map(mapApiPost).map((post) => {
         const reactions = reactionOverrides[post.id]
         if (!reactions) return post
@@ -127,7 +142,7 @@ export async function listPostsPage(viewerId: string | undefined, page = 1, limi
   }
 
   await delay(220)
-  const all = posts().filter((post) => !hidden.includes(post.id) && !muted.includes(post.authorId))
+  const all = posts().filter((post) => !hidden.includes(post.id) && !muted.includes(post.authorId) && canSeePost(post, viewerId))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const start = (page - 1) * limit
   const pagePosts = all.slice(start, start + limit)
@@ -165,7 +180,7 @@ export function getHiddenPostIds(viewerId: string): string[] {
 export function getVisiblePosts(viewerId: string): Post[] {
   const hidden = getHiddenPostIds(viewerId)
   const muted = getMutedIds(viewerId)
-  return posts().filter((post) => !hidden.includes(post.id) && !muted.includes(post.authorId))
+  return posts().filter((post) => !hidden.includes(post.id) && !muted.includes(post.authorId) && canSeePost(post, viewerId))
 }
 
 export async function listPosts(viewerId?: string): Promise<Post[]> {
@@ -191,9 +206,9 @@ export async function findPostById(id: string): Promise<Post | undefined> {
   return undefined
 }
 
-export function getPostsByAuthor(authorId: string): Post[] {
+export function getPostsByAuthor(authorId: string, viewerId?: string): Post[] {
   return posts()
-    .filter((post) => post.authorId === authorId)
+    .filter((post) => post.authorId === authorId && canSeePost(post, viewerId ?? authorId))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 
@@ -203,6 +218,7 @@ export async function createPost(
   images?: string[],
   feeling?: string,
   poll?: Poll,
+  privacy: PostPrivacy = 'public',
 ): Promise<Post> {
   ensureDB()
   const localSession = read<{ userId: string } | null>(KEYS.session, null)
@@ -249,7 +265,7 @@ export async function createPost(
 
   await delay(500)
   const post: Post = {
-    id: uid('p'), authorId, content: content.trim(), images: list, feeling, poll,
+    id: uid('p'), authorId, content: content.trim(), images: list, feeling, poll, privacy,
     createdAt: new Date().toISOString(), likes: [], comments: [], shares: 0,
     bookmarkedBy: [], source: 'local',
   }
@@ -504,19 +520,20 @@ export async function reportPost(postId: string, reporterId: string, reason: str
   write(KEYS.reports, reports)
 }
 
-export function searchPosts(query: string): Post[] {
+export function searchPosts(query: string, viewerId?: string): Post[] {
   const q = query.trim().toLowerCase()
   if (!q) return []
   return posts()
+    .filter((post) => canSeePost(post, viewerId))
     .filter((post) => post.content.toLowerCase().includes(q) ||
       post.feeling?.toLowerCase().includes(q) ||
       extractTags(post.content).some((tag) => tag.includes(q.replace(/^#/, ''))))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 
-export function getPostsByHashtag(tag: string): Post[] {
+export function getPostsByHashtag(tag: string, viewerId?: string): Post[] {
   const clean = tag.replace(/^#/, '').toLowerCase()
-  return posts().filter((post) => extractTags(post.content).includes(clean))
+  return posts().filter((post) => canSeePost(post, viewerId)).filter((post) => extractTags(post.content).includes(clean))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 

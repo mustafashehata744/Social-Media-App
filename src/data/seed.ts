@@ -190,6 +190,7 @@ export const seedNotifications: AppNotification[] = [
 
 export const defaultSettings = (userId: string): UserSettings => ({
   userId, theme: 'system', background: 'default', language: 'ar', notifyLikes: true, notifyComments: true,
-  notifyFriends: true, notifyMessages: true, notifyMentions: true, privateAccount: false, showEmail: false,
+  notifyFriends: true, notifyMessages: true, notifyMentions: true, privateAccount: false, defaultPrivacy: 'public', showEmail: false,
+  isModerator: userId === 'u1',
   pushNotifications: false, themeSchedule: false, scheduleStart: '22:00', scheduleEnd: '06:00',
 })
