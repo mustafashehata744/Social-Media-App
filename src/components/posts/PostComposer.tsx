@@ -50,6 +50,7 @@ export default function PostComposer({ onCreated }: { onCreated: () => void }) {
   const [editingDraftId, setEditingDraftId] = useState<string | null>(null)
   const [preview, setPreview] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const blurTimer = useRef<number | null>(null)
   const feelings = ['', t('سعيد 😊', 'Happy 😊'), t('متحمس 🎉', 'Excited 🎉'), t('مفكر 🤔', 'Thoughtful 🤔'), t('ممتن 🙏', 'Grateful 🙏')]
   // Polls are stored locally only; the posts API has no poll contract yet,
   // so the option is hidden while connected to the server.
@@ -122,8 +123,12 @@ export default function PostComposer({ onCreated }: { onCreated: () => void }) {
   }
 
   function syncMention(field: HTMLTextAreaElement) {
-    const found = findMentionQuery(field.value, field.selectionStart ?? field.value.length)
-    setMention(found)
+    // A blur that just happened must not clear a mention the user is typing again.
+    if (blurTimer.current) {
+      window.clearTimeout(blurTimer.current)
+      blurTimer.current = null
+    }
+    setMention(findMentionQuery(field.value, field.selectionStart ?? field.value.length))
   }
 
   function pickMention(handle: string) {
@@ -230,7 +235,9 @@ export default function PostComposer({ onCreated }: { onCreated: () => void }) {
           onChange={(event) => { setContent(event.target.value); syncMention(event.target) }}
           onKeyUp={(event) => syncMention(event.currentTarget)}
           onClick={(event) => syncMention(event.currentTarget)}
-          onBlur={() => window.setTimeout(() => setMention(null), 150)}
+          onBlur={() => {
+            blurTimer.current = window.setTimeout(() => setMention(null), 150)
+          }}
           placeholder={t(`اكتب شيئًا يا ${user.name.split(' ')[0]}...`, `Write something, ${user.name.split(' ')[0]}...`)}
           rows={content.length > 120 ? 5 : 3}
           className="input resize-none leading-relaxed"
