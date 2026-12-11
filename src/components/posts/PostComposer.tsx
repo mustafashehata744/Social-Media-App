@@ -8,6 +8,7 @@ import RichText from '@/components/ui/RichText'
 import ImagePicker from '@/components/ui/ImagePicker'
 import Modal from '@/components/ui/Modal'
 import TypingDots from '@/components/ui/TypingDots'
+import PrivacySelector from './PrivacySelector'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { useToast } from '@/context/ToastContext'
@@ -19,8 +20,9 @@ import { createPost } from '@/services/posts.service'
 import { deletePostDraft, listPostDrafts, savePostDraft, schedulePost } from '@/services/publishing.service'
 import { handleFor, mentionSuggestions } from '@/services/users.service'
 import { isApiMode } from '@/services/auth.service'
+import { getSettingsSync } from '@/services/settings.service'
 import { generatePostIdea, improvePost, translateText } from '@/services/ai'
-import type { Poll } from '@/types'
+import type { Poll, PostPrivacy } from '@/types'
 
 function defaultScheduleValue(): string {
   const date = new Date(Date.now() + 60 * 60 * 1000)
@@ -49,6 +51,7 @@ export default function PostComposer({ onCreated }: { onCreated: () => void }) {
   const [scheduleAt, setScheduleAt] = useState(defaultScheduleValue)
   const [editingDraftId, setEditingDraftId] = useState<string | null>(null)
   const [preview, setPreview] = useState(false)
+  const [privacy, setPrivacy] = useState<PostPrivacy>(() => (user ? getSettingsSync(user.id).defaultPrivacy ?? 'public' : 'public'))
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const blurTimer = useRef<number | null>(null)
   const feelings = ['', t('سعيد 😊', 'Happy 😊'), t('متحمس 🎉', 'Excited 🎉'), t('مفكر 🤔', 'Thoughtful 🤔'), t('ممتن 🙏', 'Grateful 🙏')]
@@ -162,7 +165,7 @@ export default function PostComposer({ onCreated }: { onCreated: () => void }) {
     if (!canSubmit) return
     setPublishing(true)
     try {
-      await createPost(user!.id, content, images, feeling || undefined, poll)
+      await createPost(user!.id, content, images, feeling || undefined, poll, privacy)
       if (editingDraftId) await deletePostDraft(user!.id, editingDraftId)
       resetComposer()
       onCreated()
@@ -360,6 +363,7 @@ export default function PostComposer({ onCreated }: { onCreated: () => void }) {
         </label>
 
         <div className="mr-auto flex items-center gap-1.5">
+          <PrivacySelector value={privacy} onChange={setPrivacy} disabled={publishing} />
           <button onClick={() => void saveDraftNow()} disabled={!canSubmit} className="btn-ghost !px-3" title={t('حفظ كمسودة', 'Save as draft')}>
             <Save size={16} /> <span className="hidden sm:inline">{t('مسودة', 'Draft')}</span>
           </button>

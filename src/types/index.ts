@@ -45,6 +45,8 @@ export interface Comment {
   likes: ID[]
 }
 
+export type PostPrivacy = 'public' | 'friends' | 'only-me'
+
 export interface Post {
   id: ID
   authorId: ID
@@ -64,6 +66,7 @@ export interface Post {
   bookmarkedBy?: ID[]
   reportedBy?: ID[]
   source?: 'local' | 'api'
+  privacy?: PostPrivacy
 }
 
 export type ReactionKind = 'like' | 'love' | 'haha' | 'wow' | 'sad' | 'angry'
@@ -172,6 +175,8 @@ export interface UserSettings {
   notifyMessages: boolean
   notifyMentions: boolean
   privateAccount: boolean
+  defaultPrivacy: PostPrivacy
+  isModerator?: boolean
   showEmail: boolean
   themeSchedule?: boolean
   scheduleStart?: string
@@ -181,12 +186,39 @@ export interface UserSettings {
 
 export type ReportTarget = 'post' | 'comment' | 'user' | 'story' | 'message'
 
+export type ReportStatus = 'open' | 'actioned' | 'dismissed'
+export type ReportResolution = 'hidden' | 'removed' | 'dismissed'
+
 export interface Report {
   id: ID
   reporterId: ID
   targetType: ReportTarget
   targetId: string
   reason: string
+  createdAt: string
+  status?: ReportStatus
+  resolution?: ReportResolution
+  resolvedAt?: string
+}
+
+export type VerificationStatus = 'pending' | 'approved' | 'rejected'
+
+export interface VerificationRequest {
+  id: ID
+  userId: ID
+  note: string
+  status: VerificationStatus
+  createdAt: string
+  decidedAt?: string
+}
+
+/** A moderator action that applies to everyone on this device. */
+export interface ModerationAction {
+  id: ID
+  targetType: ReportTarget
+  targetId: string
+  action: 'hidden' | 'removed'
+  reportId?: string
   createdAt: string
 }
 

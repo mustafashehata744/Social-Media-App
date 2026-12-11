@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Bell, BellRing, Check, Download, Globe2, Image as ImageIcon, LogOut, Moon, Palette, RefreshCw, ShieldCheck, Smartphone, Sun, Monitor, UserRound } from 'lucide-react'
+import { BadgeCheck, Bell, BellRing, Check, Download, FileJson, Globe2, Image as ImageIcon, LogOut, Moon, Palette, RefreshCw, ShieldCheck, Smartphone, Sun, Monitor, Trash2, UserRound } from 'lucide-react'
 import Modal from '@/components/ui/Modal'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
@@ -13,8 +13,9 @@ import { requestPushPermission, sendTestNotification } from '@/services/notifica
 import { useInstallPrompt } from '@/hooks/useInstallPrompt'
 import { getSettingsSync, updateSettings } from '@/services/settings.service'
 import { getBlockedIds, getMutedIds, getUser, unblockUser } from '@/services/users.service'
-import { toggleMute } from '@/services/moderation.service'
-import type { ThemeMode, UserSettings } from '@/types'
+import { getVerification, requestVerification, toggleMute } from '@/services/moderation.service'
+import { deleteAccount, deletionSummary, exportUserData } from '@/services/export.service'
+import type { PostPrivacy, ThemeMode, UserSettings } from '@/types'
 
 const englishBackgroundLabels: Record<string, string> = {
   افتراضي: 'Default',
@@ -32,6 +33,9 @@ export default function SettingsPage() {
   const navigate = useNavigate()
   const [settings, setSettings] = useState<UserSettings>(() => getSettingsSync(user?.id ?? ''))
   const [confirmReset, setConfirmReset] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deletePhrase, setDeletePhrase] = useState('')
+  const [verificationNote, setVerificationNote] = useState('')
   const { canInstall, installed, install } = useInstallPrompt()
   const blocked = user ? getBlockedIds(user.id).map((id) => getUser(id)).filter((person): person is NonNullable<typeof person> => !!person) : []
   const muted = user ? getMutedIds(user.id).map((id) => getUser(id)).filter((person): person is NonNullable<typeof person> => !!person) : []
@@ -45,6 +49,44 @@ export default function SettingsPage() {
       if (values.theme) setTheme(values.theme)
     } catch (error) {
       toast((error as Error).message || 'تعذّر حفظ الإعدادات', 'error')
+    }
+  }
+
+  const verification = getVerification(user!.id)
+  const deleteWord = t('حذف', 'DELETE')
+
+  function downloadExport() {
+    try {
+      const { fileName, json } = exportUserData(user!.id)
+      const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = fileName
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      toast(t('تم تنزيل ملف بياناتك', 'Your data file was downloaded'))
+    } catch (error) {
+      toast((error as Error).message, 'error')
+    }
+  }
+
+  function removeAccount() {
+    const { removedPosts } = deleteAccount(user!.id)
+    setConfirmDelete(false)
+    logout()
+    navigate('/login')
+    toast(t(`تم حذف حسابك و${removedPosts} منشور من منشوراتك`, `Your account and ${removedPosts} of your posts were deleted`), 'info')
+  }
+
+  async function askVerification() {
+    try {
+      await requestVerification(user!.id, verificationNote)
+      setVerificationNote('')
+      toast(t('تم إرسال طلب التوثيق، وهتشوف حالته هنا', 'Request sent. You can follow its status here'))
+    } catch (error) {
+      toast((error as Error).message, 'error')
     }
   }
 
@@ -150,6 +192,46 @@ export default function SettingsPage() {
         />
       </Section>
 
+      <Section icon={BadgeCheck} title={t('التوثيق', 'Verification')} subtitle={t('شارة التوثيق بتظهر بس لما تتم الموافقة', 'The badge only appears once it is approved')}>
+        {verification?.status === 'approved' ? (
+          <p className="text-xs font-bold text-emerald-600">{t('حسابك موثّق ✓ والشارة ظاهرة على بروفايلك.', 'Your account is verified ✓ and the badge shows on your profile.')}</p>
+        ) : verification?.status === 'pending' ? (
+          <p className="text-xs font-bold text-amber-600">{t('طلبك تحت المراجعة.', 'Your request is under review.')}</p>
+        ) : (
+          <>
+            {verification?.status === 'rejected' && (
+              <p className="mb-2 text-xs font-bold text-rose-500">{t('الطلب السابق اترفض. تقدر تقدم تاني.', 'Your last request was rejected. You can ask again.')}</p>
+            )}
+            <textarea
+              value={verificationNote}
+              onChange={(event) => setVerificationNote(event.target.value)}
+              rows={2}
+              className="input resize-none text-xs"
+              placeholder={t('عرّفنا بنفسك: لينك شغل، حساب عام، أو سبب يستاهل التوثيق', 'Tell us about yourself: a work link, a public account, or why it should be verified')}
+              aria-label={t('سبب طلب التوثيق', 'Reason for verification')}
+            />
+            <button onClick={() => void askVerification()} className="btn-primary mt-2 w-full !text-xs">
+              <BadgeCheck size={15} /> {t('اطلب التوثيق', 'Request verification')}
+            </button>
+          </>
+        )}
+      </Section>
+
+      <Section icon={FileJson} title={t('بياناتك', 'Your data')} subtitle={t('تصدير أو حذف حسابك', 'Export or delete your account')}>
+        <button onClick={downloadExport} className="btn-secondary w-full">
+          <Download size={16} /> {t('نزّل نسخة من بياناتي (JSON)', 'Download a copy of my data (JSON)')
+          }
+        </button>
+        <p className="mt-2 text-[11px] leading-relaxed text-muted">
+          {t('الملف فيه حسابك ومنشوراتك وقصصك ومجموعاتك ومسوداتك وإعداداتك وأصدقاؤك.', 'The file holds your account, posts, stories, collections, drafts, settings and friends.')}
+        </p>
+        <div className="mt-3 border-t border-line pt-3">
+          <button onClick={() => setConfirmDelete(true)} className="btn-danger w-full">
+            <Trash2 size={16} /> {t('حذف حسابي', 'Delete my account')}
+          </button>
+        </div>
+      </Section>
+
       <Section icon={Smartphone} title={t('التطبيق', 'App')} subtitle={t('تثبيت، عمل بدون إنترنت، وتنبيهات الجهاز', 'Install, offline use and device alerts')}>
         {installed ? (
           <p className="text-xs font-bold text-emerald-600">{t('التطبيق مثبّت على الجهاز ده.', 'The app is installed on this device.')}</p>
@@ -180,6 +262,21 @@ export default function SettingsPage() {
 
       <Section icon={ShieldCheck} title={t('الخصوصية', 'Privacy')} subtitle={t('من يستطيع رؤية بياناتك', 'Control who can see your information')}>
         <Toggle label={t('حساب خاص', 'Private account')} checked={settings.privateAccount} onChange={(value) => patch({ privateAccount: value })} />
+        <div className="mt-3">
+          <p className="mb-2 text-xs font-extrabold text-ink">{t('من يشوف منشوراتك افتراضيًا', 'Who sees your posts by default')}</p>
+          <div className="flex gap-2">
+            {([['public', t('عام', 'Public')], ['friends', t('الأصدقاء', 'Friends')], ['only-me', t('أنا فقط', 'Only me')]] as const).map(([value, label]) => (
+              <button
+                key={value}
+                onClick={() => patch({ defaultPrivacy: value as PostPrivacy })}
+                className={cn('flex-1 rounded-xl px-2 py-2 text-[11px] font-bold transition', (settings.defaultPrivacy ?? 'public') === value ? 'bg-primary text-white' : 'bg-surface-2 text-muted hover:text-ink')}
+                aria-pressed={(settings.defaultPrivacy ?? 'public') === value}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         <Toggle label={t('إظهار البريد الإلكتروني في البروفايل', 'Show email on profile')} checked={settings.showEmail} onChange={(value) => patch({ showEmail: value })} />
         <div className="mt-3 space-y-2 border-t border-line pt-3">
           <p className="text-xs font-extrabold text-ink">{t('الحسابات المحظورة', 'Blocked accounts')}</p>
@@ -210,6 +307,25 @@ export default function SettingsPage() {
         </div>
         <p className="mt-3 text-[11px] leading-relaxed text-muted">{t('إعادة البيانات ستمسح أي منشورات أو رسائل أضفتها في هذه النسخة التجريبية.', 'Resetting will remove posts and messages you added in this demo.')}</p>
       </Section>
+
+      <Modal open={confirmDelete} onClose={() => { setConfirmDelete(false); setDeletePhrase('') }} title={t('حذف الحساب', 'Delete account')} size="sm">
+        <p className="text-sm leading-relaxed text-muted">{deletionSummary()}</p>
+        <p className="mt-3 text-xs font-bold text-ink">
+          {t(`اكتب «${deleteWord}» للتأكيد`, `Type “${deleteWord}” to confirm`)}
+        </p>
+        <input
+          value={deletePhrase}
+          onChange={(event) => setDeletePhrase(event.target.value)}
+          className="input mt-2"
+          aria-label={t('تأكيد الحذف', 'Confirm deletion')}
+        />
+        <div className="mt-4 flex gap-2">
+          <button onClick={removeAccount} disabled={deletePhrase.trim() !== deleteWord} className="btn-danger flex-1">
+            <Trash2 size={16} /> {t('احذف حسابي نهائيًا', 'Delete my account')}
+          </button>
+          <button onClick={() => { setConfirmDelete(false); setDeletePhrase('') }} className="btn-outline">{t('إلغاء', 'Cancel')}</button>
+        </div>
+      </Modal>
 
       <Modal open={confirmReset} onClose={() => setConfirmReset(false)} title={t('إعادة البيانات التجريبية', 'Reset demo data')} size="sm">
         <p className="text-sm leading-relaxed text-muted">{t('سيتم حذف كل تغييراتك والعودة للبيانات الأصلية. هل تريد المتابعة؟', 'Your changes will be removed and the original demo data restored. Continue?')}</p>

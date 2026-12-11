@@ -11,3 +11,11 @@ export function postUrl(id: string): string {
   const normalisedBase = base.endsWith('/') ? base : `${base}/`
   return `${origin}${normalisedBase}#/feed?post=${encodeURIComponent(id)}`
 }
+
+/** Absolute URL of a profile inside the app, using the same base and hash. */
+export function profileUrl(id: string): string {
+  const base = import.meta.env.BASE_URL || '/'
+  const origin = typeof window !== 'undefined' ? window.location.origin : ''
+  const normalisedBase = base.endsWith('/') ? base : `${base}/`
+  return `${origin}${normalisedBase}#/profile/${encodeURIComponent(id)}`
+}

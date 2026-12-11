@@ -15,13 +15,13 @@ export function globalSearch(query: string, excludeUserId?: string): SearchResul
   if (!q) return { users: [], posts: [], tags: getTrendingTags() }
   return {
     users: searchUsers(q, excludeUserId).slice(0, 8),
-    posts: searchPosts(q).slice(0, 10),
+    posts: searchPosts(q, excludeUserId).slice(0, 10),
     tags: getTrendingTags().filter((item) => item.tag.includes(q.replace(/^#/, '').toLowerCase())),
   }
 }
 
-export function hashtagSearch(tag: string): Post[] {
-  return getPostsByHashtag(tag)
+export function hashtagSearch(tag: string, viewerId?: string): Post[] {
+  return getPostsByHashtag(tag, viewerId)
 }
 
 export function getRecentSearches(limit = 6): string[] {

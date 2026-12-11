@@ -13,6 +13,7 @@ import { useDataVersion } from '@/hooks/useDataVersion'
 import { findPostById, getHiddenPostIds, getVisiblePosts, listPostsPage } from '@/services/posts.service'
 import { getFriendIds } from '@/services/users.service'
 import { cn } from '@/lib/utils'
+import { usePageMeta } from '@/lib/meta'
 import type { Post } from '@/types'
 
 function mergePosts(current: Post[], incoming: Post[], replace = false): Post[] {
@@ -141,6 +142,12 @@ export default function FeedPage() {
     const timer = window.setTimeout(() => element.classList.remove('ring-2', 'ring-primary'), 2500)
     return () => window.clearTimeout(timer)
   }, [sharedPostId, loading, posts])
+
+  const sharedPost = sharedPostId ? posts.find((post) => post.id === sharedPostId) : undefined
+  usePageMeta(sharedPost ? {
+    title: `${t('منشور على تواصل', 'A post on Tawasol')}: ${sharedPost.content.slice(0, 60)}`,
+    description: sharedPost.content.slice(0, 160),
+  } : {})
 
   if (!user) return null
   const visible = filter === 'friends' ? posts.filter((post) => friendIds.includes(post.authorId)) : posts

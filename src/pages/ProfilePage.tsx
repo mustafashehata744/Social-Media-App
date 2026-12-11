@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { BellOff, BellRing, Briefcase, CalendarDays, Image as ImageIcon, MapPin, MessageCircle, Pencil, ShieldAlert, ShieldCheck, UserMinus, UserPlus, Users } from 'lucide-react'
+import { Award, BellOff, BellRing, Briefcase, CalendarDays, Image as ImageIcon, MapPin, MessageCircle, Pencil, QrCode, ShieldAlert, ShieldCheck, UserMinus, UserPlus, Users } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
 import EmptyState from '@/components/ui/EmptyState'
 import PostCard from '@/components/posts/PostCard'
@@ -12,6 +12,10 @@ import { useDataVersion } from '@/hooks/useDataVersion'
 import { relativeTime } from '@/lib/storage'
 import { cn, coverStyle, isImageSource } from '@/lib/utils'
 import { getPostsByAuthor } from '@/services/posts.service'
+import { getAchievements } from '@/services/achievements.service'
+import { usePageMeta } from '@/lib/meta'
+import ReportDialog from '@/components/ui/ReportDialog'
+import ProfileQrDialog from '@/components/profile/ProfileQrDialog'
 import { listStories } from '@/services/stories.service'
 import type { Story } from '@/types'
 import {
@@ -34,6 +38,8 @@ export default function ProfilePage() {
   const [tab, setTab] = useState<Tab>('posts')
   const [previewImage, setPreviewImage] = useState<string | null>(null)
   const [highlights, setHighlights] = useState<Story[]>([])
+  const [qrOpen, setQrOpen] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
 
   const profileId = id ?? current?.id
   useEffect(() => {
@@ -41,8 +47,15 @@ export default function ProfilePage() {
     listStories().then((all) => setHighlights(all.filter((s) => s.authorId === profileId && s.highlight)))
   }, [profileId])
 
+  const profile = getUser(profileId ?? '')
+  usePageMeta(profile ? {
+    title: `${profile.name} — تواصل | Tawasol`,
+    description: profile.bio || `بروفايل ${profile.name} على تواصل`,
+    image: isImageSource(profile.avatar) ? profile.avatar : undefined,
+  } : {})
+
   if (!current) return null
-  const profile = getUser(id ?? current.id)
+
   if (!profile) {
     return <EmptyState icon={Users} title={t('المستخدم غير موجود', 'User not found')} description={t('ربما تم حذف الحساب أو أن الرابط غير صحيح', 'The account may have been deleted, or the link is incorrect')} action={<Link to="/feed" className="btn-primary">{t('العودة للرئيسية', 'Back to home')}</Link>} />
   }
@@ -50,7 +63,9 @@ export default function ProfilePage() {
   const isMe = profile.id === current.id
   const blocked = !isMe && isBlocked(current.id, profile.id)
   const canView = canViewProfile(current.id, profile.id)
-  const myPosts = canView ? getPostsByAuthor(profile.id) : []
+  const myPosts = canView ? getPostsByAuthor(profile.id, current.id) : []
+  const achievements = getAchievements(profile.id)
+  const earned = achievements.filter((achievement) => achievement.earned)
   const friendship = !isMe && areFriends(current.id, profile.id)
   const following = !isMe && isFollowing(current.id, profile.id)
   const followersCount = getFollowerIds(profile.id).length
@@ -147,6 +162,9 @@ export default function ProfilePage() {
             </div>
 
             <div className="flex flex-wrap gap-2 sm:pb-1">
+              <button onClick={() => setQrOpen(true)} className="btn-secondary" aria-label={t('رمز QR للبروفايل', 'Profile QR code')}>
+                <QrCode size={15} /> {t('رمز QR', 'QR')}
+              </button>
               {isMe ? (
                 <Link to="/profile/edit" className="btn-secondary"><Pencil size={15} /> {t('تعديل البروفايل', 'Edit profile')}</Link>
               ) : (
@@ -166,6 +184,9 @@ export default function ProfilePage() {
                   <button onClick={openChat} className="btn-secondary"><MessageCircle size={16} /> {t('رسالة', 'Message')}</button>
                   <button onClick={toggleMuteAction} className="btn-ghost" aria-pressed={muted}>
                     {muted ? <><BellRing size={16} /> {t('إلغاء الكتم', 'Unmute')}</> : <><BellOff size={16} /> {t('كتم', 'Mute')}</>}
+                  </button>
+                  <button onClick={() => setReportOpen(true)} className="btn-ghost text-rose-500" aria-label={t('الإبلاغ عن الحساب', 'Report account')}>
+                    <ShieldAlert size={16} /> {t('إبلاغ', 'Report')}
                   </button>
                   <button onClick={toggleBlock} className="btn-ghost text-rose-500">
                     {blocked ? <><ShieldCheck size={16} /> {t('إلغاء الحظر', 'Unblock')}</> : <><ShieldAlert size={16} /> {t('حظر', 'Block')}</>}
@@ -196,6 +217,28 @@ export default function ProfilePage() {
             <div className="flex-1 border-x border-line"><p className="text-lg font-extrabold text-ink">{followingCount}</p><p className="text-[11px] text-muted">{t('يتابع', 'Following')}</p></div>
             <div className="flex-1"><p className="text-lg font-extrabold text-ink">{myPosts.reduce((sum, post) => sum + post.likes.length, 0)}</p><p className="text-[11px] text-muted">{t('إعجاب', 'Likes')}</p></div>
           </div>
+        </div>
+      </section>
+
+      <section className="card p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="flex items-center gap-2 text-sm font-extrabold text-ink">
+            <Award size={16} className="text-primary" /> {t('الإنجازات', 'Achievements')}
+          </h2>
+          <span className="text-[11px] text-muted">{earned.length} / {achievements.length}</span>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {achievements.map((achievement) => (
+            <div
+              key={achievement.id}
+              className={cn('rounded-xl border p-2.5 text-center', achievement.earned ? 'border-primary/40 bg-primary-soft' : 'border-line bg-surface-2/40 opacity-70')}
+              title={language === 'ar' ? achievement.detailAr : achievement.detailEn}
+            >
+              <Award size={18} className={cn('mx-auto', achievement.earned ? 'text-primary' : 'text-muted')} />
+              <p className="mt-1 text-[11px] font-bold text-ink">{language === 'ar' ? achievement.titleAr : achievement.titleEn}</p>
+              <p className="text-[10px] text-muted">{achievement.progress}/{achievement.target}</p>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -283,6 +326,9 @@ export default function ProfilePage() {
           <InfoRow label={t('الحساب', 'Account')} value={isMe ? t('حسابك الشخصي', 'Your account') : t('عضو في تواصل', 'Tawasol member')} />
         </div>
       )}
+
+      <ProfileQrDialog open={qrOpen} onClose={() => setQrOpen(false)} userId={profile.id} name={profile.name} />
+      <ReportDialog open={reportOpen} onClose={() => setReportOpen(false)} targetType="user" targetId={profile.id} />
 
       {previewImage && (
         <Lightbox

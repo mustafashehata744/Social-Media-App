@@ -33,6 +33,8 @@ export const KEYS = {
   postDrafts: 'post-drafts',
   scheduledPosts: 'scheduled-posts',
   collections: 'collections',
+  verificationRequests: 'verification-requests',
+  moderationActions: 'moderation-actions',
   settings: 'settings',
   session: 'session',
 } as const
