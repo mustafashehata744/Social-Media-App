@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
-import { Bell, Bookmark, FileText, History, Home, LogOut, MessageCircle, Moon, Settings, ShieldCheck, Store, Sun, Users, UserRound } from 'lucide-react'
+import { Bell, Bookmark, CalendarDays, FileText, History, Home, LogOut, MessageCircle, Moon, Settings, ShieldCheck, Store, Sun, Users, UserRound } from 'lucide-react'
 import Logo from '@/components/ui/Logo'
 import Avatar from '@/components/ui/Avatar'
 import CommandPalette from '@/components/ui/CommandPalette'
@@ -111,6 +111,7 @@ export default function TopBar() {
                 <MenuItem icon={FileText} label={t('المسودات والمجدولة', 'Drafts & scheduled')} onClick={() => { setMenuOpen(false); navigate('/drafts') }} />
                 <MenuItem icon={History} label={t('ذكرياتي', 'Memories')} onClick={() => { setMenuOpen(false); navigate('/memories') }} />
                 <MenuItem icon={Store} label={t('السوق', 'Marketplace')} onClick={() => { setMenuOpen(false); navigate('/marketplace') }} />
+                <MenuItem icon={CalendarDays} label={t('الإيفنتات', 'Events')} onClick={() => { setMenuOpen(false); navigate('/events') }} />
                 {isModerator(user.id) && (
                   <MenuItem icon={ShieldCheck} label={t('الإدارة', 'Moderation')} onClick={() => { setMenuOpen(false); navigate('/moderation') }} />
                 )}
