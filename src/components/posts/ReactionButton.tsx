@@ -43,7 +43,7 @@ export default function ReactionButton({ selected, disabled, onReact }: Props) {
         <ChevronDown size={14} />
       </button>
       {menuOpen && (
-        <div role="menu" aria-label={t('التفاعلات', 'Reactions')} className="absolute bottom-full start-0 z-30 mb-2 flex gap-0.5 rounded-full border border-line bg-surface p-1.5 shadow-pop">
+        <div role="menu" aria-label={t('التفاعلات', 'Reactions')} className="absolute bottom-full start-0 z-30 mb-2 flex max-w-[calc(100vw-1rem)] gap-0.5 rounded-full border border-line bg-surface p-1.5 shadow-pop">
           {REACTIONS.map((reaction) => {
             const text = language === 'ar' ? reaction.ar : reaction.en
             return (

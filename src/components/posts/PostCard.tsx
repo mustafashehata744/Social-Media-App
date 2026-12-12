@@ -224,7 +224,7 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
               <MoreHorizontal size={18} />
             </button>
             {menuOpen && (
-              <div ref={menuListRef} role="menu" aria-label={t('خيارات المنشور', 'Post options')} className="absolute left-0 top-full z-20 mt-1 w-44 animate-pop-in rounded-xl border border-line bg-surface p-1.5 shadow-pop">
+              <div ref={menuListRef} role="menu" aria-label={t('خيارات المنشور', 'Post options')} className="absolute end-0 top-full z-20 mt-1 w-44 max-w-[calc(100vw-1rem)] animate-pop-in rounded-xl border border-line bg-surface p-1.5 shadow-pop">
                 <button onClick={() => { setMenuOpen(false); void toggleSave() }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-ink hover:bg-surface-2">
                   <Bookmark size={15} fill={saved ? 'currentColor' : 'none'} /> {saved ? t('إزالة من المحفوظات', 'Remove saved') : t('حفظ المنشور', 'Save post')}
                 </button>
