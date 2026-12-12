@@ -1,4 +1,4 @@
-import type { AppNotification, Conversation, FriendRequest, MarketplaceItem, Post, Story, User, UserSettings } from '@/types'
+import type { AppNotification, Conversation, EventItem, FriendRequest, MarketplaceItem, Post, Story, User, UserSettings } from '@/types'
 import avatar1 from '@/img/demo-avatar-1.jpg'
 import avatar2 from '@/img/demo-avatar-2.jpg'
 import avatar3 from '@/img/demo-avatar-3.jpg'
@@ -211,5 +211,27 @@ export const seedMarketplace: MarketplaceItem[] = [
     description: 'شترتها للتصوير الشخصي وببيعها لظروف السفر. عدد الشترات قليل جداً.',
     price: 320, currency: 'USD', category: 'كاميرات', status: 'sold', createdAt: ago(600),
     soldAt: ago(120),
+  },
+]
+
+const inDays = (days: number, hour = 19) => {
+  const date = new Date()
+  date.setDate(date.getDate() + days)
+  date.setHours(hour, 0, 0, 0)
+  return date.toISOString()
+}
+
+export const seedEvents: EventItem[] = [
+  {
+    id: 'ev1', hostId: 'u2', title: 'قعدة أصدقاء في وسط البلد',
+    description: 'قعدة هادية على القهوة والكلام، كل واحد يجيب حاجة يشاركها.',
+    startsAt: inDays(3, 19), endsAt: inDays(3, 22), location: 'مقهى الفيشاوي، القاهرة',
+    going: ['u1', 'u3', 'u5'], interested: ['u4'], createdAt: ago(400),
+  },
+  {
+    id: 'ev2', hostId: 'u3', title: 'مشي الصبح في الممشى',
+    description: '٥ كيلو مشي خفيف، وبعدها فطار جماعي.',
+    startsAt: inDays(6, 7), endsAt: inDays(6, 9), location: 'ممشى أهل مصر، الإسكندرية',
+    going: ['u3', 'u6'], interested: [], createdAt: ago(200),
   },
 ]

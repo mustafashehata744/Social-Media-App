@@ -250,3 +250,20 @@ export interface MarketplaceItem {
   createdAt: string
   soldAt?: string
 }
+
+export type EventRsvp = 'going' | 'interested'
+
+/** A local event with a simple RSVP list. */
+export interface EventItem {
+  id: ID
+  hostId: ID
+  title: string
+  description: string
+  startsAt: string
+  endsAt?: string
+  location: string
+  cover?: string
+  going: ID[]
+  interested: ID[]
+  createdAt: string
+}
