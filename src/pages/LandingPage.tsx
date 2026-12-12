@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Bell, Heart, MessageCircle, MessagesSquare, Share2, ShieldCheck, Sparkles, Users, Zap } from 'lucide-react'
+import { ArrowLeft, Bell, Check, Heart, MessageCircle, MessagesSquare, Share2, ShieldCheck, Sparkles, Users, Zap } from 'lucide-react'
 import Logo from '@/components/ui/Logo'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import { useLanguage } from '@/context/LanguageContext'
@@ -7,10 +7,10 @@ import { useLanguage } from '@/context/LanguageContext'
 export default function LandingPage() {
   const { t } = useLanguage()
   const features = [
-    { icon: Users, title: t('أصدقاء بلا حدود', 'Friends without limits'), text: t('أضف أصدقاءك، تابع أخبارهم، وشاركهم لحظاتك اليومية بسهولة.', 'Add friends, keep up with their updates, and share everyday moments.') },
-    { icon: Sparkles, title: t('مساعد ذكي معك', 'Your AI assistant'), text: t('اكتب منشورًا أو حسّن صياغته أو ترجمه بمساعدة ذكية مدمجة.', 'Write, improve, or translate posts with built-in AI assistance.') },
-    { icon: MessagesSquare, title: t('محادثات فورية', 'Instant messaging'), text: t('رسائل سريعة ومرتبة مع إشعارات بتفوتك أي لحظة مهمة.', 'Quick, organized messages with notifications for what matters.') },
-    { icon: ShieldCheck, title: t('خصوصيتك أولًا', 'Privacy first'), text: t('تحكم كامل في إعدادات حسابك ومن يرى منشوراتك.', 'Control your account settings and who can see your posts.') },
+    { icon: Users, title: t('أصدقاء وخلاصة كاملة', 'Friends and a full feed'), text: t('طلبات صداقة، قبول ورفض، متابعة وكتم — الدورة كلها شغالة ومحفوظة في متصفحك.', 'Friend requests, accept and decline, follow and mute — the whole loop works and is saved in your browser.') },
+    { icon: Sparkles, title: t('مساعد ذكي على السيرفر', 'An AI helper that really runs'), text: t('اكتب أو حسّن أو ترجم منشورك بمساعدة Cloudflare Worker حقيقية، مش محاكاة.', 'Write, improve or translate a post through a real Cloudflare Worker, not a mock.') },
+    { icon: MessagesSquare, title: t('محادثات كاملة الواجهة', 'A complete messaging UI'), text: t('محادثات وإشعارات وردود — الواجهة كاملة، والبيانات على جهازك. التواصل بين شخصين على جهازين جاي مع السيرفر.', 'Chats, notifications and replies — the interface is complete and the data stays on your device. Talking to someone on another device arrives with the server.') },
+    { icon: ShieldCheck, title: t('خصوصية بتحترم اختيارك', 'Privacy you actually control'), text: t('من يرى المنشور، حساب خاص، وإخفاء البريد — الإعدادات دي مطبّقة فعلاً في التطبيق. فرضها على الجميع بيبقى شغل السيرفر.', 'Post visibility, a private account and a hidden email really apply in the app. Enforcing them for everyone is the server’s job.') },
   ]
 
   // Plain <a href="#..."> anchors would rewrite the URL hash and break HashRouter,
@@ -30,6 +30,7 @@ export default function LandingPage() {
             <button type="button" onClick={() => scrollToSection('features')} className="hover:text-primary">{t('المزايا', 'Features')}</button>
             <button type="button" onClick={() => scrollToSection('screenshots')} className="hover:text-primary">{t('لقطات', 'Screenshots')}</button>
             <button type="button" onClick={() => scrollToSection('demo')} className="hover:text-primary">{t('جرّب الآن', 'Try it')}</button>
+            <button type="button" onClick={() => scrollToSection('honest')} className="hover:text-primary">{t('إيه الحقيقي؟', 'What’s real?')}</button>
           </nav>
           <ThemeToggle className="hidden sm:grid" />
           <Link to="/login" className="btn-ghost hidden sm:inline-flex">{t('تسجيل الدخول', 'Sign in')}</Link>
@@ -44,14 +45,15 @@ export default function LandingPage() {
           <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 md:py-24 lg:grid-cols-2">
             <div className="animate-fade-in">
               <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary-soft px-3 py-1.5 text-xs font-extrabold text-primary">
-                <Sparkles size={14} /> {t('منصة اجتماعية عربية بالكامل', 'A social platform for everyone')}
+                <Sparkles size={14} /> {t('تجربة عربية كاملة — تعمل في متصفحك', 'A complete Arabic experience — running in your browser')}
               </span>
               <h1 className="mt-6 text-4xl font-extrabold leading-[1.25] tracking-tight text-ink sm:text-5xl lg:text-6xl">
                 {t('كل لحظة تستحق', 'Every moment')}<br />
                 <span className="bg-gradient-to-l from-primary to-violet-600 bg-clip-text text-transparent">{t('أن تُشارَك', 'is worth sharing')}</span> ❤️
               </h1>
               <p className="mt-5 max-w-lg text-base leading-loose text-muted sm:text-lg">
-                {t('تواصل هو المكان اللي يجمعك بأصدقائك وأحبائك. شارك أفكارك، اكتشف أخبارهم، واستمتع بتجربة عربية مصمّمة لك، على أي جهاز.', 'Tawasol brings you closer to friends and family. Share ideas, catch up, and enjoy a welcoming social experience on any device.')}
+                {t('تواصل تطبيق اجتماعي عربي كامل: تفاعلات، قصص، أصدقاء، سوق، إيفنتات، وتعليقات صوتية — كله شغال دلوقتي في متصفحك على بيانات تجريبية. النسخة اللي بتوصل الناس ببعض على سيرفر مشترك هي الخطوة الجاية.',
+                  'Tawasol is a complete Arabic-first social app: reactions, stories, friends, a marketplace, events and voice comments — all working right now in your browser on sample data. The shared-server version that connects people across devices is the next step.')}
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link to="/register" className="btn-primary px-6 py-3 text-base">
@@ -66,6 +68,9 @@ export default function LandingPage() {
                   ahmed@tawasol.com&nbsp;&nbsp;•&nbsp;&nbsp;123456
                 </p>
                 <Link to="/login" className="mt-2 inline-block text-xs font-bold text-primary hover:underline">{t('جرّب تسجيل الدخول ←', 'Try signing in ←')}</Link>
+                <p className="mt-2 text-[11px] leading-relaxed text-muted">
+                  {t('الديمو بيشتغل في المتصفح ده بس، والبيانات بتتحفظ على جهازك.', 'The demo runs in this browser only, and the data stays on your device.')}
+                </p>
               </div>
 
             </div>
@@ -114,6 +119,28 @@ export default function LandingPage() {
           </div>
         </section>
 
+        <section id="honest" className="py-14">
+          <div className="mx-auto max-w-4xl px-4">
+            <div className="card border-primary/25 p-6 sm:p-8">
+              <h2 className="text-2xl font-extrabold text-ink">{t('إيه اللي حقيقي وإيه اللي ديمو؟', 'What is real, and what is a demo?')}</h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                {t('بنقولها صريحة: التطبيق ده نسخة واجهة كاملة، واللي بيخلي الناس تشوف بعض على أجهزة مختلفة هو السيرفر — وده الخطوة الجاية.',
+                  'Said plainly: this is a complete front end. What lets people see each other across devices is a server — that is the next step.')}
+              </p>
+              <ul className="mt-4 space-y-2 text-sm leading-relaxed text-ink">
+                <li className="flex gap-2"><Check size={16} className="mt-1 shrink-0 text-primary" /><span>{t('شغال فعلاً جوه المتصفح: المنشورات، التفاعلات، التعليقات (بما فيها الصوتية)، القصص، الأصدقاء، السوق، الإيفنتات، الإشعارات، والإعدادات.',
+                  'Really working in the browser: posts, reactions, comments (voice ones too), stories, friends, the marketplace, events, notifications and settings.')}</span></li>
+                <li className="flex gap-2"><Check size={16} className="mt-1 shrink-0 text-primary" /><span>{t('محفوظ على جهازك: البيانات كلها في تخزين المتصفح، فحسابين على جهازين مش بيشوفوا بعض.',
+                  'Stored on your device: everything lives in browser storage, so two accounts on two devices never see each other.')}</span></li>
+                <li className="flex gap-2"><Check size={16} className="mt-1 shrink-0 text-primary" /><span>{t('بيتوصل بالسيرفر: الدخول وإنشاء الحساب عبر API، ومساعد الذكاء الاصطناعي عبر Cloudflare Worker.',
+                  'Actually server-backed: sign-in and sign-up through an API, and the AI helper through a Cloudflare Worker.')}</span></li>
+                <li className="flex gap-2"><Check size={16} className="mt-1 shrink-0 text-primary" /><span>{t('الخطوة الجاية: سيرفر مشترك للرسائل والأصدقاء والإشعارات، وساعتها الخصوصية بتتفرض من الخادم مش من الواجهة.',
+                  'Next step: a shared server for messages, friends and notifications, with privacy enforced by the server instead of the client.')}</span></li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
         <section id="screenshots" className="py-16">
           <div className="mx-auto max-w-6xl px-4">
             <div className="mb-12 text-center">
@@ -134,9 +161,12 @@ export default function LandingPage() {
         </section>
 
         <section className="mx-auto max-w-4xl px-4 py-16 text-center">
-          <h2 className="text-3xl font-extrabold text-ink">{t('جاهز تنضم للعائلة؟', 'Ready to join the community?')}</h2>
-          <p className="mt-3 text-muted">{t('أنشئ حسابك خلال ثوانٍ وابدأ المشاركة مع أصدقائك.', 'Create an account in seconds and start sharing with friends.')}</p>
-          <Link to="/register" className="btn-primary mt-7 px-8 py-3 text-base">{t('أنشئ حسابك الآن', 'Create your account')}</Link>
+          <h2 className="text-3xl font-extrabold text-ink">{t('جرّب تواصل دلوقتي', 'Try Tawasol now')}</h2>
+          <p className="mt-3 text-muted">{t('افتح الحساب التجريبي بضغطة وشوف كل المزايا شغالة في متصفحك — من غير ما تدخل بيانات حقيقية.', 'Open the demo account in one click and see every feature running in your browser — no real data needed.')}</p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <Link to="/login" className="btn-primary px-8 py-3 text-base">{t('افتح الحساب التجريبي', 'Open the demo account')}</Link>
+            <Link to="/register" className="btn-outline px-8 py-3 text-base">{t('أو أنشئ حساب', 'Or create an account')}</Link>
+          </div>
         </section>
       </main>
 
@@ -144,7 +174,7 @@ export default function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-center text-xs text-muted sm:flex-row">
           <Logo compact />
           <p>{t('تواصل ©', 'Tawasol ©')} {new Date().getFullYear()} — {t('صُنع بحب للعربية ❤️', 'Made with love ❤️')}</p>
-          <p>{t('واجهة تجريبية بدون باك إند', 'Front-end demo without a backend')}</p>
+          <p>{t('ديمو يعمل في المتصفح على بيانات تجريبية — بدون سيرفر مشترك', 'A browser demo on sample data — no shared server')}</p>
         </div>
       </footer>
     </div>

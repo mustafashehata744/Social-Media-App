@@ -7,10 +7,10 @@ import { useLanguage } from '@/context/LanguageContext'
 export default function AuthLayout() {
   const { t } = useLanguage()
   const highlights = [
-    { icon: Users, text: t('أصدقاء حقيقيون ومجتمع نابض بالحياة', 'Real friends and a vibrant community') },
-    { icon: MessageCircle, text: t('محادثات فورية تقرّبك من أحبائك', 'Instant chats that bring you closer') },
-    { icon: Sparkles, text: t('مساعد ذكي يساعدك في الكتابة والإبداع', 'An AI assistant for writing and creativity') },
-    { icon: Globe2, text: t('تجربة عربية كاملة RTL على كل أجهزتك', 'A seamless experience on every device') },
+    { icon: Users, text: t('أصدقاء وطلبات صداقة بدورة كاملة', 'Friends and friend requests, end to end') },
+    { icon: MessageCircle, text: t('واجهة محادثات كاملة، والبيانات على جهازك', 'A complete messaging UI, with the data on your device') },
+    { icon: Sparkles, text: t('مساعد ذكي شغال على Cloudflare Worker', 'An AI assistant running on a real Cloudflare Worker') },
+    { icon: Globe2, text: t('واجهة عربية RTL كاملة، وإنجليزي بضغطة', 'A full Arabic RTL interface, and English in one click') },
   ]
 
   return (
@@ -36,7 +36,7 @@ export default function AuthLayout() {
             {t('كل لحظة تستحق', 'Every moment')}<br />{t('أن تُشارَك ❤️', 'is worth sharing ❤️')}
           </h2>
           <p className="mt-4 text-base leading-relaxed text-white/85">
-            {t('مكانك الجديد للتواصل مع الأصدقاء، مشاركة أفكارك، واكتشاف ما يهمك — بواجهة عربية بسيطة ومريحة.', 'Your place to connect with friends, share ideas, and discover what matters — in a simple, welcoming experience.')}
+            {t('تطبيق اجتماعي عربي كامل الواجهة، بكل المزايا شغالة في متصفحك على بيانات تجريبية. النسخة اللي بتوصل الناس ببعض على سيرفر مشترك هي الخطوة الجاية.', 'A complete Arabic-first social front end, with every feature running in your browser on sample data. The shared-server version is the next step.')}
           </p>
           <div className="mt-10 space-y-4">
             {highlights.map(({ icon: Icon, text }) => (

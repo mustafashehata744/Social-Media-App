@@ -71,3 +71,19 @@ for (const language of ['ar', 'en'] as const) {
     })
   })
 }
+
+for (const language of ['ar', 'en'] as const) {
+  test(`the landing page fits a phone in ${language}`, async ({ page }) => {
+    await page.setViewportSize(NARROW)
+    await page.addInitScript((lang) => {
+      localStorage.setItem('tawasol:language-preference', JSON.stringify(lang))
+    }, language)
+    await page.goto('#/', { waitUntil: 'networkidle' })
+    await page.waitForTimeout(600)
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+    await expect(page.locator('#honest')).toBeVisible()
+    const text = await page.locator('#honest').innerText()
+    expect(text).toContain(language === 'ar' ? 'إيه اللي حقيقي' : 'What is real')
+  })
+}
