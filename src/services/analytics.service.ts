@@ -20,7 +20,8 @@ export interface PostStats {
   reactions: number
   comments: number
   shares: number
-  interactionRate: number
+  /** Interactions divided by unique views; null while nobody has seen the post. */
+  interactionsPerView: number | null
 }
 
 export function getPostStats(post: Post): PostStats {
@@ -34,7 +35,7 @@ export function getPostStats(post: Post): PostStats {
     reactions,
     comments,
     shares,
-    interactionRate: viewCount === 0 ? 0 : Math.round((interactions / viewCount) * 100),
+    interactionsPerView: viewCount === 0 ? null : Math.round((interactions / viewCount) * 10) / 10,
   }
 }
 
@@ -44,7 +45,7 @@ export interface AnalyticsSummary {
   reactions: number
   comments: number
   shares: number
-  interactionRate: number
+  interactionsPerView: number | null
   top: Array<{ post: Post; stats: PostStats }>
 }
 
@@ -61,7 +62,7 @@ export function getUserAnalytics(userId: string): AnalyticsSummary {
     reactions: total((stats) => stats.reactions),
     comments: total((stats) => stats.comments),
     shares: total((stats) => stats.shares),
-    interactionRate: viewsTotal === 0 ? 0 : Math.round((interactions / viewsTotal) * 100),
+    interactionsPerView: viewsTotal === 0 ? null : Math.round((interactions / viewsTotal) * 10) / 10,
     top: rows.sort((a, b) => b.stats.views - a.stats.views).slice(0, 5),
   }
 }

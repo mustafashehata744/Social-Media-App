@@ -349,7 +349,7 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
             [t('تفاعلات', 'Reactions'), stats.reactions],
             [t('تعليقات', 'Comments'), stats.comments],
             [t('مشاركات', 'Shares'), stats.shares],
-            [t('نسبة التفاعل', 'Interaction rate'), `${stats.interactionRate}%`],
+            [t('تفاعلات لكل مشاهدة', 'Interactions per view'), stats.interactionsPerView ?? '—'],
           ] as const
           return (
             <div className="space-y-2">

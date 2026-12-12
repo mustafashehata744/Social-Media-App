@@ -29,7 +29,7 @@ describe('post analytics', () => {
     const stats = getPostStats(updated)
     expect(stats.views).toBe(2)
     expect(stats.comments).toBe(1)
-    expect(stats.interactionRate).toBeGreaterThan(0)
+    expect(stats.interactionsPerView).toBeGreaterThan(0)
   })
 
   it('summarises only the owner posts and ranks the most viewed first', async () => {
