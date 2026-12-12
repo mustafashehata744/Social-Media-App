@@ -15,6 +15,11 @@ export default defineConfig({
     viewport: { width: 1280, height: 900 },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    permissions: ['microphone'],
+    launchOptions: {
+      // A fake microphone lets the voice-comment journey record without hardware.
+      args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+    },
   },
   webServer: process.env.E2E_BASE_URL
     ? undefined

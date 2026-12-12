@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, EyeOff, Flag, Heart, Pencil, Send, Trash2, X } from 'lucide-react'
+import { Check, EyeOff, Flag, Heart, Mic, Pencil, Send, Square, Trash2, X } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
 import Modal from '@/components/ui/Modal'
 import ReportDialog from '@/components/ui/ReportDialog'
@@ -30,6 +30,11 @@ export default function CommentList({ post, user, draft, onDraftChange, onChange
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [hiddenIds, setHiddenIds] = useState(() => getHiddenCommentIds(user.id))
   const [reportId, setReportId] = useState<string | null>(null)
+  const [recording, setRecording] = useState(false)
+  const [recorded, setRecorded] = useState<{ dataUrl: string; seconds: number } | null>(null)
+  const recorderRef = useRef<MediaRecorder | null>(null)
+  const chunksRef = useRef<Blob[]>([])
+  const startedAtRef = useRef(0)
 
   const visible = post.comments.filter((comment) => !hiddenIds.includes(comment.id))
 
@@ -37,12 +42,46 @@ export default function CommentList({ post, user, draft, onDraftChange, onChange
     toast((error as Error).message, 'error')
   }
 
+  async function startRecording() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      toast(t('المتصفح ده مش بيدعم التسجيل', 'This browser cannot record audio'), 'error')
+      return
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const recorder = new MediaRecorder(stream)
+      chunksRef.current = []
+      recorder.ondataavailable = (event) => { if (event.data.size > 0) chunksRef.current.push(event.data) }
+      recorder.onstop = () => {
+        stream.getTracks().forEach((track) => track.stop())
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' })
+        const reader = new FileReader()
+        reader.onloadend = () => {
+          setRecorded({ dataUrl: String(reader.result), seconds: (Date.now() - startedAtRef.current) / 1000 })
+        }
+        reader.readAsDataURL(blob)
+      }
+      startedAtRef.current = Date.now()
+      recorderRef.current = recorder
+      recorder.start()
+      setRecording(true)
+    } catch {
+      toast(t('محتاج إذن المايك عشان تسجل تعليق صوتي', 'Microphone permission is needed to record'), 'error')
+    }
+  }
+
+  function stopRecording() {
+    recorderRef.current?.stop()
+    setRecording(false)
+  }
+
   async function submitComment(event: FormEvent) {
     event.preventDefault()
-    if (!draft.trim() || sending) return
+    if ((!draft.trim() && !recorded) || sending) return
     setSending(true)
     try {
-      await addComment(post.id, user.id, draft)
+      await addComment(post.id, user.id, draft, recorded ?? undefined)
+      setRecorded(null)
       onDraftChange('')
       onChange()
     } catch (error) {
@@ -114,7 +153,12 @@ export default function CommentList({ post, user, draft, onDraftChange, onChange
                       <button type="button" onClick={() => setEditingId(null)} className="icon-btn h-8 w-8" aria-label={t('إلغاء', 'Cancel')}><X size={15} /></button>
                     </form>
                   ) : (
-                    <RichText text={comment.content} className="mt-1 block text-sm leading-relaxed text-ink" />
+                    <>
+                      {comment.content && <RichText text={comment.content} className="mt-1 block text-sm leading-relaxed text-ink" />}
+                      {comment.audio && (
+                        <audio controls src={comment.audio} data-comment-audio className="mt-2 h-9 w-full max-w-[240px]" />
+                      )}
+                    </>
                   )}
                 </div>
                 <div className="mt-1 flex items-center gap-3 px-2 text-[10px] font-bold text-muted">
@@ -164,7 +208,27 @@ export default function CommentList({ post, user, draft, onDraftChange, onChange
           className="input min-w-0 flex-1 py-2.5"
           aria-label={t('اكتب تعليقًا', 'Write a comment')}
         />
-        <button type="submit" className="btn-primary h-10 w-10 !px-0" disabled={!draft.trim() || sending} aria-label={t('إرسال التعليق', 'Send comment')}>
+        {recorded ? (
+          <button
+            type="button"
+            onClick={() => setRecorded(null)}
+            className="btn-ghost h-10 !px-2 text-[11px] text-rose-500"
+            aria-label={t('حذف التسجيل', 'Remove recording')}
+          >
+            <Trash2 size={15} /> {Math.round(recorded.seconds)}s
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => (recording ? stopRecording() : void startRecording())}
+            className={cn('h-10 w-10 shrink-0 rounded-xl', recording ? 'btn-danger !px-0' : 'icon-btn')}
+            aria-label={recording ? t('إيقاف التسجيل', 'Stop recording') : t('تسجيل تعليق صوتي', 'Record a voice comment')}
+            aria-pressed={recording}
+          >
+            {recording ? <Square size={15} /> : <Mic size={17} />}
+          </button>
+        )}
+        <button type="submit" className="btn-primary h-10 w-10 !px-0" disabled={(!draft.trim() && !recorded) || sending} aria-label={t('إرسال التعليق', 'Send comment')}>
           <Send size={17} />
         </button>
       </form>

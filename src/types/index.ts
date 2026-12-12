@@ -43,6 +43,9 @@ export interface Comment {
   createdAt: string
   updatedAt?: string
   likes: ID[]
+  /** A voice note recorded in the browser, stored as a data URL. */
+  audio?: string
+  audioSeconds?: number
 }
 
 export type PostPrivacy = 'public' | 'friends' | 'only-me'
