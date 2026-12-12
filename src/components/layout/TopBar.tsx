@@ -46,13 +46,13 @@ export default function TopBar() {
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-surface/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-3 sm:px-5">
-        <NavLink to="/feed" className="shrink-0" aria-label={t('تواصل', 'Tawasol')}>
+        <NavLink to="/feed" className="shrink-0">
           <Logo compact className="sm:hidden" />
           <Logo className="hidden sm:inline-flex" />
         </NavLink>
         {!isApiMode() && (
           <span
-            className="shrink-0 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-extrabold text-amber-500"
+            className="shrink-0 rounded-full border border-amber-600/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-300"
             title={t('البيانات في هذه الجلسة محلية على جهازك، مش متصلة بالخادم', 'Data in this session is stored locally on your device, not connected to the server')}
           >
             {t('وضع تجريبي', 'Demo mode')}
@@ -69,7 +69,11 @@ export default function TopBar() {
               key={to}
               to={to}
               title={label}
-              aria-label={label}
+              aria-label={to === '/messages' && messages > 0
+                ? `${label} ${messages}`
+                : to === '/notifications' && notices > 0
+                  ? `${label} ${notices}`
+                  : label}
               className={({ isActive }) => cn(
                 'relative grid h-10 w-10 place-items-center rounded-xl transition',
                 isActive ? 'bg-primary-soft text-primary' : 'bg-surface-2 text-muted hover:text-ink',
@@ -127,7 +131,7 @@ export default function TopBar() {
 
 function Badge({ count, overflow }: { count: number; overflow: string }) {
   return (
-    <span className="absolute -left-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-extrabold text-white">
+    <span aria-hidden="true" className="absolute -left-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-extrabold text-white">
       {count > 9 ? overflow : count}
     </span>
   )

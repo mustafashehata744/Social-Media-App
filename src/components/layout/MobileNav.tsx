@@ -29,7 +29,7 @@ export default function MobileNav() {
           <NavLink
             key={label}
             to={to}
-            aria-label={count && count > 0 ? `${label} (${count})` : label}
+            aria-label={count && count > 0 ? `${label} ${count}` : label}
             className={({ isActive }) => cn(
               'relative flex flex-col items-center gap-1 py-2.5 text-[10px] font-bold transition',
               isActive ? 'text-primary' : 'text-muted',

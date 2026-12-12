@@ -236,7 +236,7 @@ export default function ProfilePage() {
             >
               <Award size={18} className={cn('mx-auto', achievement.earned ? 'text-primary' : 'text-muted')} />
               <p className="mt-1 text-[11px] font-bold text-ink">{language === 'ar' ? achievement.titleAr : achievement.titleEn}</p>
-              <p className="text-[10px] text-muted">{achievement.progress}/{achievement.target}</p>
+              <p className="text-[11px] font-semibold text-ink">{achievement.progress}/{achievement.target}</p>
             </div>
           ))}
         </div>

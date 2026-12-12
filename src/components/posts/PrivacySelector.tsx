@@ -36,7 +36,7 @@ export default function PrivacySelector({
         className="btn-ghost !px-3"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={t('من يشوف المنشور', 'Who can see this post')}
+        aria-label={`${t('من يشوف المنشور', 'Who can see this post')}: ${t(current.ar, current.en)}`}
       >
         <Icon size={16} /> {t(current.ar, current.en)}
       </button>

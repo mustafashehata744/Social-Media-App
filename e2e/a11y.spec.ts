@@ -1,0 +1,31 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+const ROUTES = ['#/feed', '#/profile/u1', '#/settings', '#/friends', '#/search', '#/memories', '#/messages']
+
+async function openAs(page: Page, language: 'ar' | 'en', hash: string): Promise<void> {
+  await page.addInitScript((lang) => {
+    localStorage.setItem('tawasol:session', JSON.stringify({ userId: 'u1', loginAt: new Date().toISOString() }))
+    localStorage.setItem('tawasol:language-preference', JSON.stringify(lang))
+    localStorage.setItem('tawasol:settings', JSON.stringify({ u1: { userId: 'u1', language: lang } }))
+  }, language)
+  await page.goto(hash, { waitUntil: 'networkidle' })
+  await page.waitForTimeout(800)
+}
+
+for (const language of ['ar', 'en'] as const) {
+  test(`no serious accessibility violations in ${language}`, async ({ page }) => {
+    const failures: string[] = []
+    for (const route of ROUTES) {
+      await openAs(page, language, route)
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze()
+      for (const violation of results.violations) {
+        if (violation.impact !== 'serious' && violation.impact !== 'critical') continue
+        failures.push(`${route} ${violation.id} (${violation.nodes.length}): ${violation.nodes[0]?.target?.join(' ')}`)
+      }
+    }
+    expect(failures).toEqual([])
+  })
+}
