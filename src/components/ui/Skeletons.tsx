@@ -1,3 +1,4 @@
+import { useLanguage } from '@/context/LanguageContext'
 import { cn } from '@/lib/utils'
 
 export function Skeleton({ className }: { className?: string }) {
@@ -5,8 +6,9 @@ export function Skeleton({ className }: { className?: string }) {
 }
 
 export function PostSkeleton() {
+  const { t } = useLanguage()
   return (
-    <div className="card space-y-3 p-5" aria-label="جارٍ تحميل المنشورات" role="status">
+    <div className="card space-y-3 p-5" aria-label={t('جارٍ تحميل المنشورات', 'Loading posts')} role="status">
       <div className="flex items-center gap-3">
         <Skeleton className="h-11 w-11 rounded-full" />
         <div className="space-y-2">
@@ -27,8 +29,9 @@ export function PostSkeleton() {
 }
 
 export function ListSkeleton({ rows = 3 }: { rows?: number }) {
+  const { t } = useLanguage()
   return (
-    <div className="space-y-3" role="status" aria-label="جارٍ التحميل">
+    <div className="space-y-3" role="status" aria-label={t('جارٍ التحميل', 'Loading')}>
       {Array.from({ length: rows }, (_, index) => (
         <div key={index} className="card flex items-center gap-3 p-4">
           <Skeleton className="h-11 w-11 rounded-full" />
