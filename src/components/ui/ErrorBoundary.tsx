@@ -1,5 +1,14 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
+import { pick } from '@/lib/lang'
+
+/**
+ * The crash screen sits above the language provider, so it reads the language the
+ * app already applied to <html> instead of using a hook.
+ */
+function text(arabic: string, english: string): string {
+  return pick(arabic, english)
+}
 
 interface Props {
   children: ReactNode
@@ -31,17 +40,17 @@ export default class ErrorBoundary extends Component<Props, State> {
           <span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-rose-500/10 text-rose-500">
             <AlertTriangle size={28} />
           </span>
-          <h1 className="text-xl font-extrabold text-ink">تعذّر عرض الصفحة</h1>
+          <h1 className="text-xl font-extrabold text-ink">{text('تعذّر عرض الصفحة', 'This page could not be shown')}</h1>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            حدث خطأ غير متوقع في الواجهة. بياناتك المحلية لم تُحذف؛ جرّب إعادة التحميل أولًا.
+            {text('حدث خطأ غير متوقع في الواجهة. بياناتك المحلية لم تُحذف؛ جرّب إعادة التحميل أولًا.', 'Something broke while rendering. Your local data was not deleted; try reloading first.')}
           </p>
           <details className="mt-4 rounded-xl bg-surface-2 p-3 text-start text-xs text-muted">
-            <summary className="cursor-pointer font-bold">تفاصيل الخطأ</summary>
+            <summary className="cursor-pointer font-bold">{text('تفاصيل الخطأ', 'Error details')}</summary>
             <p dir="ltr" className="mt-2 break-words">{this.state.error.message}</p>
           </details>
           <div className="mt-5 flex gap-2">
-            <button className="btn-outline flex-1" onClick={() => window.location.assign('/feed')}>الرئيسية</button>
-            <button className="btn-primary flex-1" onClick={this.reset}><RefreshCw size={16} /> إعادة المحاولة</button>
+            <button className="btn-outline flex-1" onClick={() => window.location.assign('/feed')}>{text('الرئيسية', 'Home')}</button>
+            <button className="btn-primary flex-1" onClick={this.reset}><RefreshCw size={16} /> {text('إعادة المحاولة', 'Try again')}</button>
           </div>
         </div>
       </div>
