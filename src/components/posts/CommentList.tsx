@@ -156,7 +156,12 @@ export default function CommentList({ post, user, draft, onDraftChange, onChange
                     <>
                       {comment.content && <RichText text={comment.content} className="mt-1 block text-sm leading-relaxed text-ink" />}
                       {comment.audio && (
-                        <audio controls src={comment.audio} data-comment-audio className="mt-2 h-9 w-full max-w-[240px]" />
+                        <div className="mt-2 flex items-center gap-2">
+                          <audio controls src={comment.audio} data-comment-audio className="h-9 w-full max-w-[220px]" />
+                          {comment.audioSeconds && (
+                            <span className="shrink-0 text-[10px] font-bold text-muted">{t(`${comment.audioSeconds} ث`, `${comment.audioSeconds}s`)}</span>
+                          )}
+                        </div>
                       )}
                     </>
                   )}

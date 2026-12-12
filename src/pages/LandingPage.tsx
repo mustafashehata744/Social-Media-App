@@ -73,7 +73,7 @@ export default function LandingPage() {
             <div className="relative hidden lg:block" aria-hidden="true">
               <div className="card rotate-1 p-5 shadow-pop">
                 <div className="flex items-center gap-3">
-                  <span className="grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-primary to-violet-600 text-lg font-extrabold text-white">س</span>
+                  <span className="grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-primary to-violet-600 text-lg font-extrabold text-white">{t('س', 'S')}</span>
                   <div>
                     <p className="text-sm font-extrabold text-ink">{t('سارة أحمد', 'Sara Ahmed')}</p>
                     <p className="text-[11px] text-muted">{t('منذ ٥ دقائق', '5 minutes ago')}</p>
@@ -82,9 +82,9 @@ export default function LandingPage() {
                 <p className="mt-3 text-sm leading-relaxed text-ink">{t('أول يوم في مشروعي الجديد! متحمسة أشارككم الرحلة 🌱', 'First day on my new project! Excited to share the journey 🌱')}</p>
                 <div className="mt-3 h-36 rounded-2xl bg-gradient-to-br from-primary/25 via-violet-500/20 to-emerald-400/20" />
                 <div className="mt-4 flex items-center gap-5 text-xs font-bold text-muted">
-                  <span className="flex items-center gap-1.5 text-rose-500"><Heart size={16} fill="currentColor" /> ١٢٤</span>
-                  <span className="flex items-center gap-1.5"><MessageCircle size={16} /> ١٨</span>
-                  <span className="flex items-center gap-1.5"><Share2 size={16} /> ٥</span>
+                  <span className="flex items-center gap-1.5 text-rose-500"><Heart size={16} fill="currentColor" /> {t('١٢٤', '124')}</span>
+                  <span className="flex items-center gap-1.5"><MessageCircle size={16} /> {t('١٨', '18')}</span>
+                  <span className="flex items-center gap-1.5"><Share2 size={16} /> {t('٥', '5')}</span>
                 </div>
               </div>
               <div className="card absolute -bottom-6 right-10 flex -rotate-2 items-center gap-2.5 p-3 shadow-pop">
