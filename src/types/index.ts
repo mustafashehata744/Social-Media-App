@@ -233,3 +233,20 @@ export interface AuthResult {
 }
 
 export type ThemeMode = 'light' | 'dark' | 'system'
+
+export type MarketplaceStatus = 'available' | 'sold'
+
+/** A classifieds listing. Local to this device, like the rest of the demo data. */
+export interface MarketplaceItem {
+  id: ID
+  sellerId: ID
+  title: string
+  description: string
+  price: number
+  currency: 'EGP' | 'USD'
+  category: string
+  image?: string
+  status: MarketplaceStatus
+  createdAt: string
+  soldAt?: string
+}

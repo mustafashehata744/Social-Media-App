@@ -48,7 +48,7 @@ export default function SettingsPage() {
       setSettings(updated)
       if (values.theme) setTheme(values.theme)
     } catch (error) {
-      toast((error as Error).message || 'تعذّر حفظ الإعدادات', 'error')
+      toast((error as Error).message || t('تعذّر حفظ الإعدادات', 'Could not save your settings'), 'error')
     }
   }
 
