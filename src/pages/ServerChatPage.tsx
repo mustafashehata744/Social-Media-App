@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { useLanguage } from '@/context/LanguageContext'
 import { supabase } from '@/lib/supabase'
+import ServerFriends from './ServerFriends'
 
 interface Profile { display_name: string; contact_code: string }
 interface Thread { id: string; peer_name: string }
@@ -226,5 +227,6 @@ function Chat({ id }: { id: string }) {
           </> : <p className="py-10 text-center text-sm text-muted">{t('افتح محادثة بالكود أو اختار واحدة من القائمة.', 'Open a chat with a contact code, or pick one from the list.')}</p>}
         </section>
       </div>}
+    {profile && <ServerFriends accountId={id} />}
   </>
 }

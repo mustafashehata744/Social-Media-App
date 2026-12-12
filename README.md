@@ -11,15 +11,15 @@
 
 | بيشتغل فعلاً في المتصفح | بيتوصل بالسيرفر | الخطوة الجاية |
 | --- | --- | --- |
-| المنشورات والتفاعلات والتعليقات (بما فيها الصوتية)، القصص، الأصدقاء والطلبات، المتابعة والكتم، المحفوظات والمسودات والمجدولة، السوق، الإيفنتات بـ RSVP، التحليلات، البلاغات ولوحة الإدارة، التوثيق، الإنجازات والذكريات، QR، الإعدادات والخصوصية، تصدير البيانات وحذف الحساب | الدخول وإنشاء الحساب عبر `POST /users/signin` و`POST /users/signup` (مع بديل محلي للحسابات التجريبية)، ومساعد الذكاء الاصطناعي عبر Cloudflare Worker | نقل الأصدقاء والإشعارات وباقي المزايا للسيرفر بعد تجربة الشات |
+| المنشورات والتفاعلات والتعليقات (بما فيها الصوتية)، القصص، الأصدقاء والطلبات، المتابعة والكتم، المحفوظات والمسودات والمجدولة، السوق، الإيفنتات بـ RSVP، التحليلات، البلاغات ولوحة الإدارة، التوثيق، الإنجازات والذكريات، QR، الإعدادات والخصوصية، تصدير البيانات وحذف الحساب | الدخول وإنشاء الحساب عبر `POST /users/signin` و`POST /users/signup` (مع بديل محلي للحسابات التجريبية)، ومساعد الذكاء الاصطناعي عبر Cloudflare Worker | نقل الإشعارات وباقي المزايا للسيرفر بعد الشات والأصدقاء |
 
 ## الشات بين الأجهزة / Cross-device chat
 
 الشات النصي متاح للحسابات اللي مسؤول المشروع بيضيفها للتجربة، من غير تسجيل عام. حسابات الديمو وبياناتها ما اتنقلتش للسيرفر.
 
-Open **Cross-device chat** on the landing page of a configured build. Sign in with a separate pilot account provisioned by the project owner. Share a contact code with the person you want to message. Only thread participants can access its messages; this is not end-to-end encryption. The pilot has no public signup, simulated receipts, calls or attachments. The original login and signup still use the course API or the local demo as before.
+Open **Cross-device chat** on the landing page of a configured build. Sign in with a separate pilot account provisioned by the project owner. Share a contact code with the person you want to message. Only thread participants can access its messages; this is not end-to-end encryption. Friends can send a request using a contact code. Only the recipient can accept or decline it. The pilot has no public signup, simulated receipts, calls or attachments. The original login and signup still use the course API or the local demo as before.
 
-For maintainers: apply `server/supabase/schema.sql` to a fresh project. Keep self-signup disabled and add pilot users in Supabase Auth, with a matching `chat_profiles` row per account. Apply `server/supabase/policy-test.sql` as the database owner to test RLS; fixtures roll back. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the deploy workflow or as local environment values. These two values are public browser configuration. Never use a secret or service-role key in the frontend.
+For maintainers: apply `server/supabase/schema.sql` to a fresh project. Keep self-signup disabled and add pilot users in Supabase Auth, with a matching `chat_profiles` row per account. Apply `server/supabase/friends.sql` after the base schema. Run `policy-test.sql` and `friends-test.sql` as the database owner to check access; fixtures roll back. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the deploy workflow or as local environment values. These two values are public browser configuration. Never use a secret or service-role key in the frontend.
 
 ## In English (short version)
 
