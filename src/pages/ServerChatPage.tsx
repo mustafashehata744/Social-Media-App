@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
+import LanguageToggle from '@/components/ui/LanguageToggle'
 import { useLanguage } from '@/context/LanguageContext'
 import { supabase } from '@/lib/supabase'
 import ServerFeed from './ServerFeed'
@@ -12,7 +13,7 @@ interface Thread { id: string; peer_name: string }
 interface Message { id: string; sender_id: string; body: string; created_at: string }
 
 export default function ServerChatPage() {
-  const { t, language, setLanguage } = useLanguage()
+  const { t } = useLanguage()
   const [session, setSession] = useState<Session | null>(null)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
@@ -43,7 +44,7 @@ export default function ServerChatPage() {
   return <main className="mx-auto min-h-screen w-full max-w-5xl px-4 py-6 sm:px-6">
     <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
       <Link className="link" to="/">{t('تواصل • الرئيسية', 'Tawasol • Home')}</Link>
-      <button type="button" className="btn-outline" onClick={() => void setLanguage(language === 'ar' ? 'en' : 'ar')}>{t('English', 'العربية')}</button>
+      <LanguageToggle />
     </header>
     <h1 className="mb-1 text-3xl font-extrabold text-ink">{t('شات تواصل', 'Tawasol Chat')}</h1>
     <p className="mb-5 text-sm text-muted">{t('تجربة محدودة للمحادثات النصية بين الأجهزة. حساب الشات منفصل عن حساب الديمو.', 'A limited pilot for cross-device text chat. Your chat account is separate from the browser demo.')}</p>

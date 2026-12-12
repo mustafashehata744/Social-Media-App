@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Bell, Check, Heart, MessageCircle, MessagesSquare, Share2, ShieldCheck, Sparkles, Users, Zap } from 'lucide-react'
 import Logo from '@/components/ui/Logo'
+import LanguageToggle from '@/components/ui/LanguageToggle'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import { useLanguage } from '@/context/LanguageContext'
 
@@ -25,17 +26,18 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-canvas">
       <header className="sticky top-0 z-50 border-b border-line/70 bg-surface/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-3 md:gap-3 md:px-4">
           <Logo />
-          <nav className="mr-auto hidden items-center gap-6 text-sm font-bold text-muted md:flex">
+          <nav className="me-auto hidden items-center gap-4 lg:gap-6 text-sm font-bold text-muted md:flex">
             <button type="button" onClick={() => scrollToSection('features')} className="hover:text-primary">{t('المزايا', 'Features')}</button>
             <button type="button" onClick={() => scrollToSection('screenshots')} className="hover:text-primary">{t('لقطات', 'Screenshots')}</button>
             <button type="button" onClick={() => scrollToSection('demo')} className="hover:text-primary">{t('جرّب الآن', 'Try it')}</button>
             <button type="button" onClick={() => scrollToSection('honest')} className="hover:text-primary">{t('إيه الحقيقي؟', 'What’s real?')}</button>
           </nav>
-          <ThemeToggle className="hidden sm:grid" />
+          <div className="ms-auto flex shrink-0 items-center md:ms-0"><LanguageToggle /></div>
+          <ThemeToggle className="hidden lg:grid" />
           <Link to="/login" className="btn-ghost hidden sm:inline-flex">{t('تسجيل الدخول', 'Sign in')}</Link>
-          <Link to="/register" className="btn-primary">{t('انضم إلينا', 'Join us')}</Link>
+          <Link to="/register" className="btn-primary shrink-0 !px-3">{t('انضم إلينا', 'Join us')}</Link>
         </div>
       </header>
 
