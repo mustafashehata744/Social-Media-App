@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js'
 import LanguageToggle from '@/components/ui/LanguageToggle'
 import { useLanguage } from '@/context/LanguageContext'
 import { supabase } from '@/lib/supabase'
+import ServerCommunity from './ServerCommunity'
 import ServerFeed from './ServerFeed'
 import ServerFriends from './ServerFriends'
 import ServerNotifications from './ServerNotifications'
@@ -234,5 +235,6 @@ function Chat({ id }: { id: string }) {
       </div>}
     {profile && <ServerFriends accountId={id} />}
     {profile && <ServerFeed accountId={id} profileChanged={display_name => setProfile(current => current && { ...current, display_name })} />}
+    {profile && <ServerCommunity accountId={id} />}
   </>
 }
