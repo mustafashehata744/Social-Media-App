@@ -10,6 +10,7 @@ import AppLayout from '@/components/layout/AppLayout'
 import AuthLayout from '@/components/layout/AuthLayout'
 import ErrorBoundary from '@/components/ui/ErrorBoundary'
 import Spinner from '@/components/ui/Spinner'
+const ServerChatPage = lazy(() => import('@/pages/ServerChatPage'))
 const LandingPage = lazy(() => import('@/pages/LandingPage'))
 const LoginPage = lazy(() => import('@/pages/LoginPage'))
 const RegisterPage = lazy(() => import('@/pages/RegisterPage'))
@@ -41,6 +42,7 @@ export default function App() {
               <HashRouter>
                 <Suspense fallback={<div className="grid min-h-screen place-items-center bg-canvas"><Spinner size="lg" /></div>}>
                   <Routes>
+                    <Route path="/server-chat" element={<ServerChatPage />} />
                     <Route element={<PublicRoute />}>
                       <Route path="/" element={<LandingPage />} />
                       <Route element={<AuthLayout />}>
