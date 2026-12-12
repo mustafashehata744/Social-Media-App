@@ -6,7 +6,7 @@ import {
   defaultSettings, seedConversations, seedEvents, seedFriendRequests, seedMarketplace, seedNotifications, seedPosts, seedStories, seedUsers,
 } from '@/data/seed'
 import type {
-  AppNotification, Conversation, Credential, EventItem, FriendRequest, MarketplaceItem, Post, Report,
+  AppNotification, Conversation, Credential, EventItem, FriendRequest, MarketplaceItem, Post, PostView, Report,
   SearchEntry, Story, User, UserSettings,
 } from '@/types'
 
@@ -35,6 +35,7 @@ export const KEYS = {
   collections: 'collections',
   marketplace: 'marketplace-items',
   events: 'social-events',
+  postViews: 'post-views',
   verificationRequests: 'verification-requests',
   moderationActions: 'moderation-actions',
   settings: 'settings',
@@ -62,6 +63,7 @@ export function ensureDB(): void {
   if (read<Report[] | null>(KEYS.reports, null) === null) write(KEYS.reports, [])
   if (read<MarketplaceItem[] | null>(KEYS.marketplace, null) === null) write(KEYS.marketplace, seedMarketplace)
   if (read<EventItem[] | null>(KEYS.events, null) === null) write(KEYS.events, seedEvents)
+  if (read<PostView[] | null>(KEYS.postViews, null) === null) write(KEYS.postViews, [])
   if (read<SearchEntry[] | null>(KEYS.searchHistory, null) === null) write(KEYS.searchHistory, [])
 
   // One-time cleanup: strip withdrawn demo photos from previously seeded browsers
