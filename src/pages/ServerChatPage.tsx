@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { useLanguage } from '@/context/LanguageContext'
 import { supabase } from '@/lib/supabase'
+import ServerFeed from './ServerFeed'
 import ServerFriends from './ServerFriends'
 import ServerNotifications from './ServerNotifications'
 
@@ -102,11 +103,12 @@ function Chat({ id }: { id: string }) {
     return () => { alive = false }
   }, [id])
 
+  const profileReady = !!profile
   const syncRef = useRef(sync)
   useEffect(() => { syncRef.current = sync; void sync(); return () => { request.current += 1 } }, [sync])
   useEffect(() => {
     const client = supabase
-    if (!client || !profile) return
+    if (!client || !profileReady) return
     let alive = true
     const refresh = () => { if (alive) void syncRef.current() }
     const channel = client.channel(`chat-${id}-${crypto.randomUUID()}`)
@@ -124,7 +126,7 @@ function Chat({ id }: { id: string }) {
       window.removeEventListener('online', refresh)
       void client.removeChannel(channel)
     }
-  }, [id, profile])
+  }, [id, profileReady])
   const last = messages.at(-1)?.id
   useEffect(() => { if (last) bottom.current?.scrollIntoView({ block: 'nearest' }) }, [last])
 
@@ -230,5 +232,6 @@ function Chat({ id }: { id: string }) {
         </section>
       </div>}
     {profile && <ServerFriends accountId={id} />}
+    {profile && <ServerFeed accountId={id} profileChanged={display_name => setProfile(current => current && { ...current, display_name })} />}
   </>
 }
