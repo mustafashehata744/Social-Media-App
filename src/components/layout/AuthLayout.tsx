@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom'
 import { Sparkles, Users, MessageCircle, Globe2 } from 'lucide-react'
 import Logo from '@/components/ui/Logo'
+import LanguageToggle from '@/components/ui/LanguageToggle'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import { useLanguage } from '@/context/LanguageContext'
 
@@ -18,7 +19,7 @@ export default function AuthLayout() {
       <div className="flex flex-col">
         <header className="flex items-center justify-between px-5 py-5">
           <Logo />
-          <ThemeToggle />
+          <div className="flex shrink-0 items-center gap-2"><LanguageToggle /><ThemeToggle /></div>
         </header>
         <main className="flex flex-1 items-center justify-center overflow-y-auto px-4 pb-12 pt-4">
           <div className="w-full max-w-md animate-fade-in"><Outlet /></div>
@@ -36,7 +37,7 @@ export default function AuthLayout() {
             {t('كل لحظة تستحق', 'Every moment')}<br />{t('أن تُشارَك ❤️', 'is worth sharing ❤️')}
           </h2>
           <p className="mt-4 text-base leading-relaxed text-white/85">
-            {t('تطبيق اجتماعي عربي كامل الواجهة، بكل المزايا شغالة في متصفحك على بيانات تجريبية. النسخة اللي بتوصل الناس ببعض على سيرفر مشترك هي الخطوة الجاية.', 'A complete Arabic-first social front end, with every feature running in your browser on sample data. The shared-server version is the next step.')}
+            {t('تطبيق اجتماعي عربي كامل الواجهة، بكل المزايا شغالة في متصفحك على بيانات تجريبية. للشات بين الأجهزة تجربة منفصلة.', 'A complete Arabic-first social front end, with every feature running in your browser on sample data. Cross-device chat is a separate pilot.')}
           </p>
           <div className="mt-10 space-y-4">
             {highlights.map(({ icon: Icon, text }) => (
