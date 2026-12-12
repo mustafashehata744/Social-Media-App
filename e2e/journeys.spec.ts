@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { ACCOUNTS, DEMO_PASSWORD, createPost, openAs, signIn, unique } from './helpers'
+import { ACCOUNTS, createPost, openAs, signIn, unique } from './helpers'
 
 test.describe('critical journeys', () => {
   test('signs in with email and password', async ({ page }) => {
