@@ -3,10 +3,10 @@ import { clearApiSession } from '@/lib/api'
 import { DEMO_PASSWORD } from '@/data/demo'
 import { hashPassword } from '@/lib/security'
 import {
-  defaultSettings, seedConversations, seedFriendRequests, seedNotifications, seedPosts, seedStories, seedUsers,
+  defaultSettings, seedConversations, seedFriendRequests, seedMarketplace, seedNotifications, seedPosts, seedStories, seedUsers,
 } from '@/data/seed'
 import type {
-  AppNotification, Conversation, Credential, FriendRequest, Post, Report,
+  AppNotification, Conversation, Credential, FriendRequest, MarketplaceItem, Post, Report,
   SearchEntry, Story, User, UserSettings,
 } from '@/types'
 
@@ -33,6 +33,7 @@ export const KEYS = {
   postDrafts: 'post-drafts',
   scheduledPosts: 'scheduled-posts',
   collections: 'collections',
+  marketplace: 'marketplace-items',
   verificationRequests: 'verification-requests',
   moderationActions: 'moderation-actions',
   settings: 'settings',
@@ -58,6 +59,7 @@ export function ensureDB(): void {
   if (read<AppNotification[] | null>(KEYS.notifications, null) === null) write(KEYS.notifications, seedNotifications)
   if (read<Story[] | null>(KEYS.stories, null) === null) write(KEYS.stories, seedStories)
   if (read<Report[] | null>(KEYS.reports, null) === null) write(KEYS.reports, [])
+  if (read<MarketplaceItem[] | null>(KEYS.marketplace, null) === null) write(KEYS.marketplace, seedMarketplace)
   if (read<SearchEntry[] | null>(KEYS.searchHistory, null) === null) write(KEYS.searchHistory, [])
 
   // One-time cleanup: strip withdrawn demo photos from previously seeded browsers

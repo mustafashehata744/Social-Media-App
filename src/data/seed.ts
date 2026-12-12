@@ -1,4 +1,4 @@
-import type { AppNotification, Conversation, FriendRequest, Post, Story, User, UserSettings } from '@/types'
+import type { AppNotification, Conversation, FriendRequest, MarketplaceItem, Post, Story, User, UserSettings } from '@/types'
 import avatar1 from '@/img/demo-avatar-1.jpg'
 import avatar2 from '@/img/demo-avatar-2.jpg'
 import avatar3 from '@/img/demo-avatar-3.jpg'
@@ -194,3 +194,22 @@ export const defaultSettings = (userId: string): UserSettings => ({
   isModerator: userId === 'u1',
   pushNotifications: false, themeSchedule: false, scheduleStart: '22:00', scheduleEnd: '06:00',
 })
+
+export const seedMarketplace: MarketplaceItem[] = [
+  {
+    id: 'mk1', sellerId: 'u4', title: 'لابتوب Dell XPS 13 مستعمل سنة',
+    description: 'حالة ممتازة، 16 جيجا رام و512 SSD. البطارية بتقعد 6 ساعات. معاه الشاحن الأصلي والكرتونة.',
+    price: 24000, currency: 'EGP', category: 'إلكترونيات', status: 'available', createdAt: ago(180),
+  },
+  {
+    id: 'mk2', sellerId: 'u3', title: 'كرسي مكتب مريح',
+    description: 'كرسي بشبكة داعمة للظهر، استعمال خفيف، مناسب للشغل من البيت.',
+    price: 1800, currency: 'EGP', category: 'أثاث', status: 'available', createdAt: ago(300),
+  },
+  {
+    id: 'mk3', sellerId: 'u7', title: 'كاميرا Fujifilm X-T20 + عدسة 18-55',
+    description: 'شترتها للتصوير الشخصي وببيعها لظروف السفر. عدد الشترات قليل جداً.',
+    price: 320, currency: 'USD', category: 'كاميرات', status: 'sold', createdAt: ago(600),
+    soldAt: ago(120),
+  },
+]

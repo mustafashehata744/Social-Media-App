@@ -49,8 +49,8 @@ export default function ProfilePage() {
 
   const profile = getUser(profileId ?? '')
   usePageMeta(profile ? {
-    title: `${profile.name} — تواصل | Tawasol`,
-    description: profile.bio || `بروفايل ${profile.name} على تواصل`,
+    title: language === 'ar' ? `${profile.name} — تواصل | Tawasol` : `${profile.name} — Tawasol`,
+    description: profile.bio || (language === 'ar' ? `بروفايل ${profile.name} على تواصل` : `${profile.name}'s profile on Tawasol`),
     image: isImageSource(profile.avatar) ? profile.avatar : undefined,
   } : {})
 
