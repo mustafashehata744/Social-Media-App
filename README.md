@@ -7,17 +7,25 @@
 
 ## حالة المشروع — بصراحة
 
-ده **واجهة كاملة** لتطبيق اجتماعي، مش سيرفر. المزايا كلها شغالة فعلاً جوه المتصفح، لكن البيانات محفوظة في تخزين المتصفح (`localStorage`) على الجهاز، فحسابين على جهازين **مش بيشوفوا بعض**. الخصوصية (مين يشوف المنشور، حساب خاص، إخفاء البريد) مطبّقة في كود الواجهة، وفرضها على مستوى المستخدمين محتاج خادم.
+دي واجهة كاملة لتطبيق اجتماعي، والديمو منفصل عن تجربة الشات اللي بتشتغل على Supabase. المزايا كلها شغالة فعلاً جوه المتصفح، لكن البيانات محفوظة في تخزين المتصفح (`localStorage`) على الجهاز، فحسابين في الديمو على جهازين مختلفين مش بيشوفوا بعض. الخصوصية (مين يشوف المنشور، حساب خاص، إخفاء البريد) مطبّقة في كود الواجهة، وفرضها على مستوى المستخدمين محتاج خادم.
 
 | بيشتغل فعلاً في المتصفح | بيتوصل بالسيرفر | الخطوة الجاية |
 | --- | --- | --- |
-| المنشورات والتفاعلات والتعليقات (بما فيها الصوتية)، القصص، الأصدقاء والطلبات، المتابعة والكتم، المحفوظات والمسودات والمجدولة، السوق، الإيفنتات بـ RSVP، التحليلات، البلاغات ولوحة الإدارة، التوثيق، الإنجازات والذكريات، QR، الإعدادات والخصوصية، تصدير البيانات وحذف الحساب | الدخول وإنشاء الحساب عبر `POST /users/signin` و`POST /users/signup` (مع بديل محلي للحسابات التجريبية)، ومساعد الذكاء الاصطناعي عبر Cloudflare Worker | سيرفر مشترك للرسائل والأصدقاء والإشعارات، وساعتها الخصوصية والبيانات المشتركة بتتفرض من الخادم |
+| المنشورات والتفاعلات والتعليقات (بما فيها الصوتية)، القصص، الأصدقاء والطلبات، المتابعة والكتم، المحفوظات والمسودات والمجدولة، السوق، الإيفنتات بـ RSVP، التحليلات، البلاغات ولوحة الإدارة، التوثيق، الإنجازات والذكريات، QR، الإعدادات والخصوصية، تصدير البيانات وحذف الحساب | الدخول وإنشاء الحساب عبر `POST /users/signin` و`POST /users/signup` (مع بديل محلي للحسابات التجريبية)، ومساعد الذكاء الاصطناعي عبر Cloudflare Worker | نقل الأصدقاء والإشعارات وباقي المزايا للسيرفر بعد تجربة الشات |
+
+## الشات بين الأجهزة / Cross-device chat
+
+الشات النصي متاح للحسابات اللي مسؤول المشروع بيضيفها للتجربة، من غير تسجيل عام. حسابات الديمو وبياناتها ما اتنقلتش للسيرفر.
+
+Open **Cross-device chat** on the landing page of a configured build. Sign in with a separate pilot account provisioned by the project owner. Share a contact code with the person you want to message. Only thread participants can access its messages; this is not end-to-end encryption. The pilot has no public signup, simulated receipts, calls or attachments. The original login and signup still use the course API or the local demo as before.
+
+For maintainers: apply `server/supabase/schema.sql` to a fresh project. Keep self-signup disabled and add pilot users in Supabase Auth, with a matching `chat_profiles` row per account. Apply `server/supabase/policy-test.sql` as the database owner to test RLS; fixtures roll back. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the deploy workflow or as local environment values. These two values are public browser configuration. Never use a secret or service-role key in the frontend.
 
 ## In English (short version)
 
 Tawasol is a bilingual (Arabic RTL / English LTR) social feed built as a portfolio project with **React 19 + Vite + TypeScript (strict) + Tailwind + React Router**, deployed to GitHub Pages.
 
-**What this is:** a complete front end, not a server. Every feature works, but the data lives in browser storage on one device, so two accounts on two devices never see each other. Privacy settings are enforced by client code; enforcing them for real needs a backend.
+**What this is:** a browser demo and a separate Supabase text-chat pilot. Every feature works, but the data lives in browser storage on one device, so two demo accounts on two devices never see each other. Privacy settings are enforced by client code; enforcing them for real needs a backend.
 
 **Server-backed:** sign-in and sign-up through `POST /users/signin` / `POST /users/signup` (with a local fallback for the demo accounts), the feed and post creation when the API answers, and the AI helper through a Cloudflare Worker, so no server key ships in the bundle.
 
@@ -25,7 +33,7 @@ Tawasol is a bilingual (Arabic RTL / English LTR) social feed built as a portfol
 
 **Phase 1 features:** six reactions (like, love, haha, wow, sad, angry) with a picker and per-kind counts; stories with text or photo, a 24-hour expiry, a viewer with progress and views; a real theme switcher (light / dark / system, saved per user, applied before first paint); and a PWA: installable, an offline app shell, and device notifications while the app is open.
 
-**What is a demo:** messages, stories, notifications, friends, polls and reactions/comments on API posts are stored in the browser only. There is no shared backend for them, so two people do not see each other's data. Demo accounts and the demo reset code are inside the bundle on purpose, which is fine for a demo and would not be for a product.
+**What is a demo:** messages, stories, notifications, friends, polls and reactions/comments on API posts are stored in the browser only. This describes the browser demo only, not the separate chat pilot. Demo accounts and the demo reset code are inside the bundle on purpose, which is fine for a demo and would not be for a product.
 
 **Known tradeoffs:** `HashRouter` keeps deep links working on GitHub Pages without a 404 redirect; images are stored as data URLs in `localStorage` (4.5 MB budget) rather than IndexedDB; the API is the course's shared training server, so it can change or go away.
 

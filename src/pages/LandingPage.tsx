@@ -6,10 +6,11 @@ import { useLanguage } from '@/context/LanguageContext'
 
 export default function LandingPage() {
   const { t } = useLanguage()
+  const chatEnabled = /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(import.meta.env.VITE_SUPABASE_URL ?? '') && (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').startsWith('sb_publishable_')
   const features = [
     { icon: Users, title: t('أصدقاء وخلاصة كاملة', 'Friends and a full feed'), text: t('طلبات صداقة، قبول ورفض، متابعة وكتم — الدورة كلها شغالة ومحفوظة في متصفحك.', 'Friend requests, accept and decline, follow and mute — the whole loop works and is saved in your browser.') },
     { icon: Sparkles, title: t('مساعد ذكي على السيرفر', 'An AI helper that really runs'), text: t('اكتب أو حسّن أو ترجم منشورك بمساعدة Cloudflare Worker حقيقية، مش محاكاة.', 'Write, improve or translate a post through a real Cloudflare Worker, not a mock.') },
-    { icon: MessagesSquare, title: t('محادثات كاملة الواجهة', 'A complete messaging UI'), text: t('محادثات وإشعارات وردود — الواجهة كاملة، والبيانات على جهازك. التواصل بين شخصين على جهازين جاي مع السيرفر.', 'Chats, notifications and replies — the interface is complete and the data stays on your device. Talking to someone on another device arrives with the server.') },
+    { icon: MessagesSquare, title: t('محادثات كاملة الواجهة', 'A complete messaging UI'), text: t('محادثات وإشعارات وردود — الواجهة كاملة، والبيانات على جهازك. وللشات بين جهازين فيه تجربة منفصلة.', 'Chats, notifications and replies — the interface is complete and the data stays on your device. The separate chat pilot is for cross-device text messaging.') },
     { icon: ShieldCheck, title: t('خصوصية بتحترم اختيارك', 'Privacy you actually control'), text: t('من يرى المنشور، حساب خاص، وإخفاء البريد — الإعدادات دي مطبّقة فعلاً في التطبيق. فرضها على الجميع بيبقى شغل السيرفر.', 'Post visibility, a private account and a hidden email really apply in the app. Enforcing them for everyone is the server’s job.') },
   ]
 
@@ -52,14 +53,15 @@ export default function LandingPage() {
                 <span className="bg-gradient-to-l from-primary to-violet-600 bg-clip-text text-transparent">{t('أن تُشارَك', 'is worth sharing')}</span> ❤️
               </h1>
               <p className="mt-5 max-w-lg text-base leading-loose text-muted sm:text-lg">
-                {t('تواصل تطبيق اجتماعي عربي كامل: تفاعلات، قصص، أصدقاء، سوق، إيفنتات، وتعليقات صوتية — كله شغال دلوقتي في متصفحك على بيانات تجريبية. النسخة اللي بتوصل الناس ببعض على سيرفر مشترك هي الخطوة الجاية.',
-                  'Tawasol is a complete Arabic-first social app: reactions, stories, friends, a marketplace, events and voice comments — all working right now in your browser on sample data. The shared-server version that connects people across devices is the next step.')}
+                {t('تواصل تطبيق اجتماعي عربي كامل: تفاعلات، قصص، أصدقاء، سوق، إيفنتات، وتعليقات صوتية — كله شغال دلوقتي في متصفحك على بيانات تجريبية. الشات النصي بين الأجهزة جزء من تجربة منفصلة.',
+                  'Tawasol is a complete Arabic-first social app: reactions, stories, friends, a marketplace, events and voice comments — all working right now in your browser on sample data. Cross-device text chat is a separate pilot.')}
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link to="/register" className="btn-primary px-6 py-3 text-base">
                   {t('جرب الآن ', 'Get started for free')} <ArrowLeft size={18} />
                 </Link>
                 <Link to="/login" className="btn-outline px-6 py-3 text-base">{t('لديك حساب بالفعل؟', 'I already have an account')}</Link>
+                {chatEnabled && <Link to="/server-chat" className="btn-outline px-6 py-3 text-base">{t('شات بين الأجهزة', 'Cross-device chat')}</Link>}
               </div>
 
               <div id="demo" className="mt-9 scroll-mt-24 max-w-md rounded-2xl border border-dashed border-primary/30 bg-surface/70 p-4">
@@ -124,18 +126,18 @@ export default function LandingPage() {
             <div className="card border-primary/25 p-6 sm:p-8">
               <h2 className="text-2xl font-extrabold text-ink">{t('إيه اللي حقيقي وإيه اللي ديمو؟', 'What is real, and what is a demo?')}</h2>
               <p className="mt-2 text-sm leading-relaxed text-muted">
-                {t('بنقولها صريحة: التطبيق ده نسخة واجهة كاملة، واللي بيخلي الناس تشوف بعض على أجهزة مختلفة هو السيرفر — وده الخطوة الجاية.',
-                  'Said plainly: this is a complete front end. What lets people see each other across devices is a server — that is the next step.')}
+                {t('الديمو على متصفحك، والشات بين الأجهزة ليه حساب منفصل.',
+                  'The demo runs in your browser. Cross-device chat uses a separate account.')}
               </p>
               <ul className="mt-4 space-y-2 text-sm leading-relaxed text-ink">
                 <li className="flex gap-2"><Check size={16} className="mt-1 shrink-0 text-primary" /><span>{t('شغال فعلاً جوه المتصفح: المنشورات، التفاعلات، التعليقات (بما فيها الصوتية)، القصص، الأصدقاء، السوق، الإيفنتات، الإشعارات، والإعدادات.',
                   'Really working in the browser: posts, reactions, comments (voice ones too), stories, friends, the marketplace, events, notifications and settings.')}</span></li>
-                <li className="flex gap-2"><Check size={16} className="mt-1 shrink-0 text-primary" /><span>{t('محفوظ على جهازك: البيانات كلها في تخزين المتصفح، فحسابين على جهازين مش بيشوفوا بعض.',
-                  'Stored on your device: everything lives in browser storage, so two accounts on two devices never see each other.')}</span></li>
+                <li className="flex gap-2"><Check size={16} className="mt-1 shrink-0 text-primary" /><span>{t('محفوظ على جهازك: بيانات الديمو في المتصفح وملهاش علاقة بحساب الشات.',
+                  'Stored on your device: demo data lives in browser storage and stays separate from chat accounts.')}</span></li>
                 <li className="flex gap-2"><Check size={16} className="mt-1 shrink-0 text-primary" /><span>{t('بيتوصل بالسيرفر: الدخول وإنشاء الحساب عبر API، ومساعد الذكاء الاصطناعي عبر Cloudflare Worker.',
                   'Actually server-backed: sign-in and sign-up through an API, and the AI helper through a Cloudflare Worker.')}</span></li>
-                <li className="flex gap-2"><Check size={16} className="mt-1 shrink-0 text-primary" /><span>{t('الخطوة الجاية: سيرفر مشترك للرسائل والأصدقاء والإشعارات، وساعتها الخصوصية بتتفرض من الخادم مش من الواجهة.',
-                  'Next step: a shared server for messages, friends and notifications, with privacy enforced by the server instead of the client.')}</span></li>
+                <li className="flex gap-2"><Check size={16} className="mt-1 shrink-0 text-primary" /><span>{t('الشات النصي تجربة منفصلة بين الأجهزة. الأصدقاء والإشعارات وإعدادات خصوصية الديمو لسه في المتصفح.',
+                  'Cross-device text chat is a separate pilot. Friends, notifications and demo privacy settings still run in your browser.')}</span></li>
               </ul>
             </div>
           </div>
@@ -174,7 +176,7 @@ export default function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-center text-xs text-muted sm:flex-row">
           <Logo compact />
           <p>{t('تواصل ©', 'Tawasol ©')} {new Date().getFullYear()} — {t('صُنع بحب للعربية ❤️', 'Made with love ❤️')}</p>
-          <p>{t('ديمو يعمل في المتصفح على بيانات تجريبية — بدون سيرفر مشترك', 'A browser demo on sample data — no shared server')}</p>
+          <p>{t('ديمو ببيانات محلية وتجربة شات منفصلة', 'A browser demo on sample data, with a separate chat pilot')}</p>
         </div>
       </footer>
     </div>
