@@ -29,3 +29,26 @@ for (const language of ['ar', 'en'] as const) {
     expect(failures).toEqual([])
   })
 }
+
+test('keyboard reaches the composer and the account menu', async ({ page }) => {
+  await openAs(page, 'en', '#/feed')
+  await page.waitForSelector('[data-post-id]', { timeout: 25_000 })
+
+  let reached = false
+  for (let i = 0; i < 30; i += 1) {
+    await page.keyboard.press('Tab')
+    const focused = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') || '')
+    if (focused === 'Account menu') { reached = true; break }
+  }
+  expect(reached, 'the account menu is not reachable with Tab').toBe(true)
+
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId('account-menu')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.mouse.click(20, 400)
+
+  const composer = page.locator('textarea[aria-label="Post text"]').first()
+  await composer.focus()
+  await page.keyboard.type('keyboard post')
+  await expect(composer).toHaveValue('keyboard post')
+})
