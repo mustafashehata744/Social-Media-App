@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run && node --test server/cloudflare/security-checks.mjs",
-    "test:e2e": "playwright test",
+    "test:e2e": "npm run build && playwright test",
     "test:e2e:live": "E2E_BASE_URL=https://mustafashehata744.github.io/Social-Media-App/ playwright test"
   },
   "dependencies": {
