@@ -294,7 +294,7 @@ export default function ProfilePage() {
                   className="aspect-square overflow-hidden bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                   aria-label={t(`عرض الصورة ${index + 1}`, `View photo ${index + 1}`)}
                 >
-                  <img src={src} alt="" loading="lazy" className="h-full w-full object-cover transition hover:scale-105" />
+                  <img src={src} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition hover:scale-105" />
                 </button>
               ))}
             </div>
