@@ -136,8 +136,8 @@ export default function LandingPage() {
                   'Stored on your device: demo data lives in browser storage and stays separate from chat accounts.')}</span></li>
                 <li className="flex gap-2"><Check size={16} className="mt-1 shrink-0 text-primary" /><span>{t('بيتوصل بالسيرفر: الدخول وإنشاء الحساب عبر API، ومساعد الذكاء الاصطناعي عبر Cloudflare Worker.',
                   'Actually server-backed: sign-in and sign-up through an API, and the AI helper through a Cloudflare Worker.')}</span></li>
-                <li className="flex gap-2"><Check size={16} className="mt-1 shrink-0 text-primary" /><span>{t('الشات النصي تجربة منفصلة بين الأجهزة. طلبات الصداقة والإشعارات داخل التطبيق متاحة في نفس التجربة. إعدادات خصوصية الديمو لسه في المتصفح.',
-                  'Cross-device text chat is a separate pilot. The same pilot supports friend requests and in-app notifications. Demo privacy settings still run in your browser.')}</span></li>
+                <li className="flex gap-2"><Check size={16} className="mt-1 shrink-0 text-primary" /><span>{t('الشات النصي تجربة منفصلة بين الأجهزة. طلبات الصداقة والإشعارات والمنشورات النصية متاحة في نفس التجربة. إعدادات خصوصية الديمو لسه في المتصفح.',
+                  'Cross-device text chat is a separate pilot. The same pilot supports friend requests, in-app notifications and text posts. Demo privacy settings still run in your browser.')}</span></li>
               </ul>
             </div>
           </div>
