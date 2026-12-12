@@ -160,3 +160,14 @@ describe('achievements and memories', () => {
     expect(memories[0].yearsAgo).toBe(1)
   })
 })
+
+describe('voice comments', () => {
+  it('stores a recorded note and refuses one that is too large', async () => {
+    const { addComment } = await import('./posts.service')
+    const post = await createPost('u1', 'منشور للصوت')
+    const comment = await addComment(post.id, 'u2', '', { dataUrl: 'data:audio/webm;base64,AAAA', seconds: 3 })
+    expect(comment.audio?.startsWith('data:audio')).toBe(true)
+    expect(comment.audioSeconds).toBe(3)
+    await expect(addComment(post.id, 'u2', '', { dataUrl: `data:audio/webm;base64,${'A'.repeat(2_000_001)}`, seconds: 3 })).rejects.toThrow()
+  })
+})

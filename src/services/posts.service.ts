@@ -380,9 +380,15 @@ export async function toggleLike(postId: string, userId: string): Promise<Post> 
   return setReaction(postId, userId, post.likes.includes(userId) ? null : 'like')
 }
 
-export async function addComment(postId: string, authorId: string, content: string): Promise<Comment> {
+export async function addComment(
+  postId: string,
+  authorId: string,
+  content: string,
+  audio?: { dataUrl: string; seconds: number },
+): Promise<Comment> {
   ensureDB()
-  if (!content.trim()) throw new Error(pick('لا يمكن أن يكون التعليق فارغًا', 'A comment cannot be empty'))
+  if (!content.trim() && !audio) throw new Error(pick('لا يمكن أن يكون التعليق فارغًا', 'A comment cannot be empty'))
+  if (audio && audio.dataUrl.length > 2_000_000) throw new Error(pick('التسجيل طويل أوي، جرّب تسجيل أقصر', 'That recording is too long, try a shorter one'))
   await delay(280)
   const all = posts()
   const post = all.find((item) => item.id === postId)
@@ -390,6 +396,8 @@ export async function addComment(postId: string, authorId: string, content: stri
   const comment: Comment = {
     id: uid('c'), postId, authorId, content: content.trim(),
     createdAt: new Date().toISOString(), likes: [],
+    audio: audio?.dataUrl,
+    audioSeconds: audio ? Math.max(1, Math.round(audio.seconds)) : undefined,
   }
   post.comments.push(comment)
   post.commentsCount = post.comments.length
