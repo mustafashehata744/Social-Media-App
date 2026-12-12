@@ -15,7 +15,7 @@ test.describe('post analytics', () => {
 
     const dialog = page.locator('[role="dialog"]').last()
     await expect(dialog.getByText('مشاهدات', { exact: true })).toBeVisible()
-    await expect(dialog.getByText('نسبة التفاعل', { exact: true })).toBeVisible()
+    await expect(dialog.getByText('تفاعلات لكل مشاهدة', { exact: true })).toBeVisible()
     const views = await dialog.locator('[data-stat="مشاهدات"]').innerText()
     expect(Number(views.replace(/[^\d]/g, ''))).toBeGreaterThanOrEqual(1)
     await page.screenshot({ path: '/tmp/pw/analytics-dialog.png' })

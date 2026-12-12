@@ -235,7 +235,7 @@ export default function ProfilePage() {
               [t('مشاهدات', 'Views'), analytics.views],
               [t('تفاعلات', 'Reactions'), analytics.reactions],
               [t('تعليقات', 'Comments'), analytics.comments],
-              [t('نسبة التفاعل', 'Interaction rate'), `${analytics.interactionRate}%`],
+              [t('تفاعلات لكل مشاهدة', 'Interactions per view'), analytics.interactionsPerView ?? '—'],
             ] as const).map(([label, value]) => (
               <div key={label} className="rounded-xl bg-surface-2 p-2.5 text-center">
                 <p className="text-base font-extrabold text-ink">{value}</p>
