@@ -121,14 +121,14 @@ export default function LandingPage() {
               <p className="mt-2 text-muted">{t('لقطات حقيقية من تواصل على الكمبيوتر والموبايل، بالوضع الفاتح والداكن', 'Real screenshots of Tawasol on desktop and mobile, in light and dark mode')}</p>
             </div>
             <div className="relative mx-auto max-w-4xl sm:mb-16">
-              <img src={shot('feed-desktop-light.jpg')} alt={t('الصفحة الرئيسية لتواصل على الكمبيوتر بالوضع الفاتح', 'Tawasol home feed on desktop in light mode')} loading="lazy" className="w-full rounded-2xl border border-line shadow-pop dark:hidden" />
-              <img src={shot('feed-desktop-dark.jpg')} alt={t('الصفحة الرئيسية لتواصل على الكمبيوتر بالوضع الداكن', 'Tawasol home feed on desktop in dark mode')} loading="lazy" className="hidden w-full rounded-2xl border border-line shadow-pop dark:block" />
-              <img src={shot('feed-mobile-light.jpg')} alt={t('الصفحة الرئيسية لتواصل على الموبايل', 'Tawasol home feed on mobile')} loading="lazy" className="absolute -bottom-12 right-4 hidden w-28 rotate-2 rounded-[1.4rem] border-4 border-surface shadow-pop sm:block lg:w-36" />
-              <img src={shot('messages-mobile-light.jpg')} alt={t('المحادثات في تواصل على الموبايل', 'Tawasol messages on mobile')} loading="lazy" className="absolute -bottom-12 left-4 hidden w-28 -rotate-2 rounded-[1.4rem] border-4 border-surface shadow-pop sm:block lg:w-36" />
+              <img src={shot('feed-desktop-light.jpg')} alt={t('الصفحة الرئيسية لتواصل على الكمبيوتر بالوضع الفاتح', 'Tawasol home feed on desktop in light mode')} loading="lazy" decoding="async" className="w-full rounded-2xl border border-line shadow-pop dark:hidden" />
+              <img src={shot('feed-desktop-dark.jpg')} alt={t('الصفحة الرئيسية لتواصل على الكمبيوتر بالوضع الداكن', 'Tawasol home feed on desktop in dark mode')} loading="lazy" decoding="async" className="hidden w-full rounded-2xl border border-line shadow-pop dark:block" />
+              <img src={shot('feed-mobile-light.jpg')} alt={t('الصفحة الرئيسية لتواصل على الموبايل', 'Tawasol home feed on mobile')} loading="lazy" decoding="async" className="absolute -bottom-12 right-4 hidden w-28 rotate-2 rounded-[1.4rem] border-4 border-surface shadow-pop sm:block lg:w-36" />
+              <img src={shot('messages-mobile-light.jpg')} alt={t('المحادثات في تواصل على الموبايل', 'Tawasol messages on mobile')} loading="lazy" decoding="async" className="absolute -bottom-12 left-4 hidden w-28 -rotate-2 rounded-[1.4rem] border-4 border-surface shadow-pop sm:block lg:w-36" />
             </div>
             <div className="mt-8 grid grid-cols-2 gap-4 sm:hidden">
-              <img src={shot('feed-mobile-light.jpg')} alt={t('الصفحة الرئيسية لتواصل على الموبايل', 'Tawasol home feed on mobile')} loading="lazy" className="w-full rounded-2xl border border-line shadow-pop" />
-              <img src={shot('messages-mobile-light.jpg')} alt={t('المحادثات في تواصل على الموبايل', 'Tawasol messages on mobile')} loading="lazy" className="w-full rounded-2xl border border-line shadow-pop" />
+              <img src={shot('feed-mobile-light.jpg')} alt={t('الصفحة الرئيسية لتواصل على الموبايل', 'Tawasol home feed on mobile')} loading="lazy" decoding="async" className="w-full rounded-2xl border border-line shadow-pop" />
+              <img src={shot('messages-mobile-light.jpg')} alt={t('المحادثات في تواصل على الموبايل', 'Tawasol messages on mobile')} loading="lazy" decoding="async" className="w-full rounded-2xl border border-line shadow-pop" />
             </div>
           </div>
         </section>

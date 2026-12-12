@@ -17,7 +17,7 @@ export default function Avatar({ user, size = 'md', online = false, verified = f
   const avatar = safeImageUrl(user?.avatar)
   const content = user ? (
     avatar
-      ? <img src={avatar} alt={user.name} className="h-full w-full rounded-full object-cover" loading="lazy" />
+      ? <img src={avatar} alt={user.name} className="h-full w-full rounded-full object-cover" loading="lazy" decoding="async" />
       : <span dir="ltr" className="leading-none">{user.avatar || initials(user.name)}</span>
   ) : (
     <span className="text-muted">؟</span>
