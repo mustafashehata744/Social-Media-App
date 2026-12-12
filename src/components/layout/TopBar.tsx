@@ -46,7 +46,10 @@ export default function TopBar() {
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-surface/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-3 sm:px-5">
-        <NavLink to="/feed" className="shrink-0"><Logo /></NavLink>
+        <NavLink to="/feed" className="shrink-0" aria-label={t('تواصل', 'Tawasol')}>
+          <Logo compact className="sm:hidden" />
+          <Logo className="hidden sm:inline-flex" />
+        </NavLink>
         {!isApiMode() && (
           <span
             className="shrink-0 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-extrabold text-amber-500"
@@ -56,7 +59,7 @@ export default function TopBar() {
           </span>
         )}
 
-        <div className="flex-1"><CommandPalette /></div>
+        <div className="min-w-0 flex-1"><CommandPalette /></div>
 
         <div className="mr-auto hidden items-center gap-1.5 md:flex" data-version={version}>
           {links.map(({ to, icon: Icon, label: labels }) => {
@@ -93,10 +96,10 @@ export default function TopBar() {
           </button>
 
           {menuOpen && (
-            <div className="absolute left-0 top-full mt-2 w-60 animate-pop-in overflow-hidden rounded-2xl border border-line bg-surface shadow-pop">
+            <div data-testid="account-menu" className="absolute end-0 top-full mt-2 w-60 max-w-[calc(100vw-1rem)] animate-pop-in overflow-hidden rounded-2xl border border-line bg-surface shadow-pop">
               <div className="border-b border-line px-4 py-3">
-                <p className="truncate text-sm font-extrabold text-ink">{user.name}</p>
-                <p className="truncate text-xs text-muted">{user.email}</p>
+                <p className="truncate text-sm font-extrabold leading-6 text-ink">{user.name}</p>
+                <p className="truncate text-xs leading-5 text-muted">{user.email}</p>
               </div>
               <div className="p-1.5">
                 <MenuItem icon={UserRound} label={t('الملف الشخصي', 'Profile')} onClick={() => { setMenuOpen(false); navigate(`/profile/${user.id}`) }} />

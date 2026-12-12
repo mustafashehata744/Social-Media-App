@@ -336,7 +336,7 @@ export default function PostComposer({ onCreated }: { onCreated: () => void }) {
             <Sparkles size={17} /> {t('مساعد الذكاء', 'AI assistant')}
           </button>
           {aiMenu && (
-            <div className="absolute right-0 top-full z-20 mt-2 w-56 animate-pop-in rounded-2xl border border-line bg-surface p-1.5 shadow-pop">
+            <div className="absolute end-0 top-full z-20 mt-2 w-56 max-w-[calc(100vw-1rem)] animate-pop-in rounded-2xl border border-line bg-surface p-1.5 shadow-pop">
               <AIMenuItem icon={Wand2} label={t('اقترح فكرة منشور', 'Suggest a post idea')} onClick={() => runAI('idea')} />
               <AIMenuItem icon={Sparkles} label={t('حسّن صياغة النص', 'Improve writing')} onClick={() => runAI('improve')} />
               <AIMenuItem icon={Send} label={t('ترجم للإنجليزية', 'Translate to English')} onClick={() => runAI('en')} />
