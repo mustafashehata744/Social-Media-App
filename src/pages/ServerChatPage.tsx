@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js'
 import { useLanguage } from '@/context/LanguageContext'
 import { supabase } from '@/lib/supabase'
 import ServerFriends from './ServerFriends'
+import ServerNotifications from './ServerNotifications'
 
 interface Profile { display_name: string; contact_code: string }
 interface Thread { id: string; peer_name: string }
@@ -180,6 +181,7 @@ function Chat({ id }: { id: string }) {
       <button className="btn-outline" type="button" onClick={() => void signOut()}>{t('خروج من الشات', 'Sign out of chat')}</button>
     </div>
     {failure && <p role="alert" className="mb-3 text-sm font-bold text-rose-600">{errors[failure]}</p>}
+    {profile && <ServerNotifications accountId={id} openThread={select} />}
     {loading ? <p role="status">{t('جارٍ تحميل الحساب…', 'Loading your account…')}</p> : !profile ? <p>{t('الحساب ده مش مضاف لتجربة الشات.', 'This account is not enabled for the chat pilot.')}</p> :
       <div className="grid items-start gap-4 md:grid-cols-[minmax(240px,1fr)_2fr]">
         <aside className="card space-y-4 p-4">
