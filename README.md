@@ -3,14 +3,25 @@
 [![CI](https://github.com/mustafashehata744/Social-Media-App/actions/workflows/ci.yml/badge.svg)](https://github.com/mustafashehata744/Social-Media-App/actions/workflows/ci.yml)
 
 
-واجهة اجتماعية ثنائية اللغة (العربية RTL والإنجليزية LTR)، مبنية بـ **React + Vite + TypeScript + Tailwind CSS + React Router**.
-تستخدم المصادقة وقراءة/إنشاء المنشورات API، بينما ما زالت ميزات اجتماعية أخرى تعمل ببيانات محلية تجريبية في `localStorage`.
+تطبيق اجتماعي ثنائي اللغة (العربية RTL والإنجليزية LTR)، مبني بـ **React + Vite + TypeScript + Tailwind CSS + React Router**.
+
+## حالة المشروع — بصراحة
+
+ده **واجهة كاملة** لتطبيق اجتماعي، مش سيرفر. المزايا كلها شغالة فعلاً جوه المتصفح، لكن البيانات محفوظة في تخزين المتصفح (`localStorage`) على الجهاز، فحسابين على جهازين **مش بيشوفوا بعض**. الخصوصية (مين يشوف المنشور، حساب خاص، إخفاء البريد) مطبّقة في كود الواجهة، وفرضها على مستوى المستخدمين محتاج خادم.
+
+| بيشتغل فعلاً في المتصفح | بيتوصل بالسيرفر | الخطوة الجاية |
+| --- | --- | --- |
+| المنشورات والتفاعلات والتعليقات (بما فيها الصوتية)، القصص، الأصدقاء والطلبات، المتابعة والكتم، المحفوظات والمسودات والمجدولة، السوق، الإيفنتات بـ RSVP، التحليلات، البلاغات ولوحة الإدارة، التوثيق، الإنجازات والذكريات، QR، الإعدادات والخصوصية، تصدير البيانات وحذف الحساب | الدخول وإنشاء الحساب عبر `POST /users/signin` و`POST /users/signup` (مع بديل محلي للحسابات التجريبية)، ومساعد الذكاء الاصطناعي عبر Cloudflare Worker | سيرفر مشترك للرسائل والأصدقاء والإشعارات، وساعتها الخصوصية والبيانات المشتركة بتتفرض من الخادم |
 
 ## In English (short version)
 
 Tawasol is a bilingual (Arabic RTL / English LTR) social feed built as a portfolio project with **React 19 + Vite + TypeScript (strict) + Tailwind + React Router**, deployed to GitHub Pages.
 
-**What is real:** sign-in and sign-up against an HTTP API, the feed (`GET /posts/feed`), creating posts (`POST /posts`), image compression before upload, RTL/LTR layout, dark mode, keyboard-accessible dialogs, and a Cloudflare Worker that proxies an AI helper so no server key ships in the bundle.
+**What this is:** a complete front end, not a server. Every feature works, but the data lives in browser storage on one device, so two accounts on two devices never see each other. Privacy settings are enforced by client code; enforcing them for real needs a backend.
+
+**Server-backed:** sign-in and sign-up through `POST /users/signin` / `POST /users/signup` (with a local fallback for the demo accounts), the feed and post creation when the API answers, and the AI helper through a Cloudflare Worker, so no server key ships in the bundle.
+
+**Browser-only, on sample data:** messages, notifications, friends, marketplace, events, analytics, moderation, verification, achievements and every privacy setting.
 
 **Phase 1 features:** six reactions (like, love, haha, wow, sad, angry) with a picker and per-kind counts; stories with text or photo, a 24-hour expiry, a viewer with progress and views; a real theme switcher (light / dark / system, saved per user, applied before first paint); and a PWA: installable, an offline app shell, and device notifications while the app is open.
 
@@ -23,7 +34,8 @@ Tawasol is a bilingual (Arabic RTL / English LTR) social feed built as a portfol
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm test         # 53 tests: services, API boundary, URL building, one interaction test
+npm test         # 125 unit tests: services, API boundary, validation, reactions, moderation, marketplace, events, analytics
+npm run test:e2e # 26 Playwright journeys against the built app (needs a build first)
 npm run build    # typecheck + production build
 ```
 
@@ -172,5 +184,5 @@ npx wrangler secret put TURNSTILE_SECRET -c server/cloudflare/wrangler.jsonc
 ## Tests
 
 - `npm test` — unit and service tests (Vitest) plus the Cloudflare Worker security checks.
-- `npm run test:e2e` — Playwright journeys against the built app: sign in, post, react, comment, share link, search, friend request, bookmark, story, dark mode, account deletion. Add `E2E_BASE_URL=...` (or `npm run test:e2e:live`) to point the suite at the deployed site.
+- `npm run test:e2e` — 26 Playwright journeys against the built app: sign in, post, react, comment, share link, search, friend request, bookmark, story, dark mode, account deletion, narrow-width popovers, WCAG checks with axe, marketplace, events, analytics and voice comments. Add `E2E_BASE_URL=...` (or `npm run test:e2e:live`) to point the suite at the deployed site.
 - `.github/workflows/ci.yml` runs lint, typecheck, unit tests and the E2E suite on every push and pull request.
