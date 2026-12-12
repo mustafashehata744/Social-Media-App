@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Bookmark, EyeOff, Flag, FolderPlus, MessageCircle, MoreHorizontal, Pencil, Share2, Sparkles, Trash2 } from 'lucide-react'
+import { BarChart3, Bookmark, EyeOff, Flag, FolderPlus, MessageCircle, MoreHorizontal, Pencil, Share2, Sparkles, Trash2 } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
 import ImagePicker from '@/components/ui/ImagePicker'
 import Modal from '@/components/ui/Modal'
@@ -22,6 +22,7 @@ import { reactionMeta, summarizeReactions } from '@/lib/reactions'
 import { cn, safeImageUrl } from '@/lib/utils'
 import { deletePost, getPost, hidePost, setReaction, sharePost, toggleBookmark, unhidePost, updatePost } from '@/services/posts.service'
 import { areFriends, getUser } from '@/services/users.service'
+import { getPostStats, recordView } from '@/services/analytics.service'
 import type { Post, ReactionKind } from '@/types'
 
 interface Props {
@@ -50,6 +51,7 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
   const [reacting, setReacting] = useState(false)
   const [lightbox, setLightbox] = useState<number | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [statsOpen, setStatsOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const [editText, setEditText] = useState('')
   const [editImages, setEditImages] = useState<string[]>([])
@@ -69,6 +71,12 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [menuOpen])
+
+  // One unique view per account; the analytics service ignores repeats.
+  useEffect(() => {
+    if (!user) return
+    recordView(post.id, user.id)
+  }, [post.id, user])
 
   if (!user) return null
 
@@ -236,6 +244,9 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
                     <button onClick={openEdit} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-ink hover:bg-surface-2">
                       <Pencil size={15} /> {t('تعديل المنشور', 'Edit post')}
                     </button>
+                    <button onClick={() => { setMenuOpen(false); setStatsOpen(true) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-ink hover:bg-surface-2">
+                      <BarChart3 size={15} /> {t('تحليلات المنشور', 'Post analytics')}
+                    </button>
                     <button onClick={() => { setMenuOpen(false); setConfirmDelete(true) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-rose-500 hover:bg-rose-500/10">
                       <Trash2 size={15} /> {t('حذف المنشور', 'Delete post')}
                     </button>
@@ -329,6 +340,32 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
       <ReportDialog open={reportOpen} onClose={() => setReportOpen(false)} targetType="post" targetId={post.id} />
 
       <SaveToCollectionDialog open={collectionsOpen} onClose={() => setCollectionsOpen(false)} userId={userId} postId={post.id} />
+
+      <Modal open={statsOpen} onClose={() => setStatsOpen(false)} title={t('تحليلات المنشور', 'Post analytics')} size="sm">
+        {(() => {
+          const stats = getPostStats(post)
+          const rows = [
+            [t('مشاهدات', 'Views'), stats.views],
+            [t('تفاعلات', 'Reactions'), stats.reactions],
+            [t('تعليقات', 'Comments'), stats.comments],
+            [t('مشاركات', 'Shares'), stats.shares],
+            [t('نسبة التفاعل', 'Interaction rate'), `${stats.interactionRate}%`],
+          ] as const
+          return (
+            <div className="space-y-2">
+              {rows.map(([label, value]) => (
+                <div key={label} className="flex items-center justify-between rounded-xl bg-surface-2 px-3 py-2">
+                  <span className="text-xs font-bold text-muted">{label}</span>
+                  <span className="text-sm font-extrabold text-ink" data-stat={label}>{value}</span>
+                </div>
+              ))}
+              <p className="pt-1 text-[11px] leading-relaxed text-muted">
+                {t('الأرقام دي بتتسجل على الجهاز ده، والمشاهدات محسوبة مرة واحدة لكل حساب.', 'These numbers are recorded on this device, and views count once per account.')}
+              </p>
+            </div>
+          )
+        })()}
+      </Modal>
 
       <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} title={t('حذف المنشور', 'Delete post')} size="sm">
         <p className="text-sm leading-relaxed text-muted">{t('هل أنت متأكد من حذف هذا المنشور؟ لا يمكن التراجع عن ذلك.', 'Are you sure you want to delete this post? This cannot be undone.')}</p>

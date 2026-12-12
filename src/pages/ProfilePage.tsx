@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Award, BellOff, BellRing, Briefcase, CalendarDays, Image as ImageIcon, MapPin, MessageCircle, Pencil, QrCode, ShieldAlert, ShieldCheck, UserMinus, UserPlus, Users } from 'lucide-react'
+import { BarChart3, Award, BellOff, BellRing, Briefcase, CalendarDays, Image as ImageIcon, MapPin, MessageCircle, Pencil, QrCode, ShieldAlert, ShieldCheck, UserMinus, UserPlus, Users } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
 import EmptyState from '@/components/ui/EmptyState'
 import PostCard from '@/components/posts/PostCard'
@@ -13,6 +13,7 @@ import { relativeTime } from '@/lib/storage'
 import { cn, coverStyle, isImageSource } from '@/lib/utils'
 import { getPostsByAuthor } from '@/services/posts.service'
 import { getAchievements } from '@/services/achievements.service'
+import { getUserAnalytics } from '@/services/analytics.service'
 import { usePageMeta } from '@/lib/meta'
 import ReportDialog from '@/components/ui/ReportDialog'
 import ProfileQrDialog from '@/components/profile/ProfileQrDialog'
@@ -65,6 +66,7 @@ export default function ProfilePage() {
   const canView = canViewProfile(current.id, profile.id)
   const myPosts = canView ? getPostsByAuthor(profile.id, current.id) : []
   const achievements = getAchievements(profile.id)
+  const analytics = isMe ? getUserAnalytics(profile.id) : null
   const earned = achievements.filter((achievement) => achievement.earned)
   const friendship = !isMe && areFriends(current.id, profile.id)
   const following = !isMe && isFollowing(current.id, profile.id)
@@ -219,6 +221,31 @@ export default function ProfilePage() {
           </div>
         </div>
       </section>
+
+      {analytics && (
+        <section className="card p-4" data-analytics-card>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-sm font-extrabold text-ink">
+              <BarChart3 size={16} className="text-primary" /> {t('إحصائيات منشوراتك', 'Your post analytics')}
+            </h2>
+            <span className="text-[11px] text-muted">{t(`${analytics.posts} منشور`, `${analytics.posts} posts`)}</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {([
+              [t('مشاهدات', 'Views'), analytics.views],
+              [t('تفاعلات', 'Reactions'), analytics.reactions],
+              [t('تعليقات', 'Comments'), analytics.comments],
+              [t('نسبة التفاعل', 'Interaction rate'), `${analytics.interactionRate}%`],
+            ] as const).map(([label, value]) => (
+              <div key={label} className="rounded-xl bg-surface-2 p-2.5 text-center">
+                <p className="text-base font-extrabold text-ink">{value}</p>
+                <p className="text-[11px] text-muted">{label}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-[11px] text-muted">{t('بيانات محلية على الجهاز، والمشاهدة بتتحسب مرة لكل حساب.', 'Local to this device, and a view counts once per account.')}</p>
+        </section>
+      )}
 
       <section className="card p-4">
         <div className="mb-3 flex items-center justify-between">

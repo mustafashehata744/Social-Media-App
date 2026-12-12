@@ -267,3 +267,10 @@ export interface EventItem {
   interested: ID[]
   createdAt: string
 }
+
+/** One unique viewer of a post; the first time that account saw it. */
+export interface PostView {
+  postId: ID
+  userId: ID
+  at: string
+}
