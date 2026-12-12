@@ -62,7 +62,7 @@ export default function LandingPage() {
                 <Link to="/login" className="btn-outline px-6 py-3 text-base">{t('لديك حساب بالفعل؟', 'I already have an account')}</Link>
               </div>
 
-              <div id="demo" className="mt-9 max-w-md rounded-2xl border border-dashed border-primary/30 bg-surface/70 p-4">
+              <div id="demo" className="mt-9 scroll-mt-24 max-w-md rounded-2xl border border-dashed border-primary/30 bg-surface/70 p-4">
                 <p className="flex items-center gap-2 text-xs font-extrabold text-primary"><Zap size={14} /> {t('حساب تجريبي جاهز', 'Try a demo account')}</p>
                 <p className="mt-2 text-sm text-muted" dir="ltr">
                   ahmed@tawasol.com&nbsp;&nbsp;•&nbsp;&nbsp;123456
@@ -101,7 +101,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="features" className="border-y border-line bg-surface/50 py-16">
+        <section id="features" className="scroll-mt-20 border-y border-line bg-surface/50 py-16">
           <div className="mx-auto max-w-6xl px-4">
             <div className="mb-10 text-center">
               <h2 className="text-3xl font-extrabold text-ink">{t('كل اللي تحبه في مكان واحد', 'Everything you love, in one place')}</h2>
@@ -119,7 +119,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="honest" className="py-14">
+        <section id="honest" className="scroll-mt-20 py-14">
           <div className="mx-auto max-w-4xl px-4">
             <div className="card border-primary/25 p-6 sm:p-8">
               <h2 className="text-2xl font-extrabold text-ink">{t('إيه اللي حقيقي وإيه اللي ديمو؟', 'What is real, and what is a demo?')}</h2>
@@ -141,7 +141,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="screenshots" className="py-16">
+        <section id="screenshots" className="scroll-mt-20 py-16">
           <div className="mx-auto max-w-6xl px-4">
             <div className="mb-12 text-center">
               <h2 className="text-3xl font-extrabold text-ink">{t('شوف التطبيق من جوّه', 'See the app from the inside')}</h2>
