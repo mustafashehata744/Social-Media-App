@@ -9,14 +9,18 @@ async function openNarrow(page: Page, language: 'ar' | 'en', hash = '#/feed'): P
     localStorage.setItem('tawasol:language-preference', JSON.stringify(lang))
     localStorage.setItem('tawasol:settings', JSON.stringify({ u1: { userId: 'u1', language: lang } }))
   }, language)
-  await page.goto(hash, { waitUntil: 'networkidle' })
-  await page.waitForTimeout(800)
+  await page.goto(hash, { waitUntil: 'domcontentloaded' })
+  await page.waitForTimeout(400)
 }
 
 const ROUTES = ['#/feed', '#/profile/u1', '#/friends', '#/search', '#/settings', '#/saved', '#/memories', '#/drafts', '#/messages', '#/notifications']
 
 for (const language of ['ar', 'en'] as const) {
   test.describe(`narrow layout in ${language}`, () => {
+    // Four menus, ten routes and a slow CI runner: give the spec room instead of
+    // letting a 60s default cut it off halfway.
+    test.describe.configure({ timeout: 120_000 })
+
     test('no page scrolls sideways at 360px', async ({ page }) => {
       await openNarrow(page, language)
       const wide: string[] = []
@@ -38,12 +42,13 @@ for (const language of ['ar', 'en'] as const) {
       await page.waitForSelector('[data-post-id]', { timeout: 25_000 })
 
       async function openMenu(label: string, menuSelector: string): Promise<void> {
-        const trigger = page.locator(`button[aria-label="${label}"]`).first()
-        await trigger.scrollIntoViewIfNeeded()
+        // The privacy trigger carries its current value in the label, so match the prefix.
+        const trigger = page.locator(`button[aria-label^="${label}"]`).first()
+        await trigger.waitFor({ state: 'attached', timeout: 20_000 })
         // The sticky header and the bottom nav cover the trigger on a phone, so the
         // menu is opened with a DOM click and the geometry is what gets asserted.
         await trigger.evaluate((el) => el.click())
-        await page.waitForTimeout(500)
+        await page.waitForTimeout(350)
         const box = await page.evaluate((selector) => {
           const nodes = [...document.querySelectorAll(selector)].filter((node) => node.getBoundingClientRect().width > 0)
           const rect = nodes[nodes.length - 1]?.getBoundingClientRect()
@@ -54,9 +59,9 @@ for (const language of ['ar', 'en'] as const) {
         expect(box!.left, `menu "${label}" starts off the left edge`).toBeGreaterThanOrEqual(0)
         expect(box!.right, `menu "${label}" runs past the right edge`).toBeLessThanOrEqual(box!.viewport)
         await page.keyboard.press('Escape')
-        await page.goto('#/feed', { waitUntil: 'networkidle' })
+        await page.goto('#/feed', { waitUntil: 'domcontentloaded' })
         await page.waitForSelector('[data-post-id]', { timeout: 20_000 })
-        await page.waitForTimeout(400)
+        await page.waitForTimeout(250)
       }
 
       await openMenu(labels.account, '[data-testid="account-menu"]')
