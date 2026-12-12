@@ -1,6 +1,9 @@
+import { useLanguage } from '@/context/LanguageContext'
 import { cn } from '@/lib/utils'
 
-export default function TypingDots({ label = 'بيكتب...', className }: { label?: string; className?: string }) {
+export default function TypingDots({ label, className }: { label?: string; className?: string }) {
+  const { t } = useLanguage()
+  const text = label ?? t('بيكتب...', 'Typing...')
   return (
     <span className={cn('inline-flex items-center gap-2 text-xs font-bold text-primary', className)} aria-live="polite">
       <span className="flex gap-1">
@@ -12,7 +15,7 @@ export default function TypingDots({ label = 'بيكتب...', className }: { lab
           />
         ))}
       </span>
-      {label}
+      {text}
     </span>
   )
 }

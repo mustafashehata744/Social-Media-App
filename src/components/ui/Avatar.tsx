@@ -1,4 +1,5 @@
 import { BadgeCheck } from 'lucide-react'
+import { useLanguage } from '@/context/LanguageContext'
 import { cn, gradientFor, initials, safeImageUrl } from '@/lib/utils'
 import type { User } from '@/types'
 
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export default function Avatar({ user, size = 'md', online = false, verified = false, className, onClick }: Props) {
+  const { t } = useLanguage()
   const avatar = safeImageUrl(user?.avatar)
   const content = user ? (
     avatar
@@ -34,13 +36,13 @@ export default function Avatar({ user, size = 'md', online = false, verified = f
       {online && (
         <span
           role="status"
-          title="متصل الآن"
+          title={t('متصل الآن', 'Online now')}
           className="absolute bottom-0 start-0 h-3 w-3 rounded-full border-2 border-surface bg-emerald-500"
         />
       )}
       {verified && (
-        <span title="حساب موثّق" className="absolute -bottom-1 -end-1 grid h-5 w-5 place-items-center rounded-full bg-surface text-sky-500 shadow">
-          <BadgeCheck size={16} aria-label="حساب موثّق" />
+        <span title={t('حساب موثّق', 'Verified account')} className="absolute -bottom-1 -end-1 grid h-5 w-5 place-items-center rounded-full bg-surface text-sky-500 shadow">
+          <BadgeCheck size={16} aria-label={t('حساب موثّق', 'Verified account')} />
         </span>
       )}
     </span>
