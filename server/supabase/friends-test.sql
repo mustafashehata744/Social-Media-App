@@ -5,7 +5,7 @@ insert into auth.users(id,email) values
  ('10000000-0000-4000-8000-000000000002','friends-policy-b@example.test'),
  ('10000000-0000-4000-8000-000000000003','friends-policy-c@example.test');
 insert into public.chat_profiles(id,display_name,contact_code)
-select id,'Friends fixture',('90000000-0000-4000-8000-' || right(id::text,12))::uuid from auth.users where email in ('friends-policy-a@example.test','friends-policy-b@example.test','friends-policy-c@example.test');
+select id,'Friends fixture',('90000000-0000-4000-8000-' || right(id::text,12))::uuid from auth.users where email in ('friends-policy-a@example.test','friends-policy-b@example.test','friends-policy-c@example.test') on conflict (id) do update set display_name=excluded.display_name, contact_code=excluded.contact_code;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 select set_config('test.request',public.chat_friend_request('90000000-0000-4000-8000-000000000002')::text,true);

@@ -9,17 +9,20 @@
 
 دي واجهة كاملة لتطبيق اجتماعي، والديمو منفصل عن تجربة الشات اللي بتشتغل على Supabase. المزايا كلها شغالة فعلاً جوه المتصفح، لكن البيانات محفوظة في تخزين المتصفح (`localStorage`) على الجهاز، فحسابين في الديمو على جهازين مختلفين مش بيشوفوا بعض. الخصوصية (مين يشوف المنشور، حساب خاص، إخفاء البريد) مطبّقة في كود الواجهة، وفرضها على مستوى المستخدمين محتاج خادم.
 
-| بيشتغل فعلاً في المتصفح | بيتوصل بالسيرفر | الخطوة الجاية |
-| --- | --- | --- |
-| المنشورات والتفاعلات والتعليقات (بما فيها الصوتية)، القصص، الأصدقاء والطلبات، المتابعة والكتم، المحفوظات والمسودات والمجدولة، السوق، الإيفنتات بـ RSVP، التحليلات، البلاغات ولوحة الإدارة، التوثيق، الإنجازات والذكريات، QR، الإعدادات والخصوصية، تصدير البيانات وحذف الحساب | الدخول وإنشاء الحساب عبر `POST /users/signin` و`POST /users/signup` (مع بديل محلي للحسابات التجريبية)، ومساعد الذكاء الاصطناعي عبر Cloudflare Worker | نقل باقي المزايا للسيرفر |
+| على السيرفر (حساب حقيقي) | في المتصفح بس (الديمو) |
+| --- | --- |
+| إنشاء حساب ودخول، منشورات بخصوصية، بروفايل ونبذة، أصدقاء وطلبات، إشعارات داخل التطبيق، محادثات نصية، سوق وإيفنتات بـ RSVP | التفاعلات والتعليقات (بما فيها الصوتية)، القصص، المتابعة والكتم، المحفوظات والمسودات والمجدولة، التحليلات، البلاغات ولوحة الإدارة، التوثيق، الإنجازات والذكريات، QR، تصدير البيانات وحذف الحساب |
 
-## الشات بين الأجهزة / Cross-device chat
+## الحساب الحقيقي بين الأجهزة / Real cross-device accounts
 
-الشات النصي متاح للحسابات اللي مسؤول المشروع بيضيفها للتجربة، من غير تسجيل عام. حسابات الديمو وبياناتها ما اتنقلتش للسيرفر.
+التطبيق بقى فيه وضعين واضحين، والشريط العلوي بيقولك إنت في أنهي واحد:
 
-Open **Cross-device chat** on the landing page of a configured build. Sign in with a separate pilot account provisioned by the project owner. Share a contact code with the person you want to message. Only thread participants can access its messages; this is not end-to-end encryption. Friends can send a request using a contact code. Only the recipient can accept or decline it. Members can edit their own name and bio and publish text posts to themselves or accepted friends. Accepted friends can share text marketplace listings and events; listing owners can mark items sold, and event RSVPs are visible only to the responding account. There are no checkout, paid listings, or uploads. The pilot also has private in-app notifications for messages, new friend requests and accepted requests. It has no push or email alerts. The pilot has no public signup, simulated receipts, calls or attachments. The original login and signup still use the course API or the local demo as before.
+- **حساب حقيقي (Supabase):** إنشاء حساب فوري بالاسم والبريد وكلمة المرور، من غير تأكيد بريد ومن غير ما يتبعت أي إيميل. بعد كده: منشورات بخصوصية (الأصدقاء أو أنا بس)، بروفايل ونبذة، أصدقاء وطلبات صداقة بكود تواصل، إشعارات داخل التطبيق، محادثات، سوق، وإيفنتات بردود RSVP. كل ده متزامن بين الأجهزة، والخصوصية مفروضة على السيرفر بـ Row Level Security مش في المتصفح.
+- **ديمو المتصفح (زي الأول بالظبط):** `ahmed@tawasol.com` / `123456` وبياناته في `localStorage` على الجهاز. الحساب الحقيقي مش بيلمس بيانات الديمو، والدخول والخروج منه مش بيمسحها.
 
-For maintainers: apply `server/supabase/schema.sql` to a fresh project. Keep self-signup disabled and add pilot users in Supabase Auth, with a matching `chat_profiles` row per account. Apply `server/supabase/friends.sql` after the base schema. Then apply `server/supabase/notifications.sql` `server/supabase/feed.sql`, and `server/supabase/community.sql`. Run `policy-test.sql`, `friends-test.sql` `notifications-test.sql` `feed-test.sql` and `community-test.sql` as the database owner to check access; fixtures roll back. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the deploy workflow or as local environment values. These two values are public browser configuration. Never use a secret or service-role key in the frontend.
+الحسابات دي حسابات تجريبية على مشروع تجريبي: مفيش إيميلات، والبيانات مش مشفرة من طرف لطرف، ومفيش دفع ولا مكالمات ولا رفع صور ولا تنبيهات push.
+
+For maintainers: apply `server/supabase/schema.sql`, then `friends.sql`, `notifications.sql`, `feed.sql`, `community.sql`, then `signup.sql` (creates a profile for every new auth user) and `chat-friends.sql`. Public email/password signup is on with "Confirm email" off. Run `policy-test.sql`, `friends-test.sql`, `notifications-test.sql`, `feed-test.sql` and `community-test.sql` as the database owner; fixtures roll back. `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are public browser configuration; never use a secret or service-role key in the frontend. The old `#/server-chat` link still works and now opens the merged app.
 
 ## In English (short version)
 
