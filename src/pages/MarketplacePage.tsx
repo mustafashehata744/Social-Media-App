@@ -26,8 +26,8 @@ export default function MarketplacePage() {
   const navigate = useNavigate()
   const version = useDataVersion()
   usePageMeta({
-    title: language === 'ar' ? 'السوق — تواصل' : 'Marketplace — Tawasol',
-    description: language === 'ar' ? 'بيع واشتري حاجات مستعملة من الناس اللي تعرفهم' : 'Buy and sell with people you know on Tawasol',
+    title: language === 'ar' ? 'السوق — Vynk' : 'Marketplace — Vynk',
+    description: language === 'ar' ? 'بيع واشتري حاجات مستعملة من الناس اللي تعرفهم' : 'Buy and sell with people you know on Vynk',
   })
 
   const [query, setQuery] = useState('')

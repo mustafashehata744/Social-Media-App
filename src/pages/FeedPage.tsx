@@ -147,7 +147,7 @@ export default function FeedPage() {
 
   const sharedPost = sharedPostId ? posts.find((post) => post.id === sharedPostId) : undefined
   usePageMeta(sharedPost ? {
-    title: `${t('منشور على تواصل', 'A post on Tawasol')}: ${sharedPost.content.slice(0, 60)}`,
+    title: `${t('منشور على Vynk', 'A post on Vynk')}: ${sharedPost.content.slice(0, 60)}`,
     description: sharedPost.content.slice(0, 160),
   } : {})
 

@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import type { PostPrivacy } from '@/types'
 
 const OPTIONS: Array<{ value: PostPrivacy; ar: string; en: string; icon: typeof Globe2; hintAr: string; hintEn: string }> = [
-  { value: 'public', ar: 'عام', en: 'Public', icon: Globe2, hintAr: 'أي حد على تواصل', hintEn: 'Anyone on Tawasol' },
+  { value: 'public', ar: 'عام', en: 'Public', icon: Globe2, hintAr: 'أي حد على Vynk', hintEn: 'Anyone on Vynk' },
   { value: 'friends', ar: 'الأصدقاء', en: 'Friends', icon: Users, hintAr: 'أصدقاؤك بس', hintEn: 'Your friends only' },
   { value: 'only-me', ar: 'أنا فقط', en: 'Only me', icon: Lock, hintAr: 'محدش غيرك', hintEn: 'Nobody but you' },
 ]

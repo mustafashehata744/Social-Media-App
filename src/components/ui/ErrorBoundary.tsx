@@ -26,7 +26,7 @@ export default class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error('Tawasol UI error', error, info.componentStack)
+    console.error('Vynk UI error', error, info.componentStack)
     // A new deploy replaces the hashed page files, so a tab left open from the
     // old build asks for a file that no longer exists. Reload once, by itself.
     if (/Failed to fetch dynamically imported module|Importing a module script failed/i.test(error.message)) {

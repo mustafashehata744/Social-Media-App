@@ -74,7 +74,7 @@ export default function CommandPalette() {
         className="flex w-full min-w-0 items-center gap-2 rounded-xl bg-surface-2 px-3 py-2.5 text-xs text-muted transition hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
       >
         <Search size={16} />
-        <span className="hidden min-w-0 flex-1 truncate text-start sm:inline">{t('ابحث في تواصل...', 'Search Tawasol...')}</span>
+        <span className="hidden min-w-0 flex-1 truncate text-start sm:inline">{t('ابحث في Vynk...', 'Search Vynk...')}</span>
         <span className="min-w-0 flex-1 truncate text-start sm:hidden">{t('بحث', 'Search')}</span>
         <kbd className="hidden rounded border border-line bg-surface px-1.5 py-0.5 text-[10px] font-bold md:inline">Ctrl K</kbd>
       </button>
@@ -101,7 +101,7 @@ export default function CommandPalette() {
               {!query.trim() ? (
                 <>
                   <p className="px-2 py-1.5 text-[11px] font-extrabold text-muted">{t('بحثات أخيرة', 'Recent searches')}</p>
-                  {recent.length === 0 && <p className="px-2 py-4 text-center text-xs text-muted">{t('ابدأ بالكتابة للبحث في كل تواصل', 'Start typing to search all of Tawasol')}</p>}
+                  {recent.length === 0 && <p className="px-2 py-4 text-center text-xs text-muted">{t('ابدأ بالكتابة للبحث في كل Vynk', 'Start typing to search all of Vynk')}</p>}
                   {recent.map((item) => (
                     <button key={item} type="button" onClick={() => setQuery(item)} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-sm text-ink hover:bg-surface-2">
                       <Search size={15} className="text-muted" /> {item}

@@ -35,7 +35,7 @@ export function pushNotification(input: PushInput): AppNotification | null {
   }
   write(KEYS.notifications, [notification, ...notifications])
   if (settings?.pushNotifications) {
-    showBrowserNotification('تواصل', notification.text, notification.href)
+    showBrowserNotification('Vynk', notification.text, notification.href)
   }
   return notification
 }
@@ -96,7 +96,7 @@ export async function sendTestNotification(): Promise<boolean> {
   const permission = await requestPushPermission()
   if (permission !== 'granted') return false
   showBrowserNotification(
-    pick('تواصل', 'Tawasol'),
+    pick('Vynk', 'Vynk'),
     pick('كذا هتوصلك تنبيهاتك على الجهاز ده.', 'This is how your notifications will look on this device.'),
     `${import.meta.env.BASE_URL}#/notifications`,
   )

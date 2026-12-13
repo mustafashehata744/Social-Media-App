@@ -78,14 +78,14 @@ export default function LandingPage() {
           <div className="mx-auto max-w-6xl px-4">
             <h2 className="display text-3xl text-ink">{t('ده شكل موقعنا', 'This is what our site looks like')}</h2>
             <div className="relative mx-auto mt-8 max-w-4xl sm:mb-14">
-              <img src={shot('feed-desktop-light.jpg')} alt={t('الصفحة الرئيسية لتواصل على الكمبيوتر بالوضع الفاتح', 'Tawasol home feed on desktop in light mode')} loading="lazy" decoding="async" className="w-full rounded-xl border border-line shadow-card dark:hidden" />
-              <img src={shot('feed-desktop-dark.jpg')} alt={t('الصفحة الرئيسية لتواصل على الكمبيوتر بالوضع الداكن', 'Tawasol home feed on desktop in dark mode')} loading="lazy" decoding="async" className="hidden w-full rounded-xl border border-line shadow-card dark:block" />
-              <img src={shot('feed-mobile-light.jpg')} alt={t('الصفحة الرئيسية لتواصل على الموبايل', 'Tawasol home feed on mobile')} loading="lazy" decoding="async" className="absolute -bottom-10 right-4 hidden w-24 rotate-1 rounded-[1.2rem] border-4 border-surface shadow-card sm:block lg:w-32" />
-              <img src={shot('messages-mobile-light.jpg')} alt={t('المحادثات في تواصل على الموبايل', 'Tawasol messages on mobile')} loading="lazy" decoding="async" className="absolute -bottom-10 left-4 hidden w-24 -rotate-1 rounded-[1.2rem] border-4 border-surface shadow-card sm:block lg:w-32" />
+              <img src={shot('feed-desktop-light.jpg')} alt={t('الصفحة الرئيسية لـVynk على الكمبيوتر بالوضع الفاتح', 'Vynk home feed on desktop in light mode')} loading="lazy" decoding="async" className="w-full rounded-xl border border-line shadow-card dark:hidden" />
+              <img src={shot('feed-desktop-dark.jpg')} alt={t('الصفحة الرئيسية لـVynk على الكمبيوتر بالوضع الداكن', 'Vynk home feed on desktop in dark mode')} loading="lazy" decoding="async" className="hidden w-full rounded-xl border border-line shadow-card dark:block" />
+              <img src={shot('feed-mobile-light.jpg')} alt={t('الصفحة الرئيسية لـVynk على الموبايل', 'Vynk home feed on mobile')} loading="lazy" decoding="async" className="absolute -bottom-10 right-4 hidden w-24 rotate-1 rounded-[1.2rem] border-4 border-surface shadow-card sm:block lg:w-32" />
+              <img src={shot('messages-mobile-light.jpg')} alt={t('المحادثات في Vynk على الموبايل', 'Vynk messages on mobile')} loading="lazy" decoding="async" className="absolute -bottom-10 left-4 hidden w-24 -rotate-1 rounded-[1.2rem] border-4 border-surface shadow-card sm:block lg:w-32" />
             </div>
             <div className="mt-6 grid grid-cols-2 gap-3 sm:hidden">
-              <img src={shot('feed-mobile-light.jpg')} alt={t('الصفحة الرئيسية لتواصل على الموبايل', 'Tawasol home feed on mobile')} loading="lazy" decoding="async" className="w-full rounded-xl border border-line" />
-              <img src={shot('messages-mobile-light.jpg')} alt={t('المحادثات في تواصل على الموبايل', 'Tawasol messages on mobile')} loading="lazy" decoding="async" className="w-full rounded-xl border border-line" />
+              <img src={shot('feed-mobile-light.jpg')} alt={t('الصفحة الرئيسية لـVynk على الموبايل', 'Vynk home feed on mobile')} loading="lazy" decoding="async" className="w-full rounded-xl border border-line" />
+              <img src={shot('messages-mobile-light.jpg')} alt={t('المحادثات في Vynk على الموبايل', 'Vynk messages on mobile')} loading="lazy" decoding="async" className="w-full rounded-xl border border-line" />
             </div>
           </div>
         </section>
@@ -104,7 +104,7 @@ export default function LandingPage() {
       <footer className="border-t border-line bg-surface py-6">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-center text-xs text-muted sm:flex-row">
           <Logo compact />
-          <p>{t('تواصل ©', 'Tawasol ©')} {new Date().getFullYear()}</p>
+          <p>{t('Vynk ©', 'Vynk ©')} {new Date().getFullYear()}</p>
         </div>
       </footer>
     </div>

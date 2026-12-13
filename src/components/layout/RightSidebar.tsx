@@ -60,7 +60,7 @@ export default function RightSidebar() {
               <Link to={`/profile/${person.id}`}><Avatar user={person} size="sm" verified={person.verified} /></Link>
               <div className="min-w-0 flex-1">
                 <Link to={`/profile/${person.id}`} className="block truncate text-xs font-bold text-ink hover:text-primary">{person.name}</Link>
-                <p className="truncate text-[11px] text-muted">{person.work || t('عضو في تواصل', 'Tawasol member')}</p>
+                <p className="truncate text-[11px] text-muted">{person.work || t('عضو في Vynk', 'Vynk member')}</p>
               </div>
               <button
                 onClick={async () => {
@@ -103,14 +103,14 @@ export default function RightSidebar() {
         <span className="mb-2 inline-flex items-center rounded-full bg-primary-soft px-2.5 py-1 text-[10px] font-bold text-primary">
           {t('مساعد الكتابة', 'Writing helper')}
         </span>
-        <h3 className="text-sm font-extrabold text-ink">{t('مساعد تواصل', 'Tawasol assistant')}</h3>
+        <h3 className="text-sm font-extrabold text-ink">{t('مساعد Vynk', 'Vynk assistant')}</h3>
         <p className="mt-1 text-xs leading-relaxed text-muted">
           {t('اكتب منشورًا، حسّن صياغته، ترجمه، أو اسأله أي سؤال. المساعد جاهز أسفل الشاشة.', 'Draft or improve a post, translate it, or ask a question. The assistant is at the bottom of the screen.')}
         </p>
       </section>
 
       <p className="px-2 text-center text-[11px] leading-relaxed text-muted">
-        {t('تواصل ©', 'Tawasol ©')} {new Date().getFullYear()} — {t('مشروع واجهة أمامية', 'A front-end project')}
+        {t('Vynk ©', 'Vynk ©')} {new Date().getFullYear()} — {t('مشروع واجهة أمامية', 'A front-end project')}
       </p>
     </div>
   )

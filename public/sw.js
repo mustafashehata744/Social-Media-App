@@ -1,5 +1,5 @@
 /*
- * Tawasol service worker.
+ * Vynk service worker.
  *
  * It does two things: it keeps an offline copy of the app shell so the app
  * opens without a network, and it shows notifications that the app asks for.

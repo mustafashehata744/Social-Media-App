@@ -53,13 +53,13 @@ export default function AIChatWidget() {
     <>
       <button
         onClick={() => setOpen(true)}
-        aria-label={t('افتح مساعد تواصل', 'Open the Tawasol assistant')}
+        aria-label={t('افتح مساعد Vynk', 'Open the Vynk assistant')}
         className="fixed bottom-6 left-6 z-40 hidden h-14 w-14 place-items-center rounded-full bg-primary text-white shadow-lg transition hover:bg-primary-hover active:scale-95 md:grid"
       >
         <Sparkles size={24} />
       </button>
 
-      <Modal open={open} onClose={() => setOpen(false)} title={t('مساعد تواصل', 'Tawasol assistant')} size="md">
+      <Modal open={open} onClose={() => setOpen(false)} title={t('مساعد Vynk', 'Vynk assistant')} size="md">
         <div className="flex h-[min(60vh,430px)] flex-col">
           <div className="flex-1 space-y-3 overflow-y-auto rounded-2xl bg-surface-2 p-3">
             {messages.map((message) => (

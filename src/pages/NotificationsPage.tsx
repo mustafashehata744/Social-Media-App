@@ -37,7 +37,7 @@ function englishNotificationText(item: AppNotification): string {
     case 'message': return 'sent you a new message'
     case 'share': return 'shared your post'
     case 'mention': return 'mentioned you in a post'
-    case 'system': return 'Welcome to Tawasol! Explore friends and start sharing 🎉'
+    case 'system': return 'Welcome to Vynk! Explore friends and start sharing 🎉'
   }
 }
 
@@ -109,7 +109,7 @@ export default function NotificationsPage() {
                   <span className={cn('absolute -bottom-1 -left-1 grid h-6 w-6 place-items-center rounded-full ring-2 ring-surface', colors[item.type])}><Icon size={12} /></span>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm leading-relaxed text-ink"><span className="font-extrabold">{actor?.name ?? 'Tawasol'}</span> {language === 'en' ? englishNotificationText(item) : item.text}</p>
+                  <p className="text-sm leading-relaxed text-ink"><span className="font-extrabold">{actor?.name ?? 'Vynk'}</span> {language === 'en' ? englishNotificationText(item) : item.text}</p>
                   <p className="mt-0.5 text-[11px] text-muted">{relativeTime(item.createdAt, language)}</p>
                 </div>
                 {!item.read && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-primary" />}
