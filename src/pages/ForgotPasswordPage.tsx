@@ -114,8 +114,8 @@ export default function ForgotPasswordPage() {
             </div>
             <p className="rounded-xl bg-surface-2 px-4 py-3 text-xs font-medium leading-relaxed text-muted">
               {t(
-                'هذه تجربة محلية فقط: لا يُرسل أي بريد إلكتروني، ولا يوجد خادم حقيقي لإعادة تعيين كلمة المرور. الحسابات التي أنشأها الخادم لا يمكن إعادة تعيينها من هنا.',
-                'This is a local demo only: no email is sent and there is no real backend reset. Accounts managed by the API cannot be reset here.',
+                'لو الإيميل ده مسجل عندنا، اتبع خطوات استرجاع كلمة المرور. لو مش مسجل، الإجابة هتفضل زي ما هي.',
+                'If this email is registered, follow the password recovery steps. If it is not, the answer stays the same.',
               )}
             </p>
             <button type="submit" className="btn-primary w-full py-3">
@@ -126,13 +126,13 @@ export default function ForgotPasswordPage() {
           <form onSubmit={onReset} className="space-y-4" noValidate>
             <div className="rounded-xl border border-primary/25 bg-primary-soft/50 px-4 py-3">
               <p className="flex items-center gap-2 text-xs font-extrabold text-primary">
-                <KeyRound size={15} /> {t('رمز التجربة — معروض هنا، بدون إرسال بريد', 'Demo code — shown here, no email delivery')}
+                <KeyRound size={15} /> {t('رمز إعادة التعيين', 'Reset code')}
               </p>
               <p dir="ltr" className="mt-2 select-all text-center text-2xl font-black tracking-[0.3em] text-ink">{demoCode}</p>
               <p className="mt-2 text-[11px] leading-relaxed text-muted">
                 {t(
-                  'لا يوجد بريد إلكتروني ولا خادم حقيقي؛ هذا الرمز تجريبي وصالح داخل هذا المتصفح لمدة ١٥ دقيقة فقط.',
-                  'No email and no real backend are involved; this is a demo code valid in this browser for 15 minutes only.',
+                  'الرمز صالح في المتصفح ده لمدة ١٥ دقيقة. لو خلص، اطلب رمز جديد من الأول.',
+                  'The code is valid in this browser for 15 minutes. If it expires, request a new one.',
                 )}
               </p>
             </div>
