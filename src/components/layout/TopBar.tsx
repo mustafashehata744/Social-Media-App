@@ -10,7 +10,6 @@ import { useLanguage } from '@/context/LanguageContext'
 import { useTheme } from '@/context/ThemeContext'
 import { unreadCount } from '@/services/notifications.service'
 import { unreadMessagesCount } from '@/services/messages.service'
-import { isApiMode } from '@/services/auth.service'
 import { useDataVersion } from '@/hooks/useDataVersion'
 import { cn } from '@/lib/utils'
 import { isModerator } from '@/services/moderation.service'
@@ -50,15 +49,6 @@ export default function TopBar() {
           <Logo compact className="sm:hidden" />
           <Logo className="hidden sm:inline-flex" />
         </NavLink>
-        {!isApiMode() && (
-          <span
-            className="shrink-0 rounded-full border border-amber-600/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-300"
-            title={t('البيانات في هذه الجلسة محلية على جهازك، مش متصلة بالخادم', 'Data in this session is stored locally on your device, not connected to the server')}
-          >
-            {t('وضع تجريبي', 'Demo mode')}
-          </span>
-        )}
-
         <div className="min-w-0 flex-1"><CommandPalette /></div>
 
         <div className="mr-auto hidden items-center gap-1.5 md:flex" data-version={version}>

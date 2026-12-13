@@ -236,6 +236,9 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
                 <button onClick={() => { setMenuOpen(false); void toggleSave() }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-ink hover:bg-surface-2">
                   <Bookmark size={15} fill={saved ? 'currentColor' : 'none'} /> {saved ? t('إزالة من المحفوظات', 'Remove saved') : t('حفظ المنشور', 'Save post')}
                 </button>
+                <button onClick={() => { setMenuOpen(false); setAiOpen(true) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-ink hover:bg-surface-2">
+                  <Sparkles size={15} /> {t('مساعد الكتابة', 'Writing helper')}
+                </button>
                 <button onClick={() => { setMenuOpen(false); setCollectionsOpen(true) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-ink hover:bg-surface-2">
                   <FolderPlus size={15} /> {t('حفظ في مجموعة', 'Save to collection')}
                 </button>
@@ -322,12 +325,10 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
         <span>{post.comments.length} {t('تعليق', 'comments')} · {post.shares} {t('مشاركة', 'shares')}</span>
       </div>
 
-      <div className="grid grid-cols-5 gap-1 p-1.5 sm:p-2">
+      <div className="grid grid-cols-3 gap-1 p-1.5 sm:p-2">
         <ReactionButton selected={selectedReaction} disabled={reacting} onReact={(reaction) => void react(reaction)} />
         <ActionButton icon={MessageCircle} label={t('تعليق', 'Comment')} active={commentsOpen} onClick={() => setCommentsOpen((open) => !open)} />
         <ActionButton icon={Share2} label={t('مشاركة', 'Share')} onClick={() => void share()} />
-        <ActionButton icon={Bookmark} label={t('حفظ', 'Save')} active={saved} onClick={() => void toggleSave()} />
-        <ActionButton icon={Sparkles} label={t('مساعد AI', 'AI helper')} active={aiOpen} onClick={() => setAiOpen((open) => !open)} />
       </div>
 
       {aiOpen && <PostAIPanel post={post} onPickReply={pickReply} />}
