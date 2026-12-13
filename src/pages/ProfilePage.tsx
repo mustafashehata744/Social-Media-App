@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { BarChart3, Award, BellOff, BellRing, Briefcase, CalendarDays, Image as ImageIcon, MapPin, MessageCircle, Pencil, QrCode, ShieldAlert, ShieldCheck, UserMinus, UserPlus, Users } from 'lucide-react'
+import { BarChart3, Award, BellOff, BellRing, Briefcase, CalendarDays, Image as ImageIcon, MapPin, MessageCircle, MoreHorizontal, Pencil, QrCode, ShieldAlert, ShieldCheck, UserMinus, UserPlus, Users } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
 import EmptyState from '@/components/ui/EmptyState'
 import PostCard from '@/components/posts/PostCard'
@@ -9,6 +9,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { useToast } from '@/context/ToastContext'
 import { useDataVersion } from '@/hooks/useDataVersion'
+import { useClickOutside } from '@/hooks/useClickOutside'
 import { relativeTime } from '@/lib/storage'
 import { cn, coverStyle, isImageSource } from '@/lib/utils'
 import { getPostsByAuthor } from '@/services/posts.service'
@@ -41,6 +42,9 @@ export default function ProfilePage() {
   const [highlights, setHighlights] = useState<Story[]>([])
   const [qrOpen, setQrOpen] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
+  const [actionsOpen, setActionsOpen] = useState(false)
+  const actionsRef = useRef<HTMLDivElement>(null)
+  useClickOutside(actionsRef, () => setActionsOpen(false), actionsOpen)
 
   const profileId = id ?? current?.id
   useEffect(() => {
@@ -143,6 +147,42 @@ export default function ProfilePage() {
             <Pencil size={14} /> {t('تعديل الغلاف', 'Edit cover')}
             </Link>
           )}
+          {!isMe && (
+            <div className="absolute right-3 top-3 z-[3]" ref={actionsRef}>
+              <button
+                type="button"
+                onClick={() => setActionsOpen((open) => !open)}
+                className="grid h-10 w-10 place-items-center rounded-xl bg-black/35 text-white backdrop-blur transition hover:bg-black/50"
+                aria-label={t('خيارات الحساب', 'Account options')}
+                aria-haspopup="menu"
+                aria-expanded={actionsOpen}
+              >
+                <MoreHorizontal size={18} />
+              </button>
+              {actionsOpen && (
+                <div role="menu" aria-label={t('خيارات الحساب', 'Account options')} className="absolute end-0 top-full z-20 mt-1 w-48 max-w-[calc(100vw-1rem)] rounded-xl border border-line bg-surface p-1.5 shadow-pop">
+                  <MenuRow onClick={() => { setActionsOpen(false); toggleFollowAction() }}>
+                    {following ? t('إلغاء المتابعة', 'Unfollow') : t('متابعة', 'Follow')}
+                  </MenuRow>
+                  <MenuRow onClick={() => { setActionsOpen(false); void openChat() }}>
+                    <MessageCircle size={15} /> {t('رسالة', 'Message')}
+                  </MenuRow>
+                  <MenuRow onClick={() => { setActionsOpen(false); toggleMuteAction() }}>
+                    {muted ? <><BellRing size={15} /> {t('إلغاء الكتم', 'Unmute')}</> : <><BellOff size={15} /> {t('كتم', 'Mute')}</>}
+                  </MenuRow>
+                  <MenuRow onClick={() => { setActionsOpen(false); setQrOpen(true) }}>
+                    <QrCode size={15} /> {t('رمز QR', 'QR code')}
+                  </MenuRow>
+                  <MenuRow danger onClick={() => { setActionsOpen(false); setReportOpen(true) }}>
+                    <ShieldAlert size={15} /> {t('إبلاغ', 'Report')}
+                  </MenuRow>
+                  <MenuRow danger onClick={() => { setActionsOpen(false); toggleBlock() }}>
+                    <ShieldCheck size={15} /> {blocked ? t('إلغاء الحظر', 'Unblock') : t('حظر', 'Block')}
+                  </MenuRow>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="px-4 pb-5 sm:px-6">
@@ -164,35 +204,24 @@ export default function ProfilePage() {
             </div>
 
             <div className="flex flex-wrap gap-2 sm:pb-1">
-              <button onClick={() => setQrOpen(true)} className="btn-secondary" aria-label={t('رمز QR للبروفايل', 'Profile QR code')}>
-                <QrCode size={15} /> {t('رمز QR', 'QR')}
-              </button>
               {isMe ? (
-                <Link to="/profile/edit" className="btn-secondary"><Pencil size={15} /> {t('تعديل البروفايل', 'Edit profile')}</Link>
+                <>
+                  <button onClick={() => setQrOpen(true)} className="btn-secondary" aria-label={t('رمز QR للبروفايل', 'Profile QR code')}>
+                    <QrCode size={15} /> {t('رمز QR', 'QR')}
+                  </button>
+                  <Link to="/profile/edit" className="btn-secondary"><Pencil size={15} /> {t('تعديل البروفايل', 'Edit profile')}</Link>
+                </>
               ) : (
                 <>
-                  <button onClick={toggleFollowAction} className={following ? 'btn-ghost' : 'btn-primary'}>
-                    {following ? t('إلغاء المتابعة', 'Unfollow') : t('متابعة', 'Follow')}
-                  </button>
                   {friendship ? (
                     <button onClick={remove} className="btn-ghost"><UserMinus size={16} /> {t('إزالة الصديق', 'Remove friend')}</button>
                   ) : outgoing ? (
-                    <button disabled className="btn-ghost">{t('طلب مرسل ⏳', 'Request sent ⏳')}</button>
+                    <button disabled className="btn-ghost">{t('طلب مرسل', 'Request sent')}</button>
                   ) : incoming ? (
                     <Link to="/friends" className="btn-primary"><UserPlus size={16} /> {t('رد على الطلب', 'Respond to request')}</Link>
                   ) : (
-                    <button onClick={addFriend} className="btn-secondary"><UserPlus size={16} /> {t('إضافة صديق', 'Add friend')}</button>
+                    <button onClick={addFriend} className="btn-primary"><UserPlus size={16} /> {t('إضافة صديق', 'Add friend')}</button>
                   )}
-                  <button onClick={openChat} className="btn-secondary"><MessageCircle size={16} /> {t('رسالة', 'Message')}</button>
-                  <button onClick={toggleMuteAction} className="btn-ghost" aria-pressed={muted}>
-                    {muted ? <><BellRing size={16} /> {t('إلغاء الكتم', 'Unmute')}</> : <><BellOff size={16} /> {t('كتم', 'Mute')}</>}
-                  </button>
-                  <button onClick={() => setReportOpen(true)} className="btn-ghost text-rose-500" aria-label={t('الإبلاغ عن الحساب', 'Report account')}>
-                    <ShieldAlert size={16} /> {t('إبلاغ', 'Report')}
-                  </button>
-                  <button onClick={toggleBlock} className="btn-ghost text-rose-500">
-                    {blocked ? <><ShieldCheck size={16} /> {t('إلغاء الحظر', 'Unblock')}</> : <><ShieldAlert size={16} /> {t('حظر', 'Block')}</>}
-                  </button>
                 </>
               )}
             </div>
@@ -371,4 +400,17 @@ export default function ProfilePage() {
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return <div className="flex justify-between gap-4 border-b border-line pb-3 last:border-0"><span className="text-muted">{label}</span><span className="text-left font-bold text-ink">{value}</span></div>
+}
+
+function MenuRow({ children, onClick, danger }: { children: React.ReactNode; onClick: () => void; danger?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onClick}
+      className={cn('flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold transition hover:bg-surface-2', danger ? 'text-rose-500' : 'text-ink')}
+    >
+      {children}
+    </button>
+  )
 }

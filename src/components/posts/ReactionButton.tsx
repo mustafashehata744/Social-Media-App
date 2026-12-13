@@ -16,6 +16,20 @@ export default function ReactionButton({ selected, disabled, onReact }: Props) {
   const { t, language } = useLanguage()
   const [menuOpen, setMenuOpen] = useState(false)
   const wrapperRef = useRef<HTMLDivElement>(null)
+  const holdTimer = useRef<number | null>(null)
+  const held = useRef(false)
+
+  function startHold() {
+    held.current = false
+    holdTimer.current = window.setTimeout(() => {
+      held.current = true
+      setMenuOpen(true)
+    }, 350)
+  }
+  function endHold() {
+    if (holdTimer.current) window.clearTimeout(holdTimer.current)
+    holdTimer.current = null
+  }
   useClickOutside(wrapperRef, () => setMenuOpen(false), menuOpen)
 
   const current = selected ? reactionMeta(selected) : null
@@ -24,7 +38,15 @@ export default function ReactionButton({ selected, disabled, onReact }: Props) {
   return (
     <div ref={wrapperRef} className="relative flex min-w-0">
       <button
-        onClick={() => onReact(selected ? null : 'like')}
+        onClick={() => {
+          if (held.current) { held.current = false; return }
+          onReact(selected ? null : 'like')
+        }}
+        onPointerDown={startHold}
+        onPointerUp={endHold}
+        onPointerLeave={endHold}
+        onPointerCancel={endHold}
+        onContextMenu={(event) => event.preventDefault()}
         disabled={disabled}
         className={cn('flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-1 py-2.5 text-xs font-bold transition hover:bg-surface-2 sm:px-2', current ? current.color : 'text-muted')}
         aria-label={label}
