@@ -3,16 +3,16 @@
 @tailwind utilities;
 
 :root {
-  /* Paper and clay: one warm neutral ramp, one accent. */
+  /* Warm neutral ramp with an indigo accent (#6366F1). */
   --bg: 250 247 242;
   --surface: 255 253 250;
   --surface-2: 244 239 232;
   --text: 28 25 23;
   --muted: 92 84 77;
   --border: 229 219 208;
-  --primary: 146 60 29;
-  --primary-hover: 120 48 22;
-  --primary-soft: 249 232 221;
+  --primary: 99 102 241;
+  --primary-hover: 79 70 229;
+  --primary-soft: 238 242 255;
   --card-shadow: 0 1px 2px rgba(58, 40, 28, .10);
   color-scheme: light;
 }
@@ -24,9 +24,9 @@
   --text: 240 234 228;
   --muted: 172 161 151;
   --border: 62 55 50;
-  --primary: 224 138 91;
-  --primary-hover: 236 156 112;
-  --primary-soft: 61 38 28;
+  --primary: 129 140 248;
+  --primary-hover: 165 180 252;
+  --primary-soft: 45 45 92;
   --card-shadow: 0 1px 2px rgba(0, 0, 0, .35);
   color-scheme: dark;
 }
@@ -82,6 +82,9 @@ body.bg-night {
 
   .btn { @apply inline-flex select-none items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all duration-150 active:scale-[.98] disabled:pointer-events-none disabled:opacity-50; }
   .btn-primary { @apply btn bg-primary text-white hover:bg-primary-hover dark:text-slate-950; }
+  /* In dark mode the accent is a light indigo, so anything sitting on it needs dark ink. */
+  .dark .bg-primary.text-white,
+  .dark .bg-primary .text-white { color: rgb(17 24 39); }
   .btn-secondary { @apply btn bg-primary-soft text-primary hover:bg-primary/15; }
   .btn-ghost { @apply btn bg-surface-2 text-ink hover:brightness-95 dark:hover:brightness-110; }
   .btn-outline { @apply btn border border-line bg-transparent text-ink hover:bg-surface-2; }
