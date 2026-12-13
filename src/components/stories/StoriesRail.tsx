@@ -124,6 +124,15 @@ export default function StoriesRail() {
     }
   }
 
+  function goPrev() {
+    setActiveIndex((index) => Math.max(0, index - 1))
+  }
+
+  function goNext() {
+    if (activeGroup && activeIndex < activeGroup.length - 1) setActiveIndex((index) => index + 1)
+    else setActiveGroup(null)
+  }
+
   function openGroup(ids: string[]) {
     setActiveGroup(ids)
     setActiveIndex(0)
@@ -275,6 +284,18 @@ export default function StoriesRail() {
                 </button>
               </>
             )}
+            <button
+              type="button"
+              onClick={goPrev}
+              aria-label={t('القصة السابقة', 'Previous story')}
+              className="absolute inset-y-16 start-0 z-10 w-1/4 cursor-pointer focus-visible:bg-white/10"
+            />
+            <button
+              type="button"
+              onClick={goNext}
+              aria-label={t('القصة التالية', 'Next story')}
+              className="absolute inset-y-16 end-0 z-10 w-1/4 cursor-pointer focus-visible:bg-white/10"
+            />
             <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4 text-center">
               {activeStory.content && (
                 <p dir="auto" className="max-h-full max-w-full overflow-y-auto whitespace-pre-wrap break-words rounded-2xl bg-black/45 p-4 text-xl font-bold leading-relaxed text-white shadow-2xl">
@@ -316,12 +337,9 @@ export default function StoriesRail() {
               </div>
             )}
             <footer className="relative z-10 flex justify-between p-3">
-              <button onClick={() => setActiveIndex((index) => Math.max(0, index - 1))} disabled={activeIndex === 0} className="rounded-lg bg-black/30 px-4 py-2 text-sm disabled:opacity-40">{t('السابق', 'Previous')}</button>
+              <button onClick={goPrev} disabled={activeIndex === 0} className="rounded-lg bg-black/30 px-4 py-2 text-sm disabled:opacity-40">{t('السابق', 'Previous')}</button>
               <button
-                onClick={() => {
-                  if (activeGroup && activeIndex < activeGroup.length - 1) setActiveIndex((index) => index + 1)
-                  else setActiveGroup(null)
-                }}
+                onClick={goNext}
                 className="rounded-lg bg-black/30 px-4 py-2 text-sm"
               >
                 {activeGroup && activeIndex < activeGroup.length - 1 ? t('التالي', 'Next') : t('إنهاء', 'Done')}
