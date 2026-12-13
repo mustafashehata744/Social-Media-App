@@ -12,10 +12,10 @@ test.describe('critical journeys', () => {
   // form and its validation here; a full sign-up needs a running API and is checked
   // manually against the deployed backend.
   test('validates the sign-up form and refuses an empty submit', async ({ page }) => {
-    await page.goto('#/register', { waitUntil: 'networkidle' })
+    await page.goto('register/', { waitUntil: 'networkidle' })
     await page.getByRole('button', { name: 'إنشاء الحساب' }).click()
     await page.waitForTimeout(1200)
-    await expect(page).toHaveURL(/#\/register/)
+    await expect(page).toHaveURL(/register\//)
     const session = await page.evaluate(() => localStorage.getItem('tawasol:session'))
     expect(session).toBeNull()
   })
@@ -66,7 +66,7 @@ test.describe('critical journeys', () => {
     const postId = await post.getAttribute('data-post-id')
     await post.getByRole('button', { name: 'مشاركة' }).click()
     await page.waitForTimeout(800)
-    await page.goto(`#/feed?post=${postId}`, { waitUntil: 'networkidle' })
+    await page.goto(`feed/?post=${postId}`, { waitUntil: 'networkidle' })
     await page.waitForTimeout(1200)
     await expect(page.getByText(text).first()).toBeVisible()
   })
@@ -75,7 +75,7 @@ test.describe('critical journeys', () => {
     await openAs(page, 'u1')
     const token = `بحث${Date.now().toString(36).slice(-5)}`
     await createPost(page, `${token} منشور للبحث`)
-    await page.goto('#/search', { waitUntil: 'networkidle' })
+    await page.goto('search/', { waitUntil: 'networkidle' })
     await page.getByLabel('كلمة البحث').fill(token)
     await page.keyboard.press('Enter')
     await page.waitForTimeout(1500)
@@ -84,7 +84,7 @@ test.describe('critical journeys', () => {
 
   test('sends a friend request and the other side accepts it', async ({ page }) => {
     await openAs(page, 'u5')
-    await page.goto('#/profile/u1', { waitUntil: 'networkidle' })
+    await page.goto('profile/u1/', { waitUntil: 'networkidle' })
     await page.waitForTimeout(900)
     const add = page.getByRole('button', { name: 'إضافة صديق' })
     if (await add.count()) {
@@ -92,7 +92,7 @@ test.describe('critical journeys', () => {
       await page.waitForTimeout(900)
     }
     await openAs(page, 'u1')
-    await page.goto('#/friends', { waitUntil: 'networkidle' })
+    await page.goto('friends/', { waitUntil: 'networkidle' })
     await page.waitForTimeout(900)
     const accept = page.getByRole('button', { name: 'قبول' })
     const before = await accept.count()
@@ -108,7 +108,7 @@ test.describe('critical journeys', () => {
     await firstPost.getByRole('button', { name: 'خيارات المنشور' }).click()
     await page.getByRole('button', { name: 'حفظ المنشور' }).click()
     await page.waitForTimeout(900)
-    await page.goto('#/saved', { waitUntil: 'networkidle' })
+    await page.goto('saved/', { waitUntil: 'networkidle' })
     await page.waitForTimeout(1000)
     expect(await page.locator('[data-post-id]').count()).toBeGreaterThan(0)
   })
@@ -135,13 +135,13 @@ test.describe('critical journeys', () => {
 
   test('deletes the account and returns to login', async ({ page }) => {
     await openAs(page, 'u6')
-    await page.goto('#/settings', { waitUntil: 'networkidle' })
+    await page.goto('settings/', { waitUntil: 'networkidle' })
     await page.waitForTimeout(900)
     await page.getByRole('button', { name: 'حذف حسابي' }).click()
     await page.getByLabel('تأكيد الحذف').fill('حذف')
     await page.getByRole('button', { name: /احذف حسابي نهائيًا/ }).click()
     await page.waitForTimeout(1500)
-    await expect(page).toHaveURL(/#\/login/)
+    await expect(page).toHaveURL(/\/login\//)
     const gone = await page.evaluate(() => !JSON.parse(localStorage.getItem('tawasol:users') || '[]').some((user) => user.id === 'u6'))
     expect(gone).toBe(true)
   })
