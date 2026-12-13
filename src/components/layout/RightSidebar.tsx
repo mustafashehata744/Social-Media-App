@@ -1,4 +1,4 @@
-import { Hash, Sparkles, UserPlus } from 'lucide-react'
+import { Hash, UserPlus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import Avatar from '@/components/ui/Avatar'
 import { useAuth } from '@/context/AuthContext'
@@ -76,16 +76,13 @@ export default function RightSidebar() {
       )}
 
       <section className="rounded-xl border border-line bg-surface p-5">
-        <Sparkles className="absolute -left-6 -top-6 h-24 w-24 opacity-15" />
-        <div className="relative">
-          <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-2.5 py-1 text-[10px] font-bold">
-            {t('مساعد الكتابة', 'Writing helper')}
-          </span>
-          <h3 className="text-sm font-extrabold">{t('مساعد تواصل', 'Tawasol assistant')}</h3>
-          <p className="mt-1 text-xs leading-relaxed text-white/85">
-            {t('اكتب منشورًا، حسّن صياغته، ترجمه، أو اسأله أي سؤال. المساعد جاهز أسفل الشاشة 🤖', 'Draft or improve a post, translate it, or ask a question. Your assistant is available below 🤖')}
-          </p>
-        </div>
+        <span className="mb-2 inline-flex items-center rounded-full bg-primary-soft px-2.5 py-1 text-[10px] font-bold text-primary">
+          {t('مساعد الكتابة', 'Writing helper')}
+        </span>
+        <h3 className="text-sm font-extrabold text-ink">{t('مساعد تواصل', 'Tawasol assistant')}</h3>
+        <p className="mt-1 text-xs leading-relaxed text-muted">
+          {t('اكتب منشورًا، حسّن صياغته، ترجمه، أو اسأله أي سؤال. المساعد جاهز أسفل الشاشة.', 'Draft or improve a post, translate it, or ask a question. The assistant is at the bottom of the screen.')}
+        </p>
       </section>
 
       <p className="px-2 text-center text-[11px] leading-relaxed text-muted">
