@@ -75,13 +75,13 @@ export default function RightSidebar() {
         </section>
       )}
 
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-600 via-primary to-sky-500 p-5 text-white shadow-lg">
+      <section className="rounded-xl border border-line bg-surface p-5">
         <Sparkles className="absolute -left-6 -top-6 h-24 w-24 opacity-15" />
         <div className="relative">
           <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-2.5 py-1 text-[10px] font-bold">
-            <Sparkles size={12} /> {t('مدعوم بالذكاء الاصطناعي', 'AI-powered')}
+            {t('مساعد الكتابة', 'Writing helper')}
           </span>
-          <h3 className="text-sm font-extrabold">{t('مساعد تواصل الذكي', 'Tawasol AI assistant')}</h3>
+          <h3 className="text-sm font-extrabold">{t('مساعد تواصل', 'Tawasol assistant')}</h3>
           <p className="mt-1 text-xs leading-relaxed text-white/85">
             {t('اكتب منشورًا، حسّن صياغته، ترجمه، أو اسأله أي سؤال. المساعد جاهز أسفل الشاشة 🤖', 'Draft or improve a post, translate it, or ask a question. Your assistant is available below 🤖')}
           </p>
@@ -89,7 +89,7 @@ export default function RightSidebar() {
       </section>
 
       <p className="px-2 text-center text-[11px] leading-relaxed text-muted">
-        {t('تواصل ©', 'Tawasol ©')} {new Date().getFullYear()} — {t('صُنع بحب للعربية ❤️', 'Made with love ❤️')}
+        {t('تواصل ©', 'Tawasol ©')} {new Date().getFullYear()} — {t('مشروع واجهة أمامية', 'A front-end project')}
       </p>
     </div>
   )

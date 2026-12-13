@@ -21,7 +21,7 @@ export default function AIChatWidget() {
   const [typing, setTyping] = useState(false)
   const [translateMode, setTranslateMode] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>([
-    { id: ++idCounter, role: 'bot', text: t('أهلًا! أنا مساعد تواصل الذكي 🤖 ممكن أساعدك في الكتابة والترجمة وتلخيص التعليقات. إيه اللي تحتاجه؟', 'Hi! I’m Tawasol’s AI assistant 🤖 I can help with writing, translation, and comment summaries. What do you need?') },
+    { id: ++idCounter, role: 'bot', text: t('أهلًا. أقدر أساعدك في الكتابة والترجمة وتلخيص التعليقات. إيه اللي محتاجه؟', 'Hi. I can help with writing, translation and comment summaries. What do you need?') },
   ])
   const bottomRef = useRef<HTMLDivElement>(null)
 
@@ -53,13 +53,13 @@ export default function AIChatWidget() {
     <>
       <button
         onClick={() => setOpen(true)}
-        aria-label={t('افتح مساعد تواصل الذكي', 'Open Tawasol AI assistant')}
-        className="fixed bottom-24 left-4 z-40 grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-violet-600 to-primary text-white shadow-xl shadow-primary/40 transition hover:scale-105 active:scale-95 md:bottom-6 md:left-6"
+        aria-label={t('افتح مساعد تواصل', 'Open the Tawasol assistant')}
+        className="fixed bottom-24 left-4 z-40 grid h-14 w-14 place-items-center rounded-full bg-primary text-white shadow-lg transition hover:bg-primary-hover active:scale-95 md:bottom-6 md:left-6"
       >
         <Sparkles size={24} />
       </button>
 
-      <Modal open={open} onClose={() => setOpen(false)} title={t('مساعد تواصل الذكي 🤖', 'Tawasol AI assistant 🤖')} size="md">
+      <Modal open={open} onClose={() => setOpen(false)} title={t('مساعد تواصل', 'Tawasol assistant')} size="md">
         <div className="flex h-[min(60vh,430px)] flex-col">
           <div className="flex-1 space-y-3 overflow-y-auto rounded-2xl bg-surface-2 p-3">
             {messages.map((message) => (
