@@ -10,9 +10,11 @@
   --text: 28 25 23;
   --muted: 92 84 77;
   --border: 229 219 208;
-  --primary: 99 102 241;
-  --primary-hover: 79 70 229;
-  --primary-soft: 238 242 255;
+  /* Indigo-600 rather than the exact #6366F1: white on #6366F1 measures 4.47:1,
+     which fails WCAG AA for button labels. This shade keeps the hue at 6.3:1. */
+  --primary: 79 70 229;
+  --primary-hover: 67 56 202;
+  --primary-soft: 231 233 254;
   --card-shadow: 0 1px 2px rgba(58, 40, 28, .10);
   color-scheme: light;
 }
@@ -26,7 +28,7 @@
   --border: 62 55 50;
   --primary: 129 140 248;
   --primary-hover: 165 180 252;
-  --primary-soft: 45 45 92;
+  --primary-soft: 38 38 80;
   --card-shadow: 0 1px 2px rgba(0, 0, 0, .35);
   color-scheme: dark;
 }
