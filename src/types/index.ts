@@ -136,10 +136,22 @@ export interface FriendRequest {
   createdAt: string
 }
 
+export interface MessageAttachment {
+  kind: 'image' | 'file'
+  name: string
+  mime: string
+  size: number
+  /** Inline data URL, kept in this browser. */
+  dataUrl: string
+}
+
 export interface Message {
   id: ID
   senderId: ID
   text: string
+  /** Set when the message answers another message. */
+  replyToId?: ID
+  attachment?: MessageAttachment
   createdAt: string
   read: boolean
   readAt?: string
