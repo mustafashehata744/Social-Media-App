@@ -11,7 +11,7 @@ export default function TagPage() {
   useDataVersion()
   const { tag = '' } = useParams()
   // Next hands the segment back percent-encoded, so Arabic hashtags arrive escaped.
-  let decoded = tag
+  let decoded: string
   try { decoded = decodeURIComponent(tag) } catch { decoded = tag }
   const clean = decoded.replace(/^#/, '').trim()
   const posts = clean ? hashtagSearch(clean) : []
