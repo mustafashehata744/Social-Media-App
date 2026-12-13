@@ -74,7 +74,7 @@ export default function RegisterPage() {
         dateOfBirth: form.dateOfBirth,
         gender: form.gender,
       })
-      toast('تم إنشاء حسابك بنجاح! أهلًا بك في تواصل 🎉')
+      toast('تم إنشاء حساب الديمو')
       navigate('/feed', { replace: true })
     } catch (err) {
       setServerError((err as Error).message)
@@ -86,8 +86,9 @@ export default function RegisterPage() {
   return (
     <div>
       <div className="mb-7 text-center">
-        <h1 className="text-3xl font-extrabold text-ink">{t('أنشئ حسابك 🎈', 'Create your account 🎈')}</h1>
-        <p className="mt-2 text-sm text-muted">{t('دقيقة واحدة وتبدأ رحلتك في تواصل', 'Join Tawasol in just a minute')}</p>
+        <h1 className="text-3xl font-extrabold text-ink">{t('حساب ديمو جديد', 'A new demo account')}</h1>
+        <p className="mt-2 text-sm text-muted">{t('الحساب ده بيتحفظ في المتصفح ده بس. للحساب اللي بيتزامن بين الأجهزة، استخدم صفحة الحساب الحقيقي.', 'This account is stored in this browser only. For an account that syncs across devices, use the real-account page.')}</p>
+        <Link to="/account/register" className="link mt-3 inline-block text-sm">{t('اعمل حساب حقيقي ←', 'Make a real account →')}</Link>
       </div>
 
       <div className="card p-6 sm:p-8">

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { AlertCircle, ArrowLeft, Mail, Sparkles } from 'lucide-react'
+import { AlertCircle, ArrowLeft, Mail } from 'lucide-react'
 import PasswordInput from '@/components/ui/PasswordInput'
 import Spinner from '@/components/ui/Spinner'
 import Avatar from '@/components/ui/Avatar'
@@ -37,7 +37,7 @@ export default function LoginPage() {
     setLoading(true)
     try {
       await login(email, password)
-      toast('أهلًا بعودتك! 🎉')
+      toast('تم تسجيل الدخول')
       const from = (location.state as { from?: string } | null)?.from
       navigate(from && from !== '/login' ? from : '/feed', { replace: true })
     } catch (err) {
@@ -54,7 +54,7 @@ export default function LoginPage() {
     setLoading(true)
     try {
       await login(account.email, DEMO_PASSWORD)
-      toast('أهلًا بعودتك! 🎉')
+      toast('تم تسجيل الدخول')
       const from = (location.state as { from?: string } | null)?.from
       navigate(from && from !== '/login' ? from : '/feed', { replace: true })
     } catch (err) {
@@ -67,8 +67,9 @@ export default function LoginPage() {
   return (
     <div>
       <div className="mb-7 text-center">
-        <h1 className="text-3xl font-extrabold text-ink">{t('مرحبًا بعودتك 👋', 'Welcome back 👋')}</h1>
-        <p className="mt-2 text-sm text-muted">{t('سجّل دخولك وتابع ما يحدث عند أصدقائك', 'Sign in to see what your friends are sharing')}</p>
+        <h1 className="text-3xl font-extrabold text-ink">{t('ادخل على حسابك', 'Sign in to your account')}</h1>
+        <p className="mt-2 text-sm text-muted">{t('ده حساب المتصفح (الديمو). لو عايز حساب بين الأجهزة، ادخل من صفحة الحساب الحقيقي.', 'This is the browser demo account. For an account that follows you across devices, use the real-account page.')}</p>
+        <Link to="/account/login" className="link mt-3 inline-block text-sm">{t('الحساب الحقيقي ←', 'Real account →')}</Link>
       </div>
 
       <div className="card p-6 sm:p-8">
@@ -113,7 +114,6 @@ export default function LoginPage() {
 
         <div className="mt-5 border-t border-line pt-5">
           <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-muted">
-            <Sparkles size={14} className="text-primary" />
             {t('أو جرّب التطبيق بحساب تجريبي', 'Or explore the app with a demo account')}
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
