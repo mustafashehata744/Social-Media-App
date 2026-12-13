@@ -1,3 +1,4 @@
+import { BASE_PATH } from '@/lib/env'
 /**
  * Absolute URL of a post inside the app.
  *
@@ -6,7 +7,7 @@
  * is built here, and only here.
  */
 export function postUrl(id: string): string {
-  const base = import.meta.env.BASE_URL || '/'
+  const base = BASE_PATH || '/'
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
   const normalisedBase = base.endsWith('/') ? base : `${base}/`
   return `${origin}${normalisedBase}#/feed?post=${encodeURIComponent(id)}`
@@ -14,7 +15,7 @@ export function postUrl(id: string): string {
 
 /** Absolute URL of a profile inside the app, using the same base and hash. */
 export function profileUrl(id: string): string {
-  const base = import.meta.env.BASE_URL || '/'
+  const base = BASE_PATH || '/'
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
   const normalisedBase = base.endsWith('/') ? base : `${base}/`
   return `${origin}${normalisedBase}#/profile/${encodeURIComponent(id)}`

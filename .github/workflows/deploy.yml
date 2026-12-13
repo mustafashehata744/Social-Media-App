@@ -28,15 +28,15 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
-          VITE_SUPABASE_URL: https://vzullhxjpmyfjvtefyij.supabase.co
-          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_uM_OszG0PIhxSAHPbrgobg_rb8Vgkka
-          VITE_AI_API_URL: https://tawasol-ai.mustafaalkingshehata.workers.dev/
-          VITE_AI_MODEL: "@cf/google/gemma-4-26b-a4b-it"
-          VITE_TURNSTILE_SITE_KEY: 0x4AAAAAAGOekE93z6ia99fn
+          NEXT_PUBLIC_SUPABASE_URL: https://vzullhxjpmyfjvtefyij.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_uM_OszG0PIhxSAHPbrgobg_rb8Vgkka
+          NEXT_PUBLIC_AI_API_URL: https://tawasol-ai.mustafaalkingshehata.workers.dev/
+          NEXT_PUBLIC_AI_MODEL: "@cf/google/gemma-4-26b-a4b-it"
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: 0x4AAAAAAGOekE93z6ia99fn
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: out
 
   deploy:
     needs: build

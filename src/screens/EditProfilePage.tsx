@@ -8,16 +8,9 @@ import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { useToast } from '@/context/ToastContext'
 import { cn, coverStyle, isImageSource } from '@/lib/utils'
-import avatar1 from '@/img/demo-avatar-1.jpg'
-import avatar2 from '@/img/demo-avatar-2.jpg'
-import avatar3 from '@/img/demo-avatar-3.jpg'
-import avatar4 from '@/img/demo-avatar-4.jpg'
-import avatar5 from '@/img/demo-avatar-5.jpg'
-import avatar6 from '@/img/demo-avatar-6.jpg'
-import avatar7 from '@/img/demo-avatar-7.jpg'
-import avatar8 from '@/img/demo-avatar-8.jpg'
+import { demoAvatars } from '@/lib/assets'
 
-const avatars = [avatar1, avatar2, avatar3, avatar4, avatar5, avatar6, avatar7, avatar8]
+const avatars = demoAvatars
 const covers = [
   'from-sky-500 via-blue-500 to-indigo-600',
   'from-rose-400 via-pink-500 to-fuchsia-600',
