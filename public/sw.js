@@ -6,7 +6,7 @@
  * It never caches API responses, so no one's feed is served from a stale cache
  * and nothing private is stored by the worker.
  */
-const CACHE = 'tawasol-shell-v1'
+const CACHE = 'vynk-shell-v2'
 const SCOPE = self.registration.scope
 const SHELL = `${SCOPE}index.html`
 const PRECACHE = [
@@ -85,7 +85,7 @@ self.addEventListener('fetch', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const target = (event.notification.data && event.notification.data.href) || `${SCOPE}#/feed`
+  const target = (event.notification.data && event.notification.data.href) || `${SCOPE}feed/`
   event.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     const open = all.find((client) => client.url.startsWith(SCOPE))

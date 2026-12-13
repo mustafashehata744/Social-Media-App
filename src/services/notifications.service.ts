@@ -99,7 +99,7 @@ export async function sendTestNotification(): Promise<boolean> {
   showBrowserNotification(
     pick('Vynk', 'Vynk'),
     pick('كذا هتوصلك تنبيهاتك على الجهاز ده.', 'This is how your notifications will look on this device.'),
-    `${BASE_PATH}#/notifications`,
+    `${BASE_PATH}notifications/`,
   )
   return true
 }
