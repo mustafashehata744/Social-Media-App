@@ -91,8 +91,15 @@ export default function NotificationsPage() {
       {visible.length === 0 ? (
         <EmptyState icon={Bell} title={t('لا توجد إشعارات', 'No notifications')} description={filter === 'unread' ? t('قرأت كل الإشعارات، أحسنت!', 'You’ve read all your notifications!') : t('ستظهر الإشعارات هنا عند تفاعل أصدقائك معك', 'Notifications will appear here when friends interact with you')} />
       ) : (
-        <div className="card divide-y divide-line overflow-hidden">
-          {visible.map((item) => {
+        <div className="space-y-4">
+          {([
+            { key: 'new', label: t('جديد', 'New'), items: visible.filter((item) => !item.read) },
+            { key: 'older', label: t('الأقدم', 'Older'), items: visible.filter((item) => item.read) },
+          ] as const).map((group) => group.items.length > 0 && (
+          <section key={group.key} aria-label={group.label}>
+            <h2 className="mb-2 px-1 text-xs font-extrabold uppercase tracking-[0.12em] text-muted">{group.label}</h2>
+            <div className="card divide-y divide-line overflow-hidden">
+          {group.items.map((item) => {
             const Icon = icons[item.type]
             const actor = item.actorId ? getUser(item.actorId) : null
             const content = (
@@ -121,6 +128,9 @@ export default function NotificationsPage() {
               <div key={item.id}>{content}</div>
             )
           })}
+            </div>
+          </section>
+          ))}
         </div>
       )}
     </div>
