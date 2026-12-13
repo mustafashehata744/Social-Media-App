@@ -67,8 +67,7 @@ export default function LoginPage() {
   return (
     <div>
       <div className="mb-7 text-center">
-        <h1 className="text-3xl font-extrabold text-ink">{t('ادخل على حسابك', 'Sign in to your account')}</h1>
-        <p className="mt-2 text-sm text-muted">{t('سجّل دخولك وتابع اللي بيشاركه أصحابك.', 'Sign in and follow what your friends share.')}</p>
+        <h1 className="text-3xl font-extrabold text-ink">{t('سجل دخول على حسابك', 'Sign in to your account')}</h1>
       </div>
 
       <div className="card p-6 sm:p-8">
@@ -96,7 +95,7 @@ export default function LoginPage() {
             <div className="mb-1.5 flex items-center justify-between">
               <label className="text-sm font-bold text-ink" htmlFor="password">{t('كلمة المرور', 'Password')}</label>
               <Link to="/forgot-password" className="text-xs font-bold text-primary hover:underline">
-                {t('مشكلة في كلمة المرور؟', 'Trouble signing in?')}
+                {t('نسيت كلمة المرور', 'Forgot your password?')}
               </Link>
             </div>
             <PasswordInput

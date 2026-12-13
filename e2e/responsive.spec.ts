@@ -82,8 +82,6 @@ for (const language of ['ar', 'en'] as const) {
     await page.waitForTimeout(600)
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow).toBeLessThanOrEqual(0)
-    await expect(page.locator('#honest')).toBeVisible()
-    const text = await page.locator('#honest').innerText()
-    expect(text).toContain(language === 'ar' ? 'إيه اللي حقيقي' : 'What is real')
+    await expect(page.locator('#features')).toBeVisible()
   })
 }

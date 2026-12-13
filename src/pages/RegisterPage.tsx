@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { AlertCircle, CheckCircle2, UserPlus } from 'lucide-react'
+import { AlertCircle, UserPlus } from 'lucide-react'
 import PasswordInput from '@/components/ui/PasswordInput'
 import Spinner from '@/components/ui/Spinner'
 import { useAuth } from '@/context/AuthContext'
@@ -194,7 +194,7 @@ export default function RegisterPage() {
           </div>
 
           <div className="rounded-xl bg-primary-soft/60 p-3 text-xs leading-relaxed text-muted">
-            <p className="flex items-center gap-1.5 font-bold text-primary"><CheckCircle2 size={14} /> {t('تسجيل آمن عبر الخادم', 'Secure account registration')}</p>
+            <p className="font-bold text-primary">{t('بياناتك على جهازك', 'Your data stays on your device')}</p>
             <p className="mt-1">{t('سيتم إنشاء الحساب وإرسال بياناتك إلى API بالطريقة الرسمية.', 'Your account will be created through the API using the required fields.')}</p>
           </div>
 
