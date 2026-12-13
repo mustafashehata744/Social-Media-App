@@ -54,7 +54,7 @@ export default function AIChatWidget() {
       <button
         onClick={() => setOpen(true)}
         aria-label={t('افتح مساعد تواصل', 'Open the Tawasol assistant')}
-        className="fixed bottom-24 left-4 z-40 grid h-14 w-14 place-items-center rounded-full bg-primary text-white shadow-lg transition hover:bg-primary-hover active:scale-95 md:bottom-6 md:left-6"
+        className="fixed bottom-6 left-6 z-40 hidden h-14 w-14 place-items-center rounded-full bg-primary text-white shadow-lg transition hover:bg-primary-hover active:scale-95 md:grid"
       >
         <Sparkles size={24} />
       </button>

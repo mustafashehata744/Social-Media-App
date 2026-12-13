@@ -31,7 +31,7 @@ export default function MobileNav() {
             to={to}
             aria-label={count && count > 0 ? `${label} ${count}` : label}
             className={({ isActive }) => cn(
-              'relative flex items-center justify-center gap-1.5 border-b-2 py-3 text-xs font-bold transition',
+              'relative flex flex-col items-center justify-center gap-0.5 border-b-2 py-2 text-[10px] font-bold leading-none transition',
               isActive ? 'border-primary text-primary' : 'border-transparent text-muted',
             )}
           >

@@ -1,6 +1,8 @@
 import { BadgeCheck } from 'lucide-react'
 import { useLanguage } from '@/context/LanguageContext'
+import { useState } from 'react'
 import { cn, gradientFor, initials, safeImageUrl } from '@/lib/utils'
+import { resolveAvatar } from '@/lib/avatarAssets'
 import type { User } from '@/types'
 
 const sizes = { xs: 'h-7 w-7 text-xs', sm: 'h-9 w-9 text-sm', md: 'h-11 w-11 text-base', lg: 'h-14 w-14 text-xl', xl: 'h-28 w-28 text-5xl' }
@@ -16,10 +18,11 @@ interface Props {
 
 export default function Avatar({ user, size = 'md', online = false, verified = false, className, onClick }: Props) {
   const { t } = useLanguage()
-  const avatar = safeImageUrl(user?.avatar)
+  const [broken, setBroken] = useState(false)
+  const avatar = broken ? undefined : safeImageUrl(resolveAvatar(user?.avatar))
   const content = user ? (
     avatar
-      ? <img src={avatar} alt={user.name} className="h-full w-full rounded-full object-cover" loading="lazy" decoding="async" />
+      ? <img src={avatar} alt={user.name} className="h-full w-full rounded-full object-cover" loading="lazy" decoding="async" onError={() => setBroken(true)} />
       : <span dir="ltr" className="leading-none">{user.avatar || initials(user.name)}</span>
   ) : (
     <span className="text-muted">؟</span>
