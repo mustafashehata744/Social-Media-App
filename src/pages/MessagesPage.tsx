@@ -220,8 +220,8 @@ export default function MessagesPage() {
                   <Link to={`/profile/${otherId}`}><Avatar user={other} size="sm" verified={other?.verified} /></Link>
                   <div className="min-w-0 flex-1">
                     <Link to={`/profile/${otherId}`} className="block truncate text-sm font-extrabold text-ink hover:text-primary">{other?.name ?? t('مستخدم', 'User')}</Link>
-                    <p className={cn('text-[10px]', isOnline(other) ? 'text-emerald-500' : 'text-muted')}>
-                      {typingIds.length > 0 ? t('بيكتب...', 'Typing...') : isOnline(other) ? t('متصل الآن', 'Online now') : t('غير متصل', 'Offline')}
+                    <p className="text-[10px] text-muted">
+                      {typingIds.length > 0 ? t('بيكتب...', 'Typing...') : t('محادثة على الجهاز ده', 'A conversation on this device')}
                     </p>
                   </div>
                 </header>
