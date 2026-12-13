@@ -3,7 +3,7 @@ interface TurnstileAPI {
   remove(widget: string): void
 }
 declare global { interface Window { turnstile?: TurnstileAPI } }
-const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined
+const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY as string | undefined
 let loading: Promise<void> | undefined
 function loadWidget(): Promise<void> {
   if (window.turnstile) return Promise.resolve()

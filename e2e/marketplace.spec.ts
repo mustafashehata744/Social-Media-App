@@ -4,7 +4,7 @@ import { openAs, unique } from './helpers'
 test.describe('marketplace', () => {
   test('lists an item, sees it in the market and marks it sold', async ({ page }) => {
     await openAs(page, 'u1')
-    await page.goto('#/marketplace', { waitUntil: 'networkidle' })
+    await page.goto('marketplace/', { waitUntil: 'networkidle' })
     await page.waitForTimeout(800)
 
     expect(await page.locator('[data-market-item]').count()).toBeGreaterThan(1)
@@ -36,7 +36,7 @@ test.describe('marketplace', () => {
 
   test('search and category filters narrow the board', async ({ page }) => {
     await openAs(page, 'u1')
-    await page.goto('#/marketplace', { waitUntil: 'networkidle' })
+    await page.goto('marketplace/', { waitUntil: 'networkidle' })
     await page.waitForTimeout(800)
 
     await page.getByLabel('ابحث في السوق').fill('لابتوب')

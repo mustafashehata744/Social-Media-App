@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import type { ReactNode } from 'react'
 import TopBar from './TopBar'
 import MobileNav from './MobileNav'
 import RightSidebar from './RightSidebar'
@@ -13,7 +14,7 @@ import { getSettingsSync } from '@/services/settings.service'
 
 const TABS = ['/feed', '/friends', '/messages', '/notifications']
 
-export default function AppLayout() {
+export default function AppLayout({ children }: { children?: ReactNode }) {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { toast } = useToast()
@@ -75,7 +76,7 @@ export default function AppLayout() {
         onTouchEnd={onTouchEnd}
       >
         <main className="min-w-0 flex-1 animate-fade-in">
-          <Outlet />
+          {children}
         </main>
         <aside className="sticky top-20 hidden w-[300px] shrink-0 lg:block">
           <RightSidebar />

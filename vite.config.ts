@@ -4,6 +4,8 @@ import { fileURLToPath, URL } from 'node:url'
 
 export default defineConfig({
   base: '/Social-Media-App/',
+  // Vitest only: the Next build injects the same value through next.config.mjs.
+  define: { 'process.env.NEXT_PUBLIC_BASE_PATH': JSON.stringify('/Social-Media-App/') },
   plugins: [react()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },

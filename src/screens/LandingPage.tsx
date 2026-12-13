@@ -4,6 +4,7 @@ import Logo from '@/components/ui/Logo'
 import LanguageToggle from '@/components/ui/LanguageToggle'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import { useLanguage } from '@/context/LanguageContext'
+import { BASE_PATH } from '@/lib/env'
 
 export default function LandingPage() {
   const { t } = useLanguage()
@@ -14,7 +15,7 @@ export default function LandingPage() {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
-  const shot = (name: string) => `${import.meta.env.BASE_URL}img/${name}`
+  const shot = (name: string) => `${BASE_PATH}img/${name}`
 
   const features = [
     t('منشورات بالصور، تفاعلات، وتعليقات — ومنها التعليقات الصوتية', 'Photo posts, reactions and comments, voice comments included'),

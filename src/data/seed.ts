@@ -1,25 +1,9 @@
+import { demoAvatars } from '@/lib/assets'
 import type { AppNotification, Conversation, EventItem, FriendRequest, MarketplaceItem, Post, Story, User, UserSettings } from '@/types'
-import avatar1 from '@/img/demo-avatar-1.jpg'
-import avatar2 from '@/img/demo-avatar-2.jpg'
-import avatar3 from '@/img/demo-avatar-3.jpg'
-import avatar4 from '@/img/demo-avatar-4.jpg'
-import avatar5 from '@/img/demo-avatar-5.jpg'
-import avatar6 from '@/img/demo-avatar-6.jpg'
-import avatar7 from '@/img/demo-avatar-7.jpg'
-import avatar8 from '@/img/demo-avatar-8.jpg'
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
 
-const uploadedAvatars = [
-  avatar1,
-  avatar2,
-  avatar3,
-  avatar4,
-  avatar5,
-  avatar6,
-  avatar7,
-  avatar8,
-]
+const uploadedAvatars = demoAvatars
 
 export const seedUsers: User[] = [
   {

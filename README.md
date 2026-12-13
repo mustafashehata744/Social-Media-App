@@ -1,8 +1,10 @@
 # Vynk
 
-تطبيق اجتماعي بواجهة عربية (RTL) وواجهة إنجليزية (LTR)، مبني بـ React 19 + Vite + TypeScript + Tailwind، والباك إند بتاعه Supabase.
+تطبيق اجتماعي بواجهة عربية (RTL) وواجهة إنجليزية (LTR)، مبني بـ Next.js 16 (App Router) + TypeScript + Tailwind، وبيتصدّر كموقع ستاتيك على GitHub Pages.
 
-**الموقع:** https://mustafashehata744.github.io/Social-Media-App/
+- المسارات كلها صفحات حقيقية (`/feed`, `/profile/u1`, `/groups/g1` ...) لأن `output: 'export'` بيطلّع HTML لكل مسار، وأي لينك مش متصدّر بيتعامل معاه `404.html` ويعرض نفس الشاشة.
+- البيانات لسه محلية في المتصفح بنفس مفاتيح `localStorage` القديمة، فأي حد فاتح الموقع قبل كده هيلاقي حسابه وبوستاته زي ما هي.
+- أوامر الشغل: `npm run dev` للتطوير، `npm run build` يطلّع `out/`، `npm run lint`، `npm test` (vitest) للاختبارات.
 
 ## إيه ده بالظبط
 
