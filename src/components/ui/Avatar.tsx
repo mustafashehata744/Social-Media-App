@@ -29,7 +29,7 @@ export default function Avatar({ user, size = 'md', online = false, verified = f
   )
 
   return (
-    <span className={cn('relative inline-block shrink-0', onClick && 'cursor-pointer', className)} onClick={onClick}>
+    <span className={cn('relative inline-block shrink-0 rounded-full', onClick && 'cursor-pointer', className)} onClick={onClick}>
       <span className={cn(
         'grid place-items-center rounded-full bg-gradient-to-br font-bold text-white shadow-inner ring-2 ring-surface',
         gradientFor(user?.id ?? 'guest'), sizes[size],

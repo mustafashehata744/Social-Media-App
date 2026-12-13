@@ -191,7 +191,7 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={() => setPreviewImage(profile.avatar)}
-                className="cursor-zoom-in rounded-full"
+                className="cursor-zoom-in rounded-full focus-visible:outline-offset-4"
                 aria-label={t('عرض الصورة الشخصية', 'View profile photo')}
               >
                 <Avatar user={profile} size="xl" verified={profile.verified} className="ring-4 ring-surface" />
