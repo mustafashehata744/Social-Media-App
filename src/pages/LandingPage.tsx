@@ -37,7 +37,7 @@ export default function LandingPage() {
           <ThemeToggle className="hidden lg:grid" />
           <Link to="/login" className="btn-ghost hidden lg:inline-flex">{t('الديمو', 'Demo')}</Link>
           <Link to="/account/login" className="btn-ghost hidden sm:inline-flex">{t('تسجيل الدخول', 'Sign in')}</Link>
-          <Link to="/account/register" className="btn-primary shrink-0 !px-3">{t('أنشئ حساب', 'Create account')}</Link>
+          <Link to="/account/register" className="btn-primary shrink-0 !px-2.5">{t('حساب جديد', 'Sign up')}</Link>
         </div>
       </header>
 
