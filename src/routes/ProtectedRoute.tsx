@@ -13,7 +13,7 @@ export default function ProtectedRoute() {
       <div className="grid min-h-screen place-items-center bg-canvas">
         <div className="flex flex-col items-center gap-3 text-muted">
           <Spinner size="lg" />
-          <p className="text-sm font-bold">{t('جارٍ تحميل تواصل...', 'Loading Tawasol...')}</p>
+          <p className="text-sm font-bold">{t('جارٍ تحميل Vynk...', 'Loading Vynk...')}</p>
         </div>
       </div>
     )

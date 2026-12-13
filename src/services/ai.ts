@@ -138,7 +138,7 @@ export async function suggestReplies(postContent: string): Promise<string[]> {
 }
 
 const botRules: Array<{ match: RegExp; reply: string }> = [
-  { match: /مرحبا|السلام|هاي|أهلا/i, reply: 'أهلًا بك! أنا مساعد تواصل الذكي 🤖 ممكن أساعدك تكتب منشور، تحسّن نص، تلخّص تعليقات، أو حتى أترجم. قولي إيه اللي تحتاجه؟' },
+  { match: /مرحبا|السلام|هاي|أهلا/i, reply: 'أهلًا بك! أنا مساعد Vynk الذكي 🤖 ممكن أساعدك تكتب منشور، تحسّن نص، تلخّص تعليقات، أو حتى أترجم. قولي إيه اللي تحتاجه؟' },
   { match: /منشور|بوست|اكتب|أكتب/i, reply: 'أكيد! ممكن أجهّز لك فكرة منشور جاهزة. اكتب لي الموضوع اللي في بالك، أو اضغط زر «اقتراح فكرة» في أعلى الصفحة وأنا أتولى الباقي ✍️' },
   { match: /ترجم|translation|english/i, reply: 'أقدر أترجم لك من العربية للإنجليزية والعكس. افتح نافذة المساعد من نافذة كتابة المنشور واختر لغة الترجمة 🌐' },
   { match: /تعليق|كومنت|رد/i, reply: 'تحب ألخّص لك التعليقات أو أقترح ردود جاهزة؟ اضغط أيقونة المساعد بجانب أي منشور وهتلاقي الخيارات دي كلها 💬' },
@@ -148,7 +148,7 @@ const botRules: Array<{ match: RegExp; reply: string }> = [
 export async function chatWithBot(message: string): Promise<string> {
   try {
     return await requestAI(
-      'You are Tawasol AI, a helpful Arabic-first social media assistant. Help users create posts, improve writing, translate text, summarize feedback, and generate project or content ideas. Ask a short clarifying question only when truly needed. Be practical and concise.',
+      'You are Vynk AI, a helpful Arabic-first social media assistant. Help users create posts, improve writing, translate text, summarize feedback, and generate project or content ideas. Ask a short clarifying question only when truly needed. Be practical and concise.',
       message.trim(),
     )
   } catch (error) {

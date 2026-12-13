@@ -29,7 +29,7 @@ export default function EventsPage() {
   const { toast } = useToast()
   const version = useDataVersion()
   usePageMeta({
-    title: language === 'ar' ? 'الإيفنتات — تواصل' : 'Events — Tawasol',
+    title: language === 'ar' ? 'الإيفنتات — Vynk' : 'Events — Vynk',
     description: language === 'ar' ? 'اعمل إيفنت وادعو أصدقائك، وقول مين جاي' : 'Create an event and see who is coming',
   })
 

@@ -131,7 +131,7 @@ export default function ServerMessagesPage() {
         <aside className="card space-y-3 p-4">
           <form onSubmit={open} className="space-y-2">
             <label className="block font-bold">
-              {t('ابدأ محادثة بكود تواصل', 'Start a chat with a contact code')}
+              {t('ابدأ محادثة بكود Vynk', 'Start a chat with a contact code')}
               <input className="input mt-1" dir="ltr" value={code} onChange={(event) => setCode(event.target.value)} maxLength={36} autoComplete="off" />
             </label>
             <button className="btn-primary" disabled={busy || !code.trim()}>{t('افتح محادثة', 'Open chat')}</button>
@@ -195,7 +195,7 @@ export default function ServerMessagesPage() {
               </form>
             </>
           ) : (
-            <p className="py-10 text-center text-sm text-muted">{t('اختار محادثة من القائمة أو افتح واحدة بكود تواصل.', 'Pick a conversation, or open one with a contact code.')}</p>
+            <p className="py-10 text-center text-sm text-muted">{t('اختار محادثة من القائمة أو افتح واحدة بكود Vynk.', 'Pick a conversation, or open one with a contact code.')}</p>
           )}
         </section>
       </div>

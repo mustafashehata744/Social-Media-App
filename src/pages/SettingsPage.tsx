@@ -237,7 +237,7 @@ export default function SettingsPage() {
           <p className="text-xs font-bold text-emerald-600">{t('التطبيق مثبّت على الجهاز ده.', 'The app is installed on this device.')}</p>
         ) : canInstall ? (
           <button onClick={() => void handleInstall()} className="btn-primary w-full">
-            <Download size={16} /> {t('ثبّت تواصل على جهازك', 'Install Tawasol')}
+            <Download size={16} /> {t('ثبّت Vynk على جهازك', 'Install Vynk')}
           </button>
         ) : (
           <p className="text-[11px] leading-relaxed text-muted">

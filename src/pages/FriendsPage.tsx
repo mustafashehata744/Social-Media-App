@@ -108,7 +108,7 @@ export default function FriendsPage() {
           emptyTitle={t('لا يوجد أصدقاء بعد', 'No friends yet')}
           emptyText={t('ابحث عن أشخاص في تبويب الاقتراحات', 'Find people in Suggestions')}
           items={friends.map((person) => (
-            <FriendRow key={person.id} id={person.id} name={person.name} subtitle={person.work || t('عضو في تواصل', 'Tawasol member')} avatar={person.avatar} verified={person.verified}
+            <FriendRow key={person.id} id={person.id} name={person.name} subtitle={person.work || t('عضو في Vynk', 'Vynk member')} avatar={person.avatar} verified={person.verified}
               actions={
                 <>
                   <button onClick={() => chatWith(person.id)} className="btn-ghost !px-3"><MessageCircle size={16} /> {t('رسالة', 'Message')}</button>
@@ -126,7 +126,7 @@ export default function FriendsPage() {
           emptyTitle={t('لا توجد اقتراحات مطابقة', 'No matching suggestions')}
           emptyText={t('جرّب اسمًا آخر أو تصفّح الأصدقاء', 'Try another name or browse your friends')}
           items={suggestions.slice(0, 12).map((person) => (
-            <FriendRow key={person.id} id={person.id} name={person.name} subtitle={person.work || t('عضو في تواصل', 'Tawasol member')} avatar={person.avatar} verified={person.verified}
+            <FriendRow key={person.id} id={person.id} name={person.name} subtitle={person.work || t('عضو في Vynk', 'Vynk member')} avatar={person.avatar} verified={person.verified}
               actions={<button onClick={() => act(() => sendFriendRequest(user!.id, person.id), t('تم إرسال طلب الصداقة', 'Friend request sent'))} className="btn-primary !px-3"><UserPlus size={16} /> {t('إضافة', 'Add')}</button>}
             />
           ))}

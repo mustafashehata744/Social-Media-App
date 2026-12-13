@@ -54,8 +54,8 @@ export default function ProfilePage() {
 
   const profile = getUser(profileId ?? '')
   usePageMeta(profile ? {
-    title: language === 'ar' ? `${profile.name} — تواصل | Tawasol` : `${profile.name} — Tawasol`,
-    description: profile.bio || (language === 'ar' ? `بروفايل ${profile.name} على تواصل` : `${profile.name}'s profile on Tawasol`),
+    title: language === 'ar' ? `${profile.name} — Vynk` : `${profile.name} — Vynk`,
+    description: profile.bio || (language === 'ar' ? `بروفايل ${profile.name} على Vynk` : `${profile.name}'s profile on Vynk`),
     image: isImageSource(profile.avatar) ? profile.avatar : undefined,
   } : {})
 
@@ -379,7 +379,7 @@ export default function ProfilePage() {
           <InfoRow label={t('المدينة', 'City')} value={profile.location || t('غير محدد', 'Not specified')} />
           <InfoRow label={t('العمل', 'Work')} value={profile.work || t('غير محدد', 'Not specified')} />
           <InfoRow label={t('تاريخ الانضمام', 'Joined')} value={relativeTime(profile.joinedAt, language)} />
-          <InfoRow label={t('الحساب', 'Account')} value={isMe ? t('حسابك الشخصي', 'Your account') : t('عضو في تواصل', 'Tawasol member')} />
+          <InfoRow label={t('الحساب', 'Account')} value={isMe ? t('حسابك الشخصي', 'Your account') : t('عضو في Vynk', 'Vynk member')} />
         </div>
       )}
 

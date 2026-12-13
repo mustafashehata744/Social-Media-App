@@ -1,4 +1,4 @@
-# تواصل
+# Vynk
 
 تطبيق اجتماعي بواجهة عربية (RTL) وواجهة إنجليزية (LTR)، مبني بـ React 19 + Vite + TypeScript + Tailwind، والباك إند بتاعه Supabase.
 
@@ -6,7 +6,7 @@
 
 ## إيه ده بالظبط
 
-تواصل تطبيق اجتماعي بواجهة عربية كاملة، وكل بياناته في متصفحك (`localStorage`). بتعمل حساب أو بتدخل بالحساب الجاهز، وبتلاقي المنشورات والقصص والأصدقاء والمحادثات والسوق والإيفنتات شغالة، وكل حاجة بتفضل زي ما سبتها لما ترجع من نفس الجهاز.
+Vynk تطبيق اجتماعي بواجهة عربية كاملة، وكل بياناته في متصفحك (`localStorage`). بتعمل حساب أو بتدخل بالحساب الجاهز، وبتلاقي المنشورات والقصص والأصدقاء والمحادثات والسوق والإيفنتات شغالة، وكل حاجة بتفضل زي ما سبتها لما ترجع من نفس الجهاز.
 
 فيه في المستودع شغل على باك إند Supabase (`server/supabase` و`src/services/server.ts` و`src/pages/server`) لم يُربط بالواجهة: الحساب الحقيقي اتشال من التطبيق لأنه كان معقد وصعب في التسجيل. الكود موجود لو رجع له تاني، ومش بيظهر للمستخدم في أي مكان.
 
@@ -85,4 +85,4 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 
 ## في سطور (English)
 
-Tawasol is an Arabic-first social app: React 19 + Vite + TypeScript on the front, Supabase on the back. A real account gets server-side posts with audience privacy, profiles, friend requests, in-app notifications, a live text chat, a friends-only marketplace and events with private RSVPs. Privacy is enforced with Row Level Security, so it holds even if someone edits the browser. A separate browser demo (same login it always had) still runs every browser-only feature: reactions, stories, comments, drafts, search, moderation, achievements and data export. Not there yet: uploads in a real account, calls, payments, email or push alerts.
+Vynk is an Arabic-first social app: React 19 + Vite + TypeScript on the front, Supabase on the back. A real account gets server-side posts with audience privacy, profiles, friend requests, in-app notifications, a live text chat, a friends-only marketplace and events with private RSVPs. Privacy is enforced with Row Level Security, so it holds even if someone edits the browser. A separate browser demo (same login it always had) still runs every browser-only feature: reactions, stories, comments, drafts, search, moderation, achievements and data export. Not there yet: uploads in a real account, calls, payments, email or push alerts.

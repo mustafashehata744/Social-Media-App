@@ -69,7 +69,7 @@ const sunsetDemo = `data:image/svg+xml;utf8,${encodeURIComponent(
 export const seedPosts: Post[] = [
   {
     id: 'p1', authorId: 'u2',
-    content: 'خلصت اليوم أول نسخة من تصميم تطبيق تواصل 🎉\nالحقيقة إني متحمسة جدًا للنتيجة، أفكار كتير اتحولت من ورقة لشاشة حقيقية.\nقولوا لي رأيكم في التعقيبات 👇',
+    content: 'خلصت اليوم أول نسخة من تصميم تطبيق Vynk 🎉\nالحقيقة إني متحمسة جدًا للنتيجة، أفكار كتير اتحولت من ورقة لشاشة حقيقية.\nقولوا لي رأيكم في التعقيبات 👇',
     feeling: 'متحمسة', createdAt: ago(48), likes: ['u1', 'u3', 'u4', 'u5'],
     comments: [
       { id: 'c1', postId: 'p1', authorId: 'u1', content: 'تصميم تحفة! الألوان مريحة جدًا 👏', createdAt: ago(40), likes: ['u2'] },
@@ -185,7 +185,7 @@ export const seedNotifications: AppNotification[] = [
   { id: 'n2', userId: 'u1', type: 'like', actorId: 'u3', text: 'أعجب بمنشورك', createdAt: ago(120), read: false, href: '/feed' },
   { id: 'n3', userId: 'u1', type: 'comment', actorId: 'u4', text: 'علّقت على منشورك: «أنا أبدأ بخمس دقائق بس»', createdAt: ago(400), read: true, href: '/feed' },
   { id: 'n4', userId: 'u1', type: 'message', actorId: 'u2', text: 'أرسلت لك رسالة جديدة', createdAt: ago(12), read: false, href: '/messages' },
-  { id: 'n5', userId: 'u1', type: 'system', text: 'مرحبًا بك في تواصل! استكشف الأصدقاء وابدأ المشاركة 🎉', createdAt: ago(60 * 24 * 30), read: true, href: '/feed' },
+  { id: 'n5', userId: 'u1', type: 'system', text: 'مرحبًا بك في Vynk! استكشف الأصدقاء وابدأ المشاركة 🎉', createdAt: ago(60 * 24 * 30), read: true, href: '/feed' },
 ]
 
 export const defaultSettings = (userId: string): UserSettings => ({

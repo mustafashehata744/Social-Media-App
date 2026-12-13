@@ -40,7 +40,7 @@ export function getAchievements(userId: string): Achievement[] {
   })
 
   return [
-    make('first-post', 'أول منشور', 'First post', 'شارك أول منشور على تواصل', 'Share your first post on Tawasol', posts.length, 1),
+    make('first-post', 'أول منشور', 'First post', 'شارك أول منشور على Vynk', 'Share your first post on Vynk', posts.length, 1),
     make('ten-posts', 'كاتب منتظم', 'Regular writer', '١٠ منشورات', '10 posts', posts.length, 10),
     make('reactions-25', 'محبوب', 'Well liked', '٢٥ تفاعل على منشوراتك', '25 reactions on your posts', reactionsReceived, 25),
     make('friends-5', 'اجتماعي', 'Social', '٥ أصدقاء', '5 friends', friends, 5),

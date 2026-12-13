@@ -232,7 +232,7 @@ export async function registerLocal(input: RegisterInput): Promise<User> {
     name,
     email,
     avatar: avatar1,
-    bio: 'عضو جديد في تواصل 👋',
+    bio: 'عضو جديد في Vynk 👋',
     location: '',
     work: '',
     cover: 'from-sky-400 via-indigo-500 to-violet-600',

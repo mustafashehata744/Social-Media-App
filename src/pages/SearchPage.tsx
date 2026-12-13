@@ -63,7 +63,7 @@ export default function SearchPage() {
     <div className="space-y-4">
       <div className="px-1">
         <h1 className="text-xl font-extrabold text-ink sm:text-2xl">{t('البحث', 'Search')}</h1>
-        <p className="text-xs text-muted">{t('ابحث عن أشخاص ومنشورات ووسوم داخل تواصل', 'Search people, posts, and hashtags across Tawasol')}</p>
+        <p className="text-xs text-muted">{t('ابحث عن أشخاص ومنشورات ووسوم داخل Vynk', 'Search people, posts, and hashtags across Vynk')}</p>
       </div>
 
       <form onSubmit={onSubmit} className="card p-4" role="search">
@@ -155,7 +155,7 @@ export default function SearchPage() {
                   <Avatar user={person} size="md" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-extrabold text-ink">{person.name}</p>
-                    <p className="truncate text-[11px] text-muted">{person.bio || person.work || t('عضو في تواصل', 'Tawasol member')}</p>
+                    <p className="truncate text-[11px] text-muted">{person.bio || person.work || t('عضو في Vynk', 'Vynk member')}</p>
                   </div>
                 </Link>
               ))}

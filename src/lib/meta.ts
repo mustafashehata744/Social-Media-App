@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 
 const DEFAULTS = {
-  title: 'تواصل — تواصل مع من تحب',
-  description: 'تواصل — منصة اجتماعية عربية تجمعك بأحبائك وأصدقائك: شارك المنشورات، وتحدث مع أصدقائك، واكتشف ما يهمك.',
+  title: 'Vynk — تواصل مع من تحب',
+  description: 'Vynk — منصة اجتماعية عربية تجمعك بأحبائك وأصدقائك: شارك المنشورات، وتحدث مع أصدقائك، واكتشف ما يهمك.',
   image: `${import.meta.env.BASE_URL}icons/icon-512.png`,
 }
 
