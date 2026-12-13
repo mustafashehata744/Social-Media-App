@@ -30,11 +30,11 @@ export default function AuthLayout() {
         <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-white/10 blur-2xl" />
         <div className="absolute -bottom-32 -right-16 h-96 w-96 rounded-full bg-fuchsia-400/20 blur-3xl" />
         <div className="relative max-w-md">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-white/70">{t('تواصل', 'Tawasol')}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-white/90">{t('تواصل', 'Tawasol')}</p>
           <h2 className="mt-4 text-4xl font-extrabold leading-tight">
             {t('حساب واحد،', 'One account,')}<br />{t('وكل أجهزتك', 'every device')}
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-white/85">
+          <p className="mt-4 text-base leading-relaxed text-white/95">
             {t('المنشورات والأصدقاء والمحادثة محفوظة على السيرفر، فتفتح من أي جهاز وتلاقي كل حاجة زي ما سبتها. والديمو القديم لسه شغال على المتصفح زي ما هو.', 'Posts, friends and chat live on the server, so you open it from any device and everything is where you left it. The original demo still runs in the browser exactly as before.')}
           </p>
           <div className="mt-10 space-y-4">
