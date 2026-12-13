@@ -68,8 +68,7 @@ export default function LoginPage() {
     <div>
       <div className="mb-7 text-center">
         <h1 className="text-3xl font-extrabold text-ink">{t('ادخل على حسابك', 'Sign in to your account')}</h1>
-        <p className="mt-2 text-sm text-muted">{t('ده حساب المتصفح (الديمو). لو عايز حساب بين الأجهزة، ادخل من صفحة الحساب الحقيقي.', 'This is the browser demo account. For an account that follows you across devices, use the real-account page.')}</p>
-        <Link to="/account/login" className="link mt-3 inline-block text-sm">{t('الحساب الحقيقي ←', 'Real account →')}</Link>
+        <p className="mt-2 text-sm text-muted">{t('سجّل دخولك وتابع اللي بيشاركه أصحابك.', 'Sign in and follow what your friends share.')}</p>
       </div>
 
       <div className="card p-6 sm:p-8">
