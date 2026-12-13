@@ -1,199 +1,102 @@
-# تواصل — واجهة موقع تواصل اجتماعي
+# تواصل
 
-[![CI](https://github.com/mustafashehata744/Social-Media-App/actions/workflows/ci.yml/badge.svg)](https://github.com/mustafashehata744/Social-Media-App/actions/workflows/ci.yml)
+تطبيق اجتماعي بواجهة عربية (RTL) وواجهة إنجليزية (LTR)، مبني بـ React 19 + Vite + TypeScript + Tailwind، والباك إند بتاعه Supabase.
 
+**الموقع:** https://mustafashehata744.github.io/Social-Media-App/
 
-تطبيق اجتماعي ثنائي اللغة (العربية RTL والإنجليزية LTR)، مبني بـ **React + Vite + TypeScript + Tailwind CSS + React Router**.
+## إيه ده بالظبط
 
-## حالة المشروع — بصراحة
+تواصل فيه وضعين، والشريط العلوي بيقولك إنت في أنهي واحد:
 
-دي واجهة كاملة لتطبيق اجتماعي، والديمو منفصل عن تجربة الشات اللي بتشتغل على Supabase. المزايا كلها شغالة فعلاً جوه المتصفح، لكن البيانات محفوظة في تخزين المتصفح (`localStorage`) على الجهاز، فحسابين في الديمو على جهازين مختلفين مش بيشوفوا بعض. الخصوصية (مين يشوف المنشور، حساب خاص، إخفاء البريد) مطبّقة في كود الواجهة، وفرضها على مستوى المستخدمين محتاج خادم.
+1. **حساب حقيقي على السيرفر.** بتعمل حساب بالاسم والبريد وكلمة المرور، وبتدخل على طول. المنشورات والأصدقاء والمحادثة والسوق والإيفنتات كلها في قاعدة بيانات Supabase، فبتفتح من أي جهاز وتلاقي كل حاجة زي ما سبتها.
+2. **ديمو على المتصفح.** حساب جاهز (`ahmed@tawasol.com` / `123456`) وبياناته في `localStorage` على جهازك. فيه مزايا مش موجودة في الحساب الحقيقي لسه (التفاعلات، القصص، المحفوظات، المسودات، البحث، الإدارة، التصدير).
 
-| على السيرفر (حساب حقيقي) | في المتصفح بس (الديمو) |
-| --- | --- |
-| إنشاء حساب ودخول، منشورات بخصوصية، بروفايل ونبذة، أصدقاء وطلبات، إشعارات داخل التطبيق، محادثات نصية، سوق وإيفنتات بـ RSVP | التفاعلات والتعليقات (بما فيها الصوتية)، القصص، المتابعة والكتم، المحفوظات والمسودات والمجدولة، التحليلات، البلاغات ولوحة الإدارة، التوثيق، الإنجازات والذكريات، QR، تصدير البيانات وحذف الحساب |
+الحسابين منفصلين تمامًا: الدخول أو الخروج من الحساب الحقيقي مش بيلمس بيانات الديمو، والديمو مش بيوصل للسيرفر.
 
-## الحساب الحقيقي بين الأجهزة / Real cross-device accounts
+## اللي شغال فعلًا
 
-التطبيق بقى فيه وضعين واضحين، والشريط العلوي بيقولك إنت في أنهي واحد:
+على السيرفر (حساب حقيقي):
 
-- **حساب حقيقي (Supabase):** إنشاء حساب فوري بالاسم والبريد وكلمة المرور، من غير تأكيد بريد ومن غير ما يتبعت أي إيميل. بعد كده: منشورات بخصوصية (الأصدقاء أو أنا بس)، بروفايل ونبذة، أصدقاء وطلبات صداقة بكود تواصل، إشعارات داخل التطبيق، محادثات، سوق، وإيفنتات بردود RSVP. كل ده متزامن بين الأجهزة، والخصوصية مفروضة على السيرفر بـ Row Level Security مش في المتصفح.
-- **ديمو المتصفح (زي الأول بالظبط):** `ahmed@tawasol.com` / `123456` وبياناته في `localStorage` على الجهاز. الحساب الحقيقي مش بيلمس بيانات الديمو، والدخول والخروج منه مش بيمسحها.
+- إنشاء حساب ودخول بكلمة مرور، من غير تأكيد بريد.
+- منشورات نصية، وكل منشور بيتحدد مين يشوفه: الأصدقاء أو صاحبه بس.
+- بروفايل باسم ونبذة، وكود تواصل بيتشارك لطلب الصداقة.
+- طلبات صداقة: إرسال بالكود، وقبول أو رفض من الطرف التاني.
+- محادثة نصية مع أي صديق مقبول، بتحديث لحظي.
+- إشعارات جوه التطبيق للرسائل والطلبات، وتعلّم كمقروء.
+- سوق وإيفنتات للأصدقاء، وردود RSVP بتظهر لصاحبها بس.
 
-الحسابات دي حسابات تجريبية على مشروع تجريبي: مفيش إيميلات، والبيانات مش مشفرة من طرف لطرف، ومفيش دفع ولا مكالمات ولا رفع صور ولا تنبيهات push.
+في الديمو (المتصفح):
 
-For maintainers: apply `server/supabase/schema.sql`, then `friends.sql`, `notifications.sql`, `feed.sql`, `community.sql`, then `signup.sql` (creates a profile for every new auth user) and `chat-friends.sql`. Public email/password signup is on with "Confirm email" off. Run `policy-test.sql`, `friends-test.sql`, `notifications-test.sql`, `feed-test.sql` and `community-test.sql` as the database owner; fixtures roll back. `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are public browser configuration; never use a secret or service-role key in the frontend. The old `#/server-chat` link still works and now opens the merged app.
+- تفاعلات بستة أنواع، تعليقات (منها الصوتية)، قصص، بول.
+- متابعة وكتم، محفوظات، مسودات ومنشورات مجدولة، بحث وهاشتاجات.
+- بلاغات ولوحة إدارة، توثيق، إنجازات وذكريات، تصدير البيانات وحذف الحساب.
+- الوضع الداكن، PWA، ومساعد ذكاء اصطناعي على Cloudflare Worker.
 
-## In English (short version)
+## اللي لسه ناقص
 
-Tawasol is a bilingual (Arabic RTL / English LTR) social feed built as a portfolio project with **React 19 + Vite + TypeScript (strict) + Tailwind + React Router**, deployed to GitHub Pages.
+- مفيش رفع صور أو فيديو في الحساب الحقيقي (الصور في الديمو بس، ومحفوظة كـ data URL في المتصفح).
+- مفيش مكالمات ولا بث مباشر.
+- مفيش دفع ولا إعلانات مدفوعة، والسوق للأصدقاء بس من غير checkout.
+- مفيش تنبيهات إيميل أو push؛ الإشعارات جوه التطبيق بس.
+- البحث والمسودات والذكريات والتصدير لسه في الديمو بس.
+- البيانات مش مشفرة من طرف لطرف، والحسابات حسابات تجريبية على مشروع تجريبي (مفيش إيميلات بتتبعت أصلًا).
 
-**What this is:** a browser demo and a separate Supabase text-chat pilot. Every feature works, but the data lives in browser storage on one device, so two demo accounts on two devices never see each other. Privacy settings are enforced by client code; enforcing them for real needs a backend.
+## إزاي شغال
 
-**Server-backed:** sign-in and sign-up through `POST /users/signin` / `POST /users/signup` (with a local fallback for the demo accounts), the feed and post creation when the API answers, and the AI helper through a Cloudflare Worker, so no server key ships in the bundle.
+- الواجهة: `src/pages` لكل صفحة، و`src/components` للمكوّنات المشتركة.
+- الحساب الحقيقي: `src/context/ServerAuthContext.tsx` بيدير جلسة Supabase، و`src/services/server.ts` فيه كل استعلامات البيانات.
+- الديمو: `src/services/*.service.ts` بتشتغل على `localStorage` بمفاتيح `tawasol:*`.
+- نفس المسارات بتشتغل في الوضعين: `src/components/server/ModeSwitch.tsx` بيختار صفحة الحساب الحقيقي أو صفحة الديمو حسب الجلسة.
+- الخصوصية متطبقة في قاعدة البيانات بـ Row Level Security، مش في كود الواجهة. يعني حتى لو حد عدّل في المتصفح، الاستعلام بيرجع بس اللي من حقه.
 
-**Browser-only, on sample data:** messages, notifications, friends, marketplace, events, analytics, moderation, verification, achievements and every privacy setting.
+قاعدة البيانات في `server/supabase`:
 
-**Phase 1 features:** six reactions (like, love, haha, wow, sad, angry) with a picker and per-kind counts; stories with text or photo, a 24-hour expiry, a viewer with progress and views; a real theme switcher (light / dark / system, saved per user, applied before first paint); and a PWA: installable, an offline app shell, and device notifications while the app is open.
-
-**What is a demo:** messages, stories, notifications, friends, polls and reactions/comments on API posts are stored in the browser only. This describes the browser demo only, not the separate chat pilot. Demo accounts and the demo reset code are inside the bundle on purpose, which is fine for a demo and would not be for a product.
-
-**Known tradeoffs:** `HashRouter` keeps deep links working on GitHub Pages without a 404 redirect; images are stored as data URLs in `localStorage` (4.5 MB budget) rather than IndexedDB; the API is the course's shared training server, so it can change or go away.
-
-**Run it:**
-
-```bash
-npm install
-npm run dev      # http://localhost:5173
-npm test         # 125 unit tests: services, API boundary, validation, reactions, moderation, marketplace, events, analytics
-npm run test:e2e # 26 Playwright journeys against the built app (needs a build first)
-npm run build    # typecheck + production build
+```
+schema.sql          الحسابات البروفايلات، والمحادثات
+friends.sql         طلبات الصداقة
+notifications.sql   الإشعارات
+feed.sql            المنشورات والبروفايل العام
+community.sql       السوق والإيفنتات وردود RSVP
+signup.sql          بروفايل تلقائي لكل حساب جديد
+chat-friends.sql    فتح محادثة مع صديق مقبول + قائمة الأصدقاء بالمعرّف
+*-test.sql          اختبارات الصلاحيات (بتترجع كلها rollback)
 ```
 
-Code review notes live in `src/lib` (validation and URL helpers) and `src/services/posts.api.ts` (one normalised shape per API object). Next steps would be moving images to IndexedDB and adding an offline queue for failed writes.
-
-> **تنبيه مهم:** المشروع غير جاهز بعد كمنتج متكامل. رمز جلسة API يُخزَّن في `sessionStorage` (يُمسح بإغلاق التبويب)، وبيانات المستخدم المؤقتة في `localStorage`، وبعض الميزات ما زالت محلية. لا تستخدم بيانات حقيقية قبل إعداد المصادقة والتخزين الآمنين على الخادم. أثناء الجلسة المحلية يظهر شعار «وضع تجريبي» في الشريط العلوي.
-
-## الديمو المباشر
-
-**https://mustafashehata744.github.io/Social-Media-App/**
-
-حساب تجريبي جاهز: `ahmed@tawasol.com` / `123456`
-
-## لقطات من التطبيق
-
-<p align="center">
-  <img src="public/img/feed-desktop-light.jpg" alt="الصفحة الرئيسية على الكمبيوتر — الوضع الفاتح" width="49%" />
-  <img src="public/img/feed-desktop-dark.jpg" alt="الصفحة الرئيسية على الكمبيوتر — الوضع الداكن" width="49%" />
-</p>
-<p align="center">
-  <img src="public/img/feed-mobile-light.jpg" alt="الصفحة الرئيسية على الموبايل" width="32%" />
-  <img src="public/img/messages-mobile-light.jpg" alt="المحادثات على الموبايل" width="32%" />
-  <img src="public/img/profile-mobile-light.jpg" alt="الملف الشخصي على الموبايل" width="32%" />
-</p>
+الاختبارات دي بتشتغل على قاعدة البيانات نفسها بدور `authenticated` وبتحاول تعمل حاجات ممنوعة، وبتتأكد إنها اترفضت. شغّلها كلها بعد أي تغيير في الـSQL.
 
 ## التشغيل
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm run build      # فحص TypeScript + بناء الإنتاج
-npm run preview    # معاينة نسخة الإنتاج
-npm run lint       # ESLint
-npm test           # اختبارات الخدمات (Vitest)
+npm run typecheck
+npm run lint
+npm test           # اختبارات الوحدات + فحص أمان Cloudflare Worker
+npm run test:e2e   # رحلات Playwright على نسخة مبنية
+npm run build
 ```
 
-## إعداد الـAPI
-
-عنوان API الافتراضي هو `https://route-posts.routemisr.com`. لتغييره، عرّف `VITE_API_BASE_URL` في ملف `.env.local`:
+محتاج متغيرين بيئة في `.env.local` (أو في workflow النشر):
 
 ```env
-VITE_API_BASE_URL=https://your-api.example.com
+VITE_SUPABASE_URL=https://<project>.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 ```
 
-المصادقة تستدعي `POST /users/signin` و`POST /users/signup`، ويُتوقع أن يعيد الخادم رمز دخول وبيانات المستخدم. المنشورات تستدعي `GET /posts/feed` و`POST /posts`.
+دول إعدادات عامة بتوصل للمتصفح. ممنوع تحط service-role key أو أي سر في الواجهة.
 
-## الحسابات التجريبية
+## إعداد Supabase من الأول
 
-| البريد | كلمة المرور |
-| --- | --- |
-| `ahmed@tawasol.com` | `123456` |
-| `sara@tawasol.com` | `123456` |
+1. اعمل مشروع جديد، وشغّل ملفات `server/supabase` بالترتيب المكتوب فوق.
+2. من Authentication → Sign In / Providers: شغّل "Allow new users to sign up" واقفل "Confirm email" (عشان محدش يستنى إيميل مش موجود).
+3. ضيف `VITE_SUPABASE_URL` و`VITE_SUPABASE_PUBLISHABLE_KEY` في إعدادات النشر.
 
-هذه الحسابات جزء من البيانات المحلية التجريبية، ولا تعمل لتسجيل الدخول عبر API إلا إذا كانت موجودة على الخادم. في صفحة الدخول يوجد زر لكل حساب تجريبي يسجّل الدخول المحلي مباشرة، وتظهر معه علامة «وضع تجريبي» أعلى التطبيق.
+## اللي اتعلمته من المشروع
 
-## الصفحات
+- إن الخصوصية في الواجهة لوحدها ملهاش معنى؛ أول ما البيانات تبقى مشتركة، لازم تتفرض في قاعدة البيانات.
+- إن اختبارات الصلاحيات أهم من اختبارات الواجهة هنا: أي سياسة RLS بتتكتب، بتتكتب معاها محاولة تتعمل فيها حاجة ممنوعة.
+- إن فصل الحالتين (حساب حقيقي / ديمو) في مسار واحد أسهل في الصيانة من نسختين من التطبيق، بس لازم يبقى واضح للمستخدم هو في أنهي وضع.
 
-| المسار | الوصف | محمي؟ |
-| --- | --- | --- |
-| `/` | صفحة هبوط للزائر | لا |
-| `/register` | إنشاء حساب مع تحقق من الحقول | لا |
-| `/login` | تسجيل دخول مع رسائل أخطاء | لا |
-| `/feed` | منشورات، تفاعلات Like/Love/Care، تعديل وإخفاء المنشورات، إدارة التعليقات، قصص الأصدقاء، ورفع الصور | نعم |
-| `/profile/:id` | بروفايل المستخدم ومنشوراته بصورة شخصية وغلاف | نعم |
-| `/profile/edit` | تعديل الاسم، النبذة، رفع الصورة الشخصية وصورة الغلاف | نعم |
-| `/friends` | طلبات، قبول/رفض، اقتراحات، إزالة | نعم |
-| `/messages` | محادثات فورية تجريبية | نعم |
-| `/notifications` | إشعارات مع تحديد كمقروء | نعم |
-| `/settings` | اللغة، المظهر، خلفية التطبيق، إشعارات، خصوصية، خروج، وإعادة البيانات | نعم |
+## في سطور (English)
 
-## هيكل المجلدات
-
-```
-src/
-├── components/
-│   ├── ai/          مساعد الشات العائم
-│   ├── layout/      الهيدر، الشريط الجانبي، تنقل الموبايل
-│   ├── posts/       المنشور، التعليقات، التفاعلات، عارض الصور، كاتب المنشور
-│   ├── stories/     إنشاء قصص الأصدقاء وعرضها
-│   └── ui/          مكونات مشتركة (Avatar, Modal, ImagePicker, Spinner...)
-├── context/         Auth / Language / Theme / Toast
-├── data/seed.ts     البيانات التجريبية جاهزة الاستخدام
-├── hooks/           useDataVersion, useClickOutside, useFocusTrap
-├── lib/             storage + lang + image (ضغط الصور) + backgrounds + utilities
-├── pages/           كل صفحة في ملف مستقل
-├── routes/          ProtectedRoute / PublicRoute
-├── services/        طبقة البيانات + طبقة AI
-└── types/           الأنواع المشتركة
-```
-
-## طبقة البيانات — حالة الربط الحالية
-
-طبقة API موجودة في `src/lib/api.ts`، والمكوّنات تتعامل مع الخدمات في `src/services/`.
-
-```ts
-// نقاط API المستخدمة حاليًا
-POST /users/signin
-POST /users/signup
-GET  /posts/feed
-POST /posts
-```
-
-بقية عمليات المنشورات (التعديل، الحذف، التفاعلات والتعليقات والمشاركة) وملفات `users.service.ts`, `messages.service.ts`, `stories.service.ts`, `notifications.service.ts`, `settings.service.ts` ما زالت محلية. يلزم ربطها بـAPI وتحديد عقود الطلبات والاستجابات قبل استخدامها كبيانات مشتركة بين المستخدمين.
-
-حدود معروفة في الوضع الحالي:
-
-- **الاستطلاعات** محلية فقط؛ تُخفى من كاتب المنشور أثناء جلسة API لأن عقد `POST /posts` لا يدعمها بعد.
-- **الرسائل** محلية بالكامل، وعلامات التسليم والقراءة (✓✓) محاكاة بمؤقت وليست إشعارات حقيقية بين مستخدمين.
-- **التفاعلات والتعليقات** على منشورات الـAPI تُحفظ محليًا على الجهاز ولا تصل للخادم.
-
-المفاتيح المحلية تبدأ بـ `tawasol:*`. القيم المقروءة تُحفظ في الذاكرة داخل `lib/storage.ts` حتى لا يُعاد تحليل المخزن كله مع كل قراءة، ومع كل كتابة يزيد عدّاد إصدار ويُطلق حدث `tawasol:changed`، فتتحدث الواجهة عبر `useDataVersion` من غير أي طلب شبكة.
-
-استجابات الـAPI تُقرأ كـ`unknown` وتُفحص مرة واحدة عند الحدود في `lib/validate.ts` و`src/services/posts.api.ts`، فلا يصل للواجهة شكل لم يتأكد منه الكود. وأخطاء الشبكة كلها من نوع `ApiError` (شبكة / مهلة / جلسة منتهية / خطأ خادم)، وللفيد حالة خطأ بزر «حاول تاني» بدل رسالة «لا توجد منشورات».
-
-> كلمة المرور في الحسابات التجريبية موجودة للعرض فقط. لا تُخزّن كلمات مرور المستخدمين في الواجهة؛ إدارة الجلسات الآمنة مسؤولية الخادم.
-
-## المرحلة الأولى من ميزات فيسبوك
-
-- **التفاعلات:** ستة أنواع (أعجبني، أحببته، هاها، واو، أحزنني، أغضبني) مع منتقي تفاعلات وعدّاد لكل نوع. الأسماء والألوان كلها في `src/lib/reactions.ts`، والعدّاد بيرجع لـ`likes` للمنشورات القديمة.
-- **القصص:** نص أو صورة، تختفي بعد ٢٤ ساعة، عارض فيه شريط تقدم وعدّاد مشاهدات وردود، وحلقة رمادية للقصة اللي اتشافت وجرادينت للي لسه.
-- **الوضع الداكن:** فاتح / داكن / تلقائي (يتبع إعداد النظام)، محفوظ لكل مستخدم، وبيتطبق قبل أول رسم عن طريق سكربت صغير في `index.html` فمفيش وميض، وكمان جوه قائمة الحساب على الموبايل.
-- **PWA:** `public/manifest.webmanifest` بأيقونات PNG (192/512/maskable)، و`public/sw.js` بيحفظ هيكل التطبيق للعمل بدون إنترنت (من غير تخزين ردود الـAPI)، وزرار تثبيت في الإعدادات لما المتصفح يدعمه، وتنبيهات جهاز حقيقية عن طريق الـservice worker.
-
-> التنبيهات محلية: التطبيق لازم يكون شغال. مفيش سيرفر push، فمفيش تنبيهات والتطبيق مقفول — وده مكتوب صريح في الإعدادات.
-
-## مساعد AI الحقيقي
-
-النسخة المنشورة تستخدم Cloudflare Workers Free وWorkers AI مع نموذج Gemma 4 للترجمة وتحسين وكتابة المنشورات واقتراح المشاريع. الطلبات تُرسل إلى Cloudflare لمعالجتها. لا ترسل بيانات حساسة. يوجد حد مجاني يومي مشترك؛ عند نفاده تظهر رسالة خطأ، ولا يوجد بديل مدفوع تلقائي.
-
-- إعداد الواجهة في `src/services/ai.ts` و`src/services/turnstile.ts`.
-- إعداد الخادم في `server/cloudflare/wrangler.jsonc` و`worker.mjs`.
-- تحقق Turnstile منفصل لكل طلب مع فحص الخادم للرمز واسم الموقع والإجراء.
-- حد 5 طلبات لكل دقيقة لكل IP، وحدود لطول النص والطلب والإجابة، ونموذج ثابت.
-- مفتاح Turnstile السري محفوظ في إعدادات Worker فقط، وليس في المستودع أو الواجهة.
-- مفاتيح `VITE_*` المنشورة هي الرابط ومفتاح الموقع العام فقط.
-
-لإعادة النشر بإذن صاحب الحساب:
-
-```sh
-npx wrangler deploy -c server/cloudflare/wrangler.jsonc
-npx wrangler secret put TURNSTILE_SECRET -c server/cloudflare/wrangler.jsonc
-```
-
-يجب استخدام Widget إنتاجي مسموح له باسم موقع الواجهة. لا تستخدم مفاتيح الاختبار في الإنتاج. لا تفعل الخطة المدفوعة أو تضف بطاقة دون إذن. إذا تعطلت الخدمة تُعرض رسالة واضحة، ولا يُستبدل الرد الحقيقي برد مزيف. النسخ غير المعدّة تعرض علامة صريحة على الردود التجريبية.
-
-## Tests
-
-- `npm test` — unit and service tests (Vitest) plus the Cloudflare Worker security checks.
-- `npm run test:e2e` — 26 Playwright journeys against the built app: sign in, post, react, comment, share link, search, friend request, bookmark, story, dark mode, account deletion, narrow-width popovers, WCAG checks with axe, marketplace, events, analytics and voice comments. Add `E2E_BASE_URL=...` (or `npm run test:e2e:live`) to point the suite at the deployed site.
-- `.github/workflows/ci.yml` runs lint, typecheck, unit tests and the E2E suite on every push and pull request.
+Tawasol is an Arabic-first social app: React 19 + Vite + TypeScript on the front, Supabase on the back. A real account gets server-side posts with audience privacy, profiles, friend requests, in-app notifications, a live text chat, a friends-only marketplace and events with private RSVPs. Privacy is enforced with Row Level Security, so it holds even if someone edits the browser. A separate browser demo (same login it always had) still runs every browser-only feature: reactions, stories, comments, drafts, search, moderation, achievements and data export. Not there yet: uploads in a real account, calls, payments, email or push alerts.
