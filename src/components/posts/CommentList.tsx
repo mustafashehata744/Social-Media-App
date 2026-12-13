@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, EyeOff, Flag, Heart, Mic, Pencil, Send, Square, Trash2, X } from 'lucide-react'
+import { Check, EyeOff, Flag, Heart, MessageCircle, Mic, Pencil, Send, Square, Trash2, X } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
 import Modal from '@/components/ui/Modal'
 import ReportDialog from '@/components/ui/ReportDialog'
@@ -31,6 +31,7 @@ export default function CommentList({ post, user, draft, onDraftChange, onChange
   const [hiddenIds, setHiddenIds] = useState(() => getHiddenCommentIds(user.id))
   const [reportId, setReportId] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
+  const [replyTo, setReplyTo] = useState<{ id: string; name: string } | null>(null)
   const [recording, setRecording] = useState(false)
   const [recorded, setRecorded] = useState<{ dataUrl: string; seconds: number } | null>(null)
   const recorderRef = useRef<MediaRecorder | null>(null)
@@ -38,9 +39,16 @@ export default function CommentList({ post, user, draft, onDraftChange, onChange
   const startedAtRef = useRef(0)
 
   const visible = post.comments.filter((comment) => !hiddenIds.includes(comment.id))
-  const collapsed = !showAll && visible.length > 4
-  const shown = collapsed ? visible.slice(-3) : visible
-  const hiddenCount = visible.length - shown.length
+  const roots = visible.filter((comment) => !comment.parentId || !visible.some((other) => other.id === comment.parentId))
+  const repliesOf = (id: string) => visible.filter((comment) => comment.parentId === id)
+  const collapsed = !showAll && roots.length > 4
+  const shownRoots = collapsed ? roots.slice(-3) : roots
+  const hiddenCount = roots.length - shownRoots.length
+  // Flat render order: each root followed by its replies.
+  const shown: { comment: (typeof visible)[number]; depth: number }[] = shownRoots.flatMap((root) => [
+    { comment: root, depth: 0 },
+    ...repliesOf(root.id).map((reply) => ({ comment: reply, depth: 1 })),
+  ])
 
   function showError(error: unknown) {
     toast((error as Error).message, 'error')
@@ -84,8 +92,9 @@ export default function CommentList({ post, user, draft, onDraftChange, onChange
     if ((!draft.trim() && !recorded) || sending) return
     setSending(true)
     try {
-      await addComment(post.id, user.id, draft, recorded ?? undefined)
+      await addComment(post.id, user.id, draft, recorded ?? undefined, replyTo?.id)
       setRecorded(null)
+      setReplyTo(null)
       onDraftChange('')
       onChange()
     } catch (error) {
@@ -145,12 +154,12 @@ export default function CommentList({ post, user, draft, onDraftChange, onChange
             {t(`عرض التعليقات السابقة (${hiddenCount})`, `View previous comments (${hiddenCount})`)}
           </button>
         )}
-        {shown.map((comment) => {
+        {shown.map(({ comment, depth }) => {
           const writer = getUser(comment.authorId)
           const liked = comment.likes.includes(user.id)
           const mine = comment.authorId === user.id
           return (
-            <div key={comment.id} className="flex items-start gap-2">
+            <div key={comment.id} className={cn('flex items-start gap-2', depth > 0 && 'ms-8 border-s-2 border-line ps-2')}>
               <Link to={`/profile/${comment.authorId}`}><Avatar user={writer} size="sm" /></Link>
               <div className="min-w-0 flex-1">
                 <div className="inline-block max-w-full rounded-2xl rounded-tr-sm bg-surface px-3.5 py-2.5 shadow-card">
@@ -183,6 +192,9 @@ export default function CommentList({ post, user, draft, onDraftChange, onChange
                   <button onClick={() => void like(comment.id)} className={cn('flex items-center gap-1 hover:text-rose-500', liked && 'text-rose-500')}>
                     <Heart size={11} fill={liked ? 'currentColor' : 'none'} /> {comment.likes.length}
                   </button>
+                  <button onClick={() => setReplyTo({ id: comment.id, name: writer?.name ?? t('مستخدم', 'User') })} className="flex items-center gap-1 hover:text-primary" aria-label={t('رد على التعليق', 'Reply to comment')}>
+                    <MessageCircle size={11} /> {t('رد', 'Reply')}
+                  </button>
                   {mine ? (
                     <>
                       <button
@@ -213,6 +225,14 @@ export default function CommentList({ post, user, draft, onDraftChange, onChange
         })}
       </div>
 
+      {replyTo && (
+        <div className="mt-4 flex items-center justify-between rounded-lg bg-surface-2 px-3 py-1.5 text-[11px] font-bold text-muted">
+          <span className="truncate">{t(`رد على ${replyTo.name}`, `Replying to ${replyTo.name}`)}</span>
+          <button type="button" onClick={() => setReplyTo(null)} aria-label={t('إلغاء الرد', 'Cancel reply')} className="grid h-6 w-6 place-items-center rounded-md hover:bg-surface">
+            <X size={13} />
+          </button>
+        </div>
+      )}
       <form onSubmit={submitComment} className="mt-4 flex items-center gap-2">
         <Avatar user={user} size="sm" />
         <input

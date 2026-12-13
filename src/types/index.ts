@@ -38,6 +38,8 @@ export interface Poll {
 export interface Comment {
   id: ID
   postId: ID
+  /** Set when this comment replies to another comment. */
+  parentId?: ID
   authorId: ID
   content: string
   createdAt: string
