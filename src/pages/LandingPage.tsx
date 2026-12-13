@@ -7,7 +7,6 @@ import { useLanguage } from '@/context/LanguageContext'
 
 export default function LandingPage() {
   const { t } = useLanguage()
-  const chatEnabled = /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(import.meta.env.VITE_SUPABASE_URL ?? '') && (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').startsWith('sb_publishable_')
   const features = [
     { icon: Users, title: t('أصدقاء وخلاصة كاملة', 'Friends and a full feed'), text: t('طلبات صداقة، قبول ورفض، متابعة وكتم — الدورة كلها شغالة ومحفوظة في متصفحك.', 'Friend requests, accept and decline, follow and mute — the whole loop works and is saved in your browser.') },
     { icon: Sparkles, title: t('مساعد ذكي على السيرفر', 'An AI helper that really runs'), text: t('اكتب أو حسّن أو ترجم منشورك بمساعدة Cloudflare Worker حقيقية، مش محاكاة.', 'Write, improve or translate a post through a real Cloudflare Worker, not a mock.') },
@@ -65,7 +64,6 @@ export default function LandingPage() {
                 </Link>
                 <Link to="/account/login" className="btn-outline px-6 py-3 text-base">{t('عندك حساب؟ ادخل', 'I already have an account')}</Link>
                 <Link to="/login" className="btn-outline px-6 py-3 text-base">{t('جرّب الديمو', 'Try the demo')}</Link>
-                {chatEnabled && <Link to="/server-chat" className="btn-outline px-6 py-3 text-base">{t('رابط تجربة الشات القديم', 'Old chat pilot link')}</Link>}
               </div>
 
               <div id="demo" className="mt-9 scroll-mt-24 max-w-md rounded-2xl border border-dashed border-primary/30 bg-surface/70 p-4">
