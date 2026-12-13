@@ -8,10 +8,10 @@ import { defaultSettings } from '@/data/seed'
 import { KEYS, ensureDB } from './db'
 import { persistCachedApiUser } from './users.service'
 import type { Credential, User, UserSettings } from '@/types'
+import { demoAvatars } from '@/lib/assets'
 import {
   apiRequest, clearApiSession, getApiToken, getCachedApiUser, setApiToken, setCachedApiUser,
 } from '@/lib/api'
-import avatar1 from '@/img/demo-avatar-1.jpg'
 
 interface PasswordReset {
   userId: string
@@ -111,7 +111,7 @@ function mergeApiUser(apiUser: User, cachedUser: User | null): User {
 }
 
 export async function login(email: string, password: string): Promise<User> {
-  if (import.meta.env.MODE === 'test') return loginLocal(email, password)
+  if (process.env.NODE_ENV === 'test') return loginLocal(email, password)
 
   ensureDB()
   if (localCredentialsMatch(email, password)) return loginLocal(email, password)
@@ -158,7 +158,7 @@ export async function loginLocal(email: string, password: string): Promise<User>
 }
 
 export async function register(input: RegisterInput): Promise<User> {
-  if (import.meta.env.MODE === 'test') return registerLocal(input)
+  if (process.env.NODE_ENV === 'test') return registerLocal(input)
 
   const name = input.name.trim()
   const username = (input.username || name).trim().toLowerCase()
@@ -231,7 +231,7 @@ export async function registerLocal(input: RegisterInput): Promise<User> {
     id: uid('u'),
     name,
     email,
-    avatar: avatar1,
+    avatar: demoAvatars[0],
     bio: 'عضو جديد في Vynk 👋',
     location: '',
     work: '',

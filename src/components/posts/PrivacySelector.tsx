@@ -41,7 +41,7 @@ export default function PrivacySelector({
         <Icon size={16} /> {t(current.ar, current.en)}
       </button>
       {open && (
-        <div role="menu" aria-label={t('خصوصية المنشور', 'Post privacy')} className="absolute bottom-full end-0 z-30 mb-2 w-56 max-w-[calc(100vw-1rem)] animate-pop-in rounded-2xl border border-line bg-surface p-1.5 shadow-pop">
+        <div role="menu" aria-label={t('خصوصية المنشور', 'Post privacy')} className="fixed inset-x-2 bottom-4 z-30 animate-pop-in rounded-2xl border border-line bg-surface p-1.5 shadow-pop sm:absolute sm:inset-x-auto sm:bottom-full sm:end-0 sm:mb-2 sm:w-56">
           {OPTIONS.map((option) => {
             const OptionIcon = option.icon
             return (

@@ -24,7 +24,7 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-      command: 'npm run preview -- --port 4174 --strictPort',
+      command: 'node scripts/serve-export.mjs 4174',
       url: baseURL,
       reuseExistingServer: !process.env.CI,
       timeout: 90_000,

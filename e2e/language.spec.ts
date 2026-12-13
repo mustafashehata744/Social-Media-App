@@ -19,7 +19,7 @@ for (const width of [360, 1280]) {
       expect(box!.x + box!.width).toBeLessThanOrEqual(width)
       return (await header.boundingBox())!.height
     }
-    for (const path of ['#/', '#/login', '#/register']) {
+    for (const path of ['./', 'login/', 'register/']) {
       await page.goto(path, { waitUntil: 'domcontentloaded' })
       const initial = await check('ar')
       await toEnglish.click()
@@ -30,7 +30,7 @@ for (const width of [360, 1280]) {
       expect(await check('ar')).toEqual(initial)
     }
     await toEnglish.click()
-    for (const path of ['#/', '#/login', '#/register']) {
+    for (const path of ['./', 'login/', 'register/']) {
       await page.goto(path, { waitUntil: 'domcontentloaded' })
       await check('en')
     }

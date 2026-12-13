@@ -23,12 +23,12 @@ test.describe('post analytics', () => {
 
   test('the profile shows the owner summary card only for the owner', async ({ page }) => {
     await openAs(page, 'u1')
-    await page.goto('#/profile/u1', { waitUntil: 'networkidle' })
+    await page.goto('profile/u1/', { waitUntil: 'networkidle' })
     await page.waitForTimeout(1000)
     await expect(page.locator('[data-analytics-card]')).toBeVisible()
 
     await openAs(page, 'u5')
-    await page.goto('#/profile/u1', { waitUntil: 'networkidle' })
+    await page.goto('profile/u1/', { waitUntil: 'networkidle' })
     await page.waitForTimeout(1000)
     expect(await page.locator('[data-analytics-card]').count()).toBe(0)
   })

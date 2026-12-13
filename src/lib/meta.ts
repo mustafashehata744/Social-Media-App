@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
+import { BASE_PATH } from '@/lib/env'
 
 const DEFAULTS = {
   title: 'Vynk — تواصل مع من تحب',
   description: 'Vynk — منصة اجتماعية عربية تجمعك بأحبائك وأصدقائك: شارك المنشورات، وتحدث مع أصدقائك، واكتشف ما يهمك.',
-  image: `${import.meta.env.BASE_URL}icons/icon-512.png`,
+  image: `${BASE_PATH}icons/icon-512.png`,
 }
 
 function setMeta(attribute: 'name' | 'property', key: string, value: string): void {

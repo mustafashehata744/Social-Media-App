@@ -4,7 +4,7 @@ import { openAs, unique } from './helpers'
 test.describe('events', () => {
   test('creates an event, sees it upcoming and RSVPs', async ({ page }) => {
     await openAs(page, 'u1')
-    await page.goto('#/events', { waitUntil: 'networkidle' })
+    await page.goto('events/', { waitUntil: 'networkidle' })
     await page.waitForTimeout(800)
     expect(await page.locator('[data-event-id]').count()).toBeGreaterThan(0)
 
@@ -29,7 +29,7 @@ test.describe('events', () => {
 
   test('RSVP buttons update the counts for another account', async ({ page }) => {
     await openAs(page, 'u5')
-    await page.goto('#/events', { waitUntil: 'networkidle' })
+    await page.goto('events/', { waitUntil: 'networkidle' })
     await page.waitForTimeout(800)
 
     const first = page.locator('[data-event-id]').first()

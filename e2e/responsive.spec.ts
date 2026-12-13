@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 const NARROW = { width: 360, height: 740 }
 
-async function openNarrow(page: Page, language: 'ar' | 'en', hash = '#/feed'): Promise<void> {
+async function openNarrow(page: Page, language: 'ar' | 'en', hash = 'feed/'): Promise<void> {
   await page.setViewportSize(NARROW)
   await page.addInitScript((lang) => {
     localStorage.setItem('tawasol:session', JSON.stringify({ userId: 'u1', loginAt: new Date().toISOString() }))
@@ -13,7 +13,7 @@ async function openNarrow(page: Page, language: 'ar' | 'en', hash = '#/feed'): P
   await page.waitForTimeout(400)
 }
 
-const ROUTES = ['#/feed', '#/profile/u1', '#/friends', '#/search', '#/settings', '#/saved', '#/memories', '#/drafts', '#/messages', '#/notifications']
+const ROUTES = ['feed/', 'profile/u1/', 'friends/', 'search/', 'settings/', 'saved/', 'memories/', 'drafts/', 'messages/', 'notifications/']
 
 for (const language of ['ar', 'en'] as const) {
   test.describe(`narrow layout in ${language}`, () => {
@@ -59,7 +59,7 @@ for (const language of ['ar', 'en'] as const) {
         expect(box!.left, `menu "${label}" starts off the left edge`).toBeGreaterThanOrEqual(0)
         expect(box!.right, `menu "${label}" runs past the right edge`).toBeLessThanOrEqual(box!.viewport)
         await page.keyboard.press('Escape')
-        await page.goto('#/feed', { waitUntil: 'domcontentloaded' })
+        await page.goto('feed/', { waitUntil: 'domcontentloaded' })
         await page.waitForSelector('[data-post-id]', { timeout: 20_000 })
         await page.waitForTimeout(250)
       }
@@ -67,6 +67,9 @@ for (const language of ['ar', 'en'] as const) {
       await openMenu(labels.account, '[data-testid="account-menu"]')
       await openMenu(labels.postOptions, '[role="menu"]')
       await openMenu(labels.reaction, '[role="menu"]')
+      // The privacy selector lives inside the composer, which now opens as a modal.
+      await page.getByRole('button', { name: language === 'ar' ? /اكتب حاجة/ : /Write something/ }).first().click()
+      await page.waitForTimeout(400)
       await openMenu(labels.privacy, '[role="menu"]')
     })
   })
@@ -78,7 +81,7 @@ for (const language of ['ar', 'en'] as const) {
     await page.addInitScript((lang) => {
       localStorage.setItem('tawasol:language-preference', JSON.stringify(lang))
     }, language)
-    await page.goto('#/', { waitUntil: 'networkidle' })
+    await page.goto('./', { waitUntil: 'networkidle' })
     await page.waitForTimeout(600)
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow).toBeLessThanOrEqual(0)

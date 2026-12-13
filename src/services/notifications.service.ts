@@ -2,6 +2,7 @@ import { pick } from '@/lib/lang'
 import { delay, read, uid, write } from '@/lib/storage'
 import { KEYS, ensureDB } from './db'
 import type { AppNotification, NotificationType, UserSettings } from '@/types'
+import { BASE_PATH } from '@/lib/env'
 
 const settingFor: Partial<Record<NotificationType, keyof UserSettings>> = {
   like: 'notifyLikes',
@@ -40,7 +41,7 @@ export function pushNotification(input: PushInput): AppNotification | null {
   return notification
 }
 
-const NOTIFICATION_ICON = `${import.meta.env.BASE_URL}icons/icon-192.png`
+const NOTIFICATION_ICON = `${BASE_PATH}icons/icon-192.png`
 
 export async function requestPushPermission(): Promise<NotificationPermission | 'unsupported'> {
   if (typeof Notification === 'undefined') return 'unsupported'
@@ -98,7 +99,7 @@ export async function sendTestNotification(): Promise<boolean> {
   showBrowserNotification(
     pick('Vynk', 'Vynk'),
     pick('كذا هتوصلك تنبيهاتك على الجهاز ده.', 'This is how your notifications will look on this device.'),
-    `${import.meta.env.BASE_URL}#/notifications`,
+    `${BASE_PATH}notifications/`,
   )
   return true
 }

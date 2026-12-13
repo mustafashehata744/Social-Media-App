@@ -6,8 +6,8 @@ interface ChatCompletionResponse {
 }
 
 /** Only a server-side proxy URL is supported. API keys must never live in the browser bundle. */
-const AI_API_URL = (import.meta.env.VITE_AI_API_URL || '') as string
-const AI_MODEL = (import.meta.env.VITE_AI_MODEL || 'gpt-4o-mini') as string
+const AI_API_URL = (process.env.NEXT_PUBLIC_AI_API_URL || '') as string
+const AI_MODEL = (process.env.NEXT_PUBLIC_AI_MODEL || 'gpt-4o-mini') as string
 const AI_NOT_CONFIGURED = 'AI_NOT_CONFIGURED'
 
 /** User-facing message when no AI proxy is configured. Never fake a model response. */
