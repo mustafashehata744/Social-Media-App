@@ -385,6 +385,7 @@ export async function addComment(
   authorId: string,
   content: string,
   audio?: { dataUrl: string; seconds: number },
+  parentId?: string,
 ): Promise<Comment> {
   ensureDB()
   if (!content.trim() && !audio) throw new Error(pick('لا يمكن أن يكون التعليق فارغًا', 'A comment cannot be empty'))
@@ -394,7 +395,7 @@ export async function addComment(
   const post = all.find((item) => item.id === postId)
   if (!post) throw new Error(pick('المنشور غير موجود', 'Post not found'))
   const comment: Comment = {
-    id: uid('c'), postId, authorId, content: content.trim(),
+    id: uid('c'), postId, parentId, authorId, content: content.trim(),
     createdAt: new Date().toISOString(), likes: [],
     audio: audio?.dataUrl,
     audioSeconds: audio ? Math.max(1, Math.round(audio.seconds)) : undefined,
