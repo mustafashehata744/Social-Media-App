@@ -12,7 +12,7 @@ import { useDataVersion } from '@/hooks/useDataVersion'
 import { relativeTime } from '@/lib/storage'
 import { cn } from '@/lib/utils'
 import { clearDraft, getDraft, saveDraft } from '@/services/drafts.service'
-import { getUser, isOnline } from '@/services/users.service'
+import { getUser } from '@/services/users.service'
 import {
   getConversation, getTyping, listConversations, markConversationRead, sendMessage,
   setTyping, subscribeTyping,
@@ -217,7 +217,7 @@ export default function MessagesPage() {
               return (
                 <header className="flex items-center gap-3 border-b border-line p-3">
                   <button onClick={back} className="icon-btn md:hidden" aria-label={t('رجوع', 'Back')}><ArrowRight size={18} /></button>
-                  <Link to={`/profile/${otherId}`}><Avatar user={other} size="sm" online={isOnline(other)} verified={other?.verified} /></Link>
+                  <Link to={`/profile/${otherId}`}><Avatar user={other} size="sm" verified={other?.verified} /></Link>
                   <div className="min-w-0 flex-1">
                     <Link to={`/profile/${otherId}`} className="block truncate text-sm font-extrabold text-ink hover:text-primary">{other?.name ?? t('مستخدم', 'User')}</Link>
                     <p className={cn('text-[10px]', isOnline(other) ? 'text-emerald-500' : 'text-muted')}>
