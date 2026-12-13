@@ -60,7 +60,7 @@ export default function ForgotPasswordPage() {
     }
     try {
       resetPassword(email, code, newPassword)
-      toast(t('تم تغيير كلمة المرور محليًا، سجّل الدخول بكلمة المرور الجديدة.', 'Password changed locally. Sign in with your new password.'))
+      toast(t('تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.', 'Your password was changed. Sign in with the new one.'))
       navigate('/login', { replace: true })
     } catch (err) {
       setError((err as Error).message)
