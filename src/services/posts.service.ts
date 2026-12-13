@@ -206,6 +206,13 @@ export async function findPostById(id: string): Promise<Post | undefined> {
   return undefined
 }
 
+export function getPostsByGroup(groupId: string): Post[] {
+  ensureDB()
+  return posts()
+    .filter((post) => post.groupId === groupId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+}
+
 export function getPostsByAuthor(authorId: string, viewerId?: string): Post[] {
   return posts()
     .filter((post) => post.authorId === authorId && canSeePost(post, viewerId ?? authorId))
@@ -220,6 +227,7 @@ export async function createPost(
   poll?: Poll,
   privacy: PostPrivacy = 'public',
   video?: string,
+  groupId?: string,
 ): Promise<Post> {
   ensureDB()
   const localSession = read<{ userId: string } | null>(KEYS.session, null)
@@ -266,7 +274,7 @@ export async function createPost(
 
   await delay(500)
   const post: Post = {
-    id: uid('p'), authorId, content: content.trim(), images: list, video, feeling, poll, privacy,
+    id: uid('p'), authorId, content: content.trim(), images: list, video, groupId, feeling, poll, privacy,
     createdAt: new Date().toISOString(), likes: [], comments: [], shares: 0,
     bookmarkedBy: [], source: 'local',
   }

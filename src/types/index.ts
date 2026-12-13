@@ -52,6 +52,25 @@ export interface Comment {
 
 export type PostPrivacy = 'public' | 'friends' | 'only-me'
 
+export interface CommunityGroup {
+  id: ID
+  name: string
+  description: string
+  ownerId: ID
+  memberIds: ID[]
+  createdAt: string
+}
+
+export interface CommunityPageItem {
+  id: ID
+  name: string
+  description: string
+  category: string
+  ownerId: ID
+  followerIds: ID[]
+  createdAt: string
+}
+
 export interface Post {
   id: ID
   authorId: ID
@@ -60,6 +79,8 @@ export interface Post {
   images?: string[]
   /** A short video kept in this browser as a data URL. */
   video?: string
+  /** Set when the post was written inside a group. */
+  groupId?: ID
   feeling?: string
   createdAt: string
   updatedAt?: string
