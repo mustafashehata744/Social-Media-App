@@ -1,4 +1,4 @@
-import { Hash, UserPlus } from 'lucide-react'
+import { Bookmark, CalendarDays, FileText, Hash, History, Home, Search, Store, UserPlus, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import Avatar from '@/components/ui/Avatar'
 import { useAuth } from '@/context/AuthContext'
@@ -22,8 +22,32 @@ export default function RightSidebar() {
     .slice(0, 3)
   const tags = getTrendingTags(5)
 
+  const shortcuts = [
+    { to: '/feed', icon: Home, label: t('الرئيسية', 'Home') },
+    { to: '/friends', icon: Users, label: t('أصدقاء', 'Friends') },
+    { to: '/saved', icon: Bookmark, label: t('محفوظات', 'Saved') },
+    { to: '/marketplace', icon: Store, label: t('سوق', 'Marketplace') },
+    { to: '/events', icon: CalendarDays, label: t('إيفنتات', 'Events') },
+    { to: '/memories', icon: History, label: t('ذكريات', 'Memories') },
+    { to: '/drafts', icon: FileText, label: t('مسودات', 'Drafts') },
+    { to: '/search', icon: Search, label: t('بحث', 'Search') },
+  ]
+
   return (
     <div className="space-y-4">
+      <nav aria-label={t('اختصارات', 'Shortcuts')} className="card p-2">
+        <ul className="space-y-0.5">
+          {shortcuts.map(({ to, icon: Icon, label }) => (
+            <li key={to}>
+              <Link to={to} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-bold text-ink transition hover:bg-surface-2">
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary-soft text-primary"><Icon size={16} /></span>
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
       <section className="card p-4">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-sm font-extrabold text-ink">{t('أشخاص قد تعرفهم', 'People you may know')}</h2>
