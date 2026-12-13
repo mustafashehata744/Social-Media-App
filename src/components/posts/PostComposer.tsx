@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
-  BarChart3, Bold, CalendarClock, ImagePlus, Italic, Link2, List, Plus, Save, Send, Smile, Sparkles, Wand2, X,
+  BarChart3, Bold, CalendarClock, ImagePlus, Italic, Link2, List, Plus, Save, Send, Smile, Sparkles, Video, Wand2, X,
 } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
 import RichText from '@/components/ui/RichText'
@@ -38,6 +38,8 @@ export default function PostComposer({ onCreated }: { onCreated: () => void }) {
   const draftKey = user ? `post:${user.id}` : 'post:guest'
   const [content, setContent] = useState(() => getDraft(draftKey))
   const [images, setImages] = useState<string[]>([])
+  const [video, setVideo] = useState<string | null>(null)
+  const videoRef = useRef<HTMLInputElement>(null)
   const [feeling, setFeeling] = useState('')
   const [showImages, setShowImages] = useState(false)
   const [aiMenu, setAiMenu] = useState(false)
@@ -86,11 +88,12 @@ export default function PostComposer({ onCreated }: { onCreated: () => void }) {
     }
     : undefined
   const suggestions = mention ? mentionSuggestions(mention.query, user.id, 4) : []
-  const canSubmit = !!content.trim() || images.length > 0 || !!poll
+  const canSubmit = !!content.trim() || images.length > 0 || !!poll || !!video
 
   function resetComposer() {
     setContent('')
     setImages([])
+    setVideo(null)
     setFeeling('')
     setShowImages(false)
     setPollOpen(false)
@@ -165,7 +168,7 @@ export default function PostComposer({ onCreated }: { onCreated: () => void }) {
     if (!canSubmit) return
     setPublishing(true)
     try {
-      await createPost(user!.id, content, images, feeling || undefined, poll, privacy)
+      await createPost(user!.id, content, images, feeling || undefined, poll, privacy, video ?? undefined)
       if (editingDraftId) await deletePostDraft(user!.id, editingDraftId)
       resetComposer()
       onCreated()
@@ -295,6 +298,15 @@ export default function PostComposer({ onCreated }: { onCreated: () => void }) {
         </div>
       )}
 
+      {video && (
+        <div className="mt-3">
+          <div className="relative overflow-hidden rounded-2xl border border-line bg-black">
+            <video src={video} controls playsInline className="max-h-[320px] w-full" />
+            <button type="button" onClick={() => setVideo(null)} aria-label={t('إزالة الفيديو', 'Remove video')} className="absolute end-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80"><X size={15} /></button>
+          </div>
+        </div>
+      )}
+
       {showImages && (
         <div className="mt-3">
           <ImagePicker
@@ -345,6 +357,27 @@ export default function PostComposer({ onCreated }: { onCreated: () => void }) {
           )}
         </div>
 
+        <button onClick={() => videoRef.current?.click()} className={cn('btn-ghost !px-3', video && 'text-primary')}>
+          <Video size={17} /> {t('فيديو', 'Video')}
+        </button>
+        <input
+          ref={videoRef}
+          type="file"
+          accept="video/*"
+          className="hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            if (!file) return
+            if (file.size > 2_500_000) {
+              toast(t('الفيديو كبير أوي. الحد ٢.٥ ميجا لأن الفيديوهات بتتحفظ في المتصفح.', 'That video is too big. The limit is 2.5 MB because videos are stored in the browser.'), 'error')
+              return
+            }
+            const reader = new FileReader()
+            reader.onloadend = () => setVideo(String(reader.result))
+            reader.readAsDataURL(file)
+          }}
+        />
         <button onClick={() => setShowImages((value) => !value)} className={cn('btn-ghost !px-3', images.length > 0 && 'text-primary')} aria-pressed={showImages}>
           <ImagePlus size={17} /> {t('صور', 'Photos')} {images.length > 0 && `(${images.length})`}
         </button>

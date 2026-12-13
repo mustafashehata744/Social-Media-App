@@ -58,6 +58,8 @@ export interface Post {
   content: string
   image?: string
   images?: string[]
+  /** A short video kept in this browser as a data URL. */
+  video?: string
   feeling?: string
   createdAt: string
   updatedAt?: string
