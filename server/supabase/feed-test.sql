@@ -5,7 +5,7 @@ insert into auth.users(id,email) values
  ('10000000-0000-4000-8000-000000000002','feed-b@example.test'),
  ('10000000-0000-4000-8000-000000000003','feed-c@example.test');
 insert into public.chat_profiles(id,display_name,contact_code)
-select id,'Feed fixture',('90000000-0000-4000-8000-'||right(id::text,12))::uuid from auth.users where email in ('feed-a@example.test','feed-b@example.test','feed-c@example.test');
+select id,'Feed fixture',('90000000-0000-4000-8000-'||right(id::text,12))::uuid from auth.users where email in ('feed-a@example.test','feed-b@example.test','feed-c@example.test') on conflict (id) do update set display_name=excluded.display_name, contact_code=excluded.contact_code;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 update public.chat_profiles set bio='Fixture bio';
