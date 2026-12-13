@@ -1,8 +1,9 @@
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import type { ReactNode } from 'react'
+import { Navigate, useLocation } from 'react-router-dom'
 import Spinner from '@/components/ui/Spinner'
 import { useAuth } from '@/context/AuthContext'
 
-export default function PublicRoute() {
+export default function PublicRoute({ children }: { children?: ReactNode }) {
   const { user, loading } = useAuth()
   const location = useLocation()
   if (loading) return <div className="grid min-h-screen place-items-center"><Spinner size="lg" /></div>
@@ -12,5 +13,5 @@ export default function PublicRoute() {
     const from = (location.state as { from?: string } | null)?.from
     return <Navigate to={from && from !== '/login' ? from : '/feed'} replace />
   }
-  return <Outlet />
+  return <>{children}</>
 }
