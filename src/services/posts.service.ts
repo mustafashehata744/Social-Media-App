@@ -219,11 +219,12 @@ export async function createPost(
   feeling?: string,
   poll?: Poll,
   privacy: PostPrivacy = 'public',
+  video?: string,
 ): Promise<Post> {
   ensureDB()
   const localSession = read<{ userId: string } | null>(KEYS.session, null)
   const list = images ?? []
-  if (!content.trim() && list.length === 0 && !poll) {
+  if (!content.trim() && list.length === 0 && !poll && !video) {
     throw new Error(pick('اكتب شيئًا أو أضف صورة قبل النشر', 'Write something or add a photo before posting'))
   }
 
@@ -265,7 +266,7 @@ export async function createPost(
 
   await delay(500)
   const post: Post = {
-    id: uid('p'), authorId, content: content.trim(), images: list, feeling, poll, privacy,
+    id: uid('p'), authorId, content: content.trim(), images: list, video, feeling, poll, privacy,
     createdAt: new Date().toISOString(), likes: [], comments: [], shares: 0,
     bookmarkedBy: [], source: 'local',
   }

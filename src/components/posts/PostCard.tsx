@@ -292,6 +292,12 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
         </div>
       )}
 
+      {post.video && (
+        <div className="bg-black">
+          <video src={post.video} controls playsInline preload="metadata" className="mx-auto max-h-[440px] w-full" />
+        </div>
+      )}
+
       {images.length > 0 && (
         <div className={cn('grid gap-1 bg-surface-2 p-1', images.length === 1 ? 'grid-cols-1' : 'grid-cols-2')}>
           {images.map((src, index) => (
