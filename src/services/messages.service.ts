@@ -3,7 +3,7 @@ import { delay, read, uid, write, writeSilently } from '@/lib/storage'
 import { KEYS, ensureDB } from './db'
 import { pushNotification } from './notifications.service'
 import { canMessage } from './users.service'
-import type { Conversation, ID, Message } from '@/types'
+import type { Conversation, ID, Message, MessageAttachment } from '@/types'
 
 const TYPING_EVENT = 'tawasol:typing'
 const typing = new Map<ID, Set<ID>>()
@@ -39,7 +39,12 @@ export function getOrCreateConversation(a: string, b: string): Conversation {
   return conversation
 }
 
-export async function sendMessage(conversationId: string, senderId: string, text: string): Promise<Message> {
+export async function sendMessage(
+  conversationId: string,
+  senderId: string,
+  text: string,
+  options?: { attachment?: MessageAttachment; replyToId?: string },
+): Promise<Message> {
   ensureDB()
   await delay(220)
   const all = conversations()
@@ -49,8 +54,11 @@ export async function sendMessage(conversationId: string, senderId: string, text
   if (recipientId && !canMessage(senderId, recipientId)) {
     throw new Error(pick('لا يمكنك مراسلة هذا المستخدم', 'You cannot message this user'))
   }
+  if (!text.trim() && !options?.attachment) throw new Error(pick('الرسالة فاضية', 'The message is empty'))
   const message: Message = {
     id: uid('m'), senderId, text: text.trim(), createdAt: new Date().toISOString(), read: false,
+    replyToId: options?.replyToId,
+    attachment: options?.attachment,
   }
   conversation.messages.push(message)
   conversation.updatedAt = message.createdAt

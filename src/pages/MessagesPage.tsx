@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowRight, MessageCircle, Search, Send } from 'lucide-react'
+import { ArrowRight, CornerUpLeft, FileText, MessageCircle, Paperclip, Search, Send, X } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
 import EmptyState from '@/components/ui/EmptyState'
 import RichText from '@/components/ui/RichText'
@@ -17,7 +17,7 @@ import {
   getConversation, getTyping, listConversations, markConversationRead, sendMessage,
   setTyping, subscribeTyping,
 } from '@/services/messages.service'
-import type { Conversation } from '@/types'
+import type { Conversation, Message, MessageAttachment } from '@/types'
 
 export default function MessagesPage() {
   const { user } = useAuth()
@@ -33,6 +33,9 @@ export default function MessagesPage() {
   const bottomRef = useRef<HTMLDivElement>(null)
   const typingTimer = useRef<number | null>(null)
   const [typingIds, setTypingIds] = useState<string[]>([])
+  const [attachment, setAttachment] = useState<MessageAttachment | null>(null)
+  const [replyTo, setReplyTo] = useState<Message | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!user) return
@@ -106,9 +109,27 @@ export default function MessagesPage() {
     typingTimer.current = window.setTimeout(() => stopTyping(active.id), 1400)
   }
 
+  function pickFile(file: File) {
+    if (file.size > 2_000_000) {
+      toast(t('الملف كبير أوي، الحد ٢ ميجا', 'That file is too big, the limit is 2 MB'), 'error')
+      return
+    }
+    const reader = new FileReader()
+    reader.onloadend = () => {
+      setAttachment({
+        kind: file.type.startsWith('image/') ? 'image' : 'file',
+        name: file.name,
+        mime: file.type || 'application/octet-stream',
+        size: file.size,
+        dataUrl: String(reader.result),
+      })
+    }
+    reader.readAsDataURL(file)
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (!user || !text.trim() || !active || sending) return
+    if (!user || (!text.trim() && !attachment) || !active || sending) return
     setSending(true)
     const value = text.trim()
     const conversation = active
@@ -116,8 +137,12 @@ export default function MessagesPage() {
     stopTyping(conversation.id)
     setText('')
     clearDraft(draftKey)
+    const pendingAttachment = attachment ?? undefined
+    const pendingReply = replyTo?.id
+    setAttachment(null)
+    setReplyTo(null)
     try {
-      await sendMessage(conversation.id, user.id, value)
+      await sendMessage(conversation.id, user.id, value, { attachment: pendingAttachment, replyToId: pendingReply })
       setConversations(await listConversations(user.id))
       if (otherId) {
         setTyping(conversation.id, otherId, true)
@@ -126,6 +151,7 @@ export default function MessagesPage() {
     } catch (error) {
       toast((error as Error).message, 'error')
       setText(value)
+      setAttachment(pendingAttachment ?? null)
     } finally {
       setSending(false)
     }
@@ -206,15 +232,45 @@ export default function MessagesPage() {
               {active.messages.length === 0 && <p className="mt-10 text-center text-xs text-muted">{t('قل أهلًا وابدأ المحادثة 👋', 'Say hello to start the conversation 👋')}</p>}
               {active.messages.map((message) => {
                 const mine = message.senderId === user.id
+                const quoted = message.replyToId ? active.messages.find((item) => item.id === message.replyToId) : undefined
                 return (
-                  <div key={message.id} className={cn('flex', mine ? 'justify-start' : 'justify-end')}>
+                  <div key={message.id} className={cn('group flex items-end gap-1.5', mine ? 'justify-start' : 'justify-end')}>
                     <div className={cn('max-w-[78%] rounded-2xl px-3.5 py-2.5 shadow-card sm:max-w-[65%]', mine ? 'rounded-br-sm bg-primary text-white' : 'rounded-bl-sm bg-surface text-ink')}>
-                      <RichText text={message.text} className="block whitespace-pre-line text-sm leading-relaxed" />
+                      {quoted && (
+                        <p className={cn('mb-1.5 rounded-lg border-s-2 px-2 py-1 text-[11px] leading-relaxed', mine ? 'border-white/50 bg-white/10 text-white/85' : 'border-primary/50 bg-surface-2 text-muted')}>
+                          <span className="block truncate">{quoted.attachment ? quoted.attachment.name : quoted.text}</span>
+                        </p>
+                      )}
+                      {message.attachment?.kind === 'image' && (
+                        <a href={message.attachment.dataUrl} target="_blank" rel="noreferrer" className="mb-1 block">
+                          <img src={message.attachment.dataUrl} alt={message.attachment.name} className="max-h-64 w-full rounded-xl object-cover" />
+                        </a>
+                      )}
+                      {message.attachment?.kind === 'file' && (
+                        <a
+                          href={message.attachment.dataUrl}
+                          download={message.attachment.name}
+                          className={cn('mb-1 flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-bold', mine ? 'bg-white/15 text-white' : 'bg-surface-2 text-ink')}
+                        >
+                          <FileText size={16} className="shrink-0" />
+                          <span className="min-w-0 flex-1 truncate">{message.attachment.name}</span>
+                          <span className="shrink-0 text-[10px] opacity-80">{Math.max(1, Math.round(message.attachment.size / 1024))} KB</span>
+                        </a>
+                      )}
+                      {message.text && <RichText text={message.text} className="block whitespace-pre-line text-sm leading-relaxed" />}
                       <p className={cn('mt-1 flex items-center gap-1 text-left text-[9px]', mine ? 'text-white/70' : 'text-muted')}>
                         {relativeTime(message.createdAt, language)}
                         {mine && (message.read ? ` · ${t('مقروء ✓✓', 'Read ✓✓')}` : message.deliveredAt ? ` · ${t('تم التسليم ✓✓', 'Delivered ✓✓')}` : ' · ✓')}
                       </p>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setReplyTo(message)}
+                      aria-label={t('رد على الرسالة', 'Reply to message')}
+                      className="mb-1 grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted opacity-0 transition hover:bg-surface-2 hover:text-ink focus-visible:opacity-100 group-hover:opacity-100"
+                    >
+                      <CornerUpLeft size={14} />
+                    </button>
                   </div>
                 )
               })}
@@ -222,12 +278,39 @@ export default function MessagesPage() {
               <div ref={bottomRef} />
             </div>
 
-            <form onSubmit={submit} className="flex items-center gap-2 border-t border-line p-3">
-              <input value={text} onChange={(event) => onTextChange(event.target.value)} placeholder={t('اكتب رسالة...', 'Write a message...')} className="input flex-1 py-2.5" />
-              <button type="submit" className="btn-primary h-11 w-11 !px-0" disabled={!text.trim() || sending} aria-label={t('إرسال الرسالة', 'Send message')}>
-                <Send size={18} />
-              </button>
-            </form>
+            <div className="border-t border-line p-3">
+              {replyTo && (
+                <div className="mb-2 flex items-center justify-between rounded-lg bg-surface-2 px-3 py-1.5 text-[11px] font-bold text-muted">
+                  <span className="min-w-0 truncate">{t('رد على', 'Replying to')} {replyTo.senderId === user.id ? t('رسالتك', 'your message') : getUser(replyTo.senderId)?.name ?? t('مستخدم', 'User')}: {replyTo.attachment?.name ?? replyTo.text}</span>
+                  <button type="button" onClick={() => setReplyTo(null)} aria-label={t('إلغاء الرد', 'Cancel reply')} className="grid h-6 w-6 shrink-0 place-items-center rounded-md hover:bg-surface"><X size={13} /></button>
+                </div>
+              )}
+              {attachment && (
+                <div className="mb-2 flex items-center gap-2 rounded-lg bg-surface-2 px-3 py-2 text-[11px] font-bold text-muted">
+                  {attachment.kind === 'image'
+                    ? <img src={attachment.dataUrl} alt="" className="h-10 w-10 rounded-md object-cover" />
+                    : <FileText size={16} className="shrink-0" />}
+                  <span className="min-w-0 flex-1 truncate">{attachment.name}</span>
+                  <button type="button" onClick={() => setAttachment(null)} aria-label={t('إزالة المرفق', 'Remove attachment')} className="grid h-6 w-6 shrink-0 place-items-center rounded-md hover:bg-surface"><X size={13} /></button>
+                </div>
+              )}
+              <form onSubmit={submit} className="flex items-center gap-2">
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*,.pdf,.txt,.doc,.docx,.zip"
+                  className="hidden"
+                  onChange={(event) => { const file = event.target.files?.[0]; if (file) pickFile(file); event.target.value = '' }}
+                />
+                <button type="button" onClick={() => fileRef.current?.click()} className="icon-btn h-11 w-11 shrink-0" aria-label={t('إرفاق صورة أو ملف', 'Attach a photo or file')}>
+                  <Paperclip size={18} />
+                </button>
+                <input value={text} onChange={(event) => onTextChange(event.target.value)} placeholder={t('اكتب رسالة...', 'Write a message...')} className="input min-w-0 flex-1 py-2.5" />
+                <button type="submit" className="btn-primary h-11 w-11 !px-0" disabled={(!text.trim() && !attachment) || sending} aria-label={t('إرسال الرسالة', 'Send message')}>
+                  <Send size={18} />
+                </button>
+              </form>
+            </div>
           </>
         )}
       </section>
