@@ -17,14 +17,11 @@ export default function LandingPage() {
   const shot = (name: string) => `${import.meta.env.BASE_URL}img/${name}`
 
   const works = [
-    t('منشورات وتفاعلات وتعليقات، ومنها التعليقات الصوتية', 'Posts, reactions and comments, voice comments included'),
-    t('قصص بتختفي بعد ٢٤ ساعة، واستطلاعات', 'Stories that expire after 24 hours, and polls'),
-    t('أصدقاء وطلبات، متابعة وكتم', 'Friends and requests, follow and mute'),
-    t('محادثات وإشعارات جوه التطبيق', 'Conversations and in-app notifications'),
-    t('سوق وإيفنتات بردود RSVP', 'A marketplace, and events with RSVPs'),
-    t('محفوظات ومسودات ومنشورات مجدولة، وبحث وهاشتاجات', 'Saved posts, drafts and scheduled posts, plus search and hashtags'),
-    t('بلاغات ولوحة إدارة، توثيق، إنجازات وذكريات', 'Reports and an admin view, verification, achievements and memories'),
-    t('تصدير بياناتك وحذف حسابك، ووضع داكن، وتثبيت التطبيق', 'Exporting your data, deleting your account, dark mode, and installing the app'),
+    t('منشورات وتفاعلات وتعليقات، ومنها الصوتية', 'Posts, reactions and comments, voice ones included'),
+    t('قصص، استطلاعات، أصدقاء وطلبات', 'Stories, polls, friends and requests'),
+    t('محادثات وإشعارات، سوق وإيفنتات', 'Messages and notifications, a marketplace and events'),
+    t('محفوظات ومسودات وبحث، ووضع داكن', 'Saved posts, drafts, search, and dark mode'),
+    t('مساعد كتابة على Cloudflare Worker', 'A writing helper on Cloudflare Workers'),
   ]
 
   return (
@@ -47,15 +44,15 @@ export default function LandingPage() {
 
       <main>
         <section className="border-b border-line/70">
-          <div className="mx-auto grid max-w-6xl items-start gap-10 px-4 py-14 md:py-20 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14">
+          <div className="mx-auto max-w-3xl px-4 py-16 md:py-24">
             <div>
               <p className="eyebrow">{t('تطبيق اجتماعي عربي', 'An Arabic-first social app')}</p>
               <h1 className="display mt-3 text-4xl text-ink sm:text-5xl">
                 {t('اكتب حاجة، وخلّي أصحابك يشوفوها', 'Write something. Your friends see it.')}
               </h1>
               <p className="mt-5 max-w-xl text-base leading-loose text-muted">
-                {t('تواصل تطبيق اجتماعي بواجهة عربية كاملة: بتنشر، بتضيف أصحاب، وبتتكلم معاهم في محادثة. كل حاجة بتتحفظ في المتصفح اللي إنت فيه، فبتلاقيها زي ما سبتها كل ما ترجع من نفس الجهاز.',
-                  'Tawasol is a social app with a full Arabic interface: you post, add friends and talk to them in a chat. Everything is stored in the browser you are using, so it is all where you left it whenever you come back on the same device.')}
+                {t('منشورات، قصص، أصدقاء، ومحادثات — بواجهة عربية، وكل حاجة محفوظة على جهازك.',
+                  'Posts, stories, friends and messages, in Arabic, with everything saved on your device.')}
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link to="/login" className="btn-primary px-5 py-3 text-base">
@@ -63,31 +60,11 @@ export default function LandingPage() {
                 </Link>
                 <Link to="/register" className="btn-outline px-5 py-3 text-base">{t('اعمل حساب', 'Make an account')}</Link>
               </div>
-              <p className="mt-4 max-w-lg text-xs leading-relaxed text-muted">
-                {t('دي نسخة ديمو: بياناتك على المتصفح ده بس، ومش بتنتقل بين الأجهزة. متحطش بيانات حقيقية أو حساسة.',
-                  'This is a demo build: your data lives in this browser only and does not move between devices. Do not put real or sensitive details in it.')}
+              <p className="mt-5 text-xs leading-relaxed text-muted">
+                {t('نسخة ديمو. بياناتك في المتصفح ده بس.', 'A demo build. Your data stays in this browser.')}
               </p>
             </div>
 
-            <div className="rounded-xl border border-line bg-surface p-5">
-              <h2 className="text-sm font-extrabold text-ink">{t('اللي بتعمله بعد ما تدخل', 'What you do once you are in')}</h2>
-              <ol className="mt-4 space-y-3 text-sm text-ink">
-                {[
-                  t('انشر منشور، أو قصتك، أو استطلاع.', 'Post something, add a story, or start a poll.'),
-                  t('ضيف أصحاب واقبل طلباتهم.', 'Add friends and accept their requests.'),
-                  t('اتكلم معاهم في المحادثات، وتابع إشعاراتك.', 'Talk to them in messages, and keep up with your notifications.'),
-                  t('حط إعلان في السوق أو إيفنت، وأصحابك هما اللي يشوفوه.', 'List something in the marketplace or post an event for your friends.'),
-                ].map((line, index) => (
-                  <li key={line} className="flex gap-3">
-                    <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border border-line text-xs font-bold text-muted">{index + 1}</span>
-                    <span className="leading-relaxed">{line}</span>
-                  </li>
-                ))}
-              </ol>
-              <p className="mt-5 border-t border-line pt-4 text-xs leading-relaxed text-muted">
-                {t('فيه حساب جاهز لو مش عايز تعمل واحد.', 'There is a ready account if you would rather not make one.')}
-              </p>
-            </div>
           </div>
         </section>
 
@@ -122,7 +99,7 @@ export default function LandingPage() {
                 <ul className="mt-2 space-y-2 text-sm leading-relaxed text-muted">
                   <li>{t('كل المزايا المكتوبة فوق شغالة فعلًا، والبيانات بتتحفظ على جهازك.', 'Every feature listed above really works, and the data is saved on your device.')}</li>
                   <li>{t('مساعد الذكاء الاصطناعي بيشتغل على Cloudflare Worker حقيقي.', 'The AI helper runs on a real Cloudflare Worker.')}</li>
-                  <li>{t('فيه اختبارات للواجهة وللرحلات الأساسية، وبتشتغل مع كل تعديل.', 'There are unit tests and browser journeys, and they run on every change.')}</li>
+
                 </ul>
               </div>
               <div>
@@ -130,7 +107,7 @@ export default function LandingPage() {
                 <ul className="mt-2 space-y-2 text-sm leading-relaxed text-muted">
                   <li>{t('مفيش سيرفر مشترك: حسابين على جهازين مختلفين مش بيشوفوا بعض.', 'There is no shared server: two accounts on two devices do not see each other.')}</li>
                   <li>{t('مفيش مكالمات ولا بث مباشر، ولا تنبيهات والتطبيق مقفول.', 'No calls or live video, and no alerts while the app is closed.')}</li>
-                  <li>{t('الصور بتتحفظ في المتصفح، فمساحتها محدودة.', 'Images are stored in the browser, so their space is limited.')}</li>
+
                 </ul>
               </div>
             </div>

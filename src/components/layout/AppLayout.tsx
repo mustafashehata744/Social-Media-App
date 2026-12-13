@@ -40,7 +40,8 @@ export default function AppLayout() {
   return (
     <div className="min-h-screen">
       <TopBar />
-      <div className="mx-auto flex max-w-6xl items-start gap-5 px-3 pb-28 pt-4 sm:px-5 md:pb-12">
+      <MobileNav />
+      <div className="mx-auto flex max-w-6xl items-start gap-5 px-3 pb-10 pt-4 sm:px-5">
         <main className="min-w-0 flex-1 animate-fade-in">
           <Outlet />
         </main>
@@ -48,7 +49,6 @@ export default function AppLayout() {
           <RightSidebar />
         </aside>
       </div>
-      <MobileNav />
       {!hideAssistant && <AIChatWidget />}
     </div>
   )

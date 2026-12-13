@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Bookmark, Newspaper } from 'lucide-react'
+import { Bookmark, ImagePlus, Newspaper } from 'lucide-react'
 import PostComposer from '@/components/posts/PostComposer'
+import Avatar from '@/components/ui/Avatar'
+import Modal from '@/components/ui/Modal'
 import PostCard from '@/components/posts/PostCard'
 import StoriesRail from '@/components/stories/StoriesRail'
 import EmptyState from '@/components/ui/EmptyState'
@@ -179,7 +181,7 @@ export default function FeedPage() {
       </div>
 
       <StoriesRail />
-      <PostComposer onCreated={() => {
+      <ComposerTrigger onCreated={() => {
         void loadPage(1, false)
         window.scrollTo({ top: 0, behavior: 'smooth' })
       }} />
@@ -232,5 +234,30 @@ export default function FeedPage() {
         </div>
       )}
     </div>
+  )
+}
+
+function ComposerTrigger({ onCreated }: { onCreated: () => void }) {
+  const { user } = useAuth()
+  const { t } = useLanguage()
+  const [open, setOpen] = useState(false)
+  if (!user) return null
+  return (
+    <>
+      <div className="card flex items-center gap-3 p-3">
+        <Avatar user={user} size="md" />
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="min-w-0 flex-1 rounded-full bg-surface-2 px-4 py-2.5 text-start text-sm text-muted transition hover:bg-surface-2/70"
+        >
+          {t(`اكتب حاجة يا ${user.name.split(' ')[0]}...`, `Write something, ${user.name.split(' ')[0]}...`)}
+        </button>
+        <button type="button" onClick={() => setOpen(true)} className="icon-btn" aria-label={t('أضف صورة', 'Add a photo')}><ImagePlus size={18} /></button>
+      </div>
+      <Modal open={open} onClose={() => setOpen(false)} title={t('منشور جديد', 'New post')} size="md">
+        <PostComposer onCreated={() => { setOpen(false); onCreated() }} />
+      </Modal>
+    </>
   )
 }
