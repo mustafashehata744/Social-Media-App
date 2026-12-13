@@ -30,6 +30,7 @@ export default function CommentList({ post, user, draft, onDraftChange, onChange
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [hiddenIds, setHiddenIds] = useState(() => getHiddenCommentIds(user.id))
   const [reportId, setReportId] = useState<string | null>(null)
+  const [showAll, setShowAll] = useState(false)
   const [recording, setRecording] = useState(false)
   const [recorded, setRecorded] = useState<{ dataUrl: string; seconds: number } | null>(null)
   const recorderRef = useRef<MediaRecorder | null>(null)
@@ -37,6 +38,9 @@ export default function CommentList({ post, user, draft, onDraftChange, onChange
   const startedAtRef = useRef(0)
 
   const visible = post.comments.filter((comment) => !hiddenIds.includes(comment.id))
+  const collapsed = !showAll && visible.length > 4
+  const shown = collapsed ? visible.slice(-3) : visible
+  const hiddenCount = visible.length - shown.length
 
   function showError(error: unknown) {
     toast((error as Error).message, 'error')
@@ -136,7 +140,12 @@ export default function CommentList({ post, user, draft, onDraftChange, onChange
       {post.source === 'api' && <p className="mb-3 text-[11px] text-muted">{t('التعليقات هنا محفوظة في هذا المتصفح فقط.', 'Comments here are saved in this browser only.')}</p>}
       <div className="space-y-3">
         {visible.length === 0 && <p className="text-center text-xs text-muted">{t('كن أول من يعلّق 💬', 'Be the first to comment 💬')}</p>}
-        {visible.map((comment) => {
+        {collapsed && (
+          <button type="button" onClick={() => setShowAll(true)} className="text-xs font-extrabold text-primary hover:underline">
+            {t(`عرض التعليقات السابقة (${hiddenCount})`, `View previous comments (${hiddenCount})`)}
+          </button>
+        )}
+        {shown.map((comment) => {
           const writer = getUser(comment.authorId)
           const liked = comment.likes.includes(user.id)
           const mine = comment.authorId === user.id

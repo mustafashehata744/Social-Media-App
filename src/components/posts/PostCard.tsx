@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { BarChart3, Bookmark, EyeOff, Flag, FolderPlus, MessageCircle, MoreHorizontal, Pencil, Share2, Sparkles, Trash2 } from 'lucide-react'
+import { BarChart3, Bookmark, EyeOff, Flag, FolderPlus, Link2, MessageCircle, MoreHorizontal, Pencil, Share2, Sparkles, Trash2 } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
 import ImagePicker from '@/components/ui/ImagePicker'
 import Modal from '@/components/ui/Modal'
@@ -52,10 +52,13 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
   const [lightbox, setLightbox] = useState<number | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [statsOpen, setStatsOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const [editText, setEditText] = useState('')
   const [editImages, setEditImages] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
+  const long = (post.content?.length ?? 0) > 280
 
   useClickOutside(menuRef, () => setMenuOpen(false), menuOpen)
 
@@ -186,7 +189,8 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
     }
   }
 
-  async function share() {
+  async function shareToFeed() {
+    setShareOpen(false)
     const alreadyShared = post.sharedBy?.includes(userId)
     try {
       await sharePost(post.id, userId)
@@ -195,11 +199,16 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
       showError(error)
       return
     }
+    toast(alreadyShared ? t('شاركت هذا المنشور من قبل', 'You already shared this post') : t('تمت مشاركة المنشور', 'Post shared'))
+  }
+
+  async function copyLink() {
+    setShareOpen(false)
     try {
       await navigator.clipboard.writeText(postUrl(post.id))
-      toast(alreadyShared ? t('تم نسخ رابط المنشور 🔗', 'Post link copied 🔗') : t('تم نسخ رابط المنشور ومشاركته 🔗', 'Post link copied and shared 🔗'))
+      toast(t('تم نسخ الرابط', 'Link copied'))
     } catch {
-      toast(alreadyShared ? t('شاركت هذا المنشور من قبل', 'You already shared this post') : t('تمت مشاركة المنشور', 'Post shared'))
+      toast(t('المتصفح منع النسخ، انسخ الرابط من شريط العنوان', 'The browser blocked copying. Copy the link from the address bar'), 'error')
     }
   }
 
@@ -269,7 +278,19 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
         </div>
       </div>
 
-      {post.content && <RichText text={post.content} className="block whitespace-pre-line px-4 pb-4 text-sm leading-loose text-ink sm:px-5" />}
+      {post.content && (
+        <div className="px-4 pb-4 sm:px-5">
+          <RichText
+            text={long && !expanded ? `${post.content.slice(0, 280).trimEnd()}…` : post.content}
+            className="block whitespace-pre-line text-sm leading-loose text-ink"
+          />
+          {long && (
+            <button type="button" onClick={() => setExpanded((open) => !open)} className="mt-1 text-xs font-extrabold text-primary hover:underline">
+              {expanded ? t('عرض أقل', 'Show less') : t('عرض المزيد', 'See more')}
+            </button>
+          )}
+        </div>
+      )}
 
       {images.length > 0 && (
         <div className={cn('grid gap-1 bg-surface-2 p-1', images.length === 1 ? 'grid-cols-1' : 'grid-cols-2')}>
@@ -328,7 +349,7 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
       <div className="grid grid-cols-3 gap-1 p-1.5 sm:p-2">
         <ReactionButton selected={selectedReaction} disabled={reacting} onReact={(reaction) => void react(reaction)} />
         <ActionButton icon={MessageCircle} label={t('تعليق', 'Comment')} active={commentsOpen} onClick={() => setCommentsOpen((open) => !open)} />
-        <ActionButton icon={Share2} label={t('مشاركة', 'Share')} onClick={() => void share()} />
+        <ActionButton icon={Share2} label={t('مشاركة', 'Share')} onClick={() => setShareOpen(true)} />
       </div>
 
       {aiOpen && <PostAIPanel post={post} onPickReply={pickReply} />}
@@ -337,6 +358,25 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
       {lightbox !== null && images[lightbox] && (
         <Lightbox images={images} index={lightbox} onIndexChange={setLightbox} onClose={() => setLightbox(null)} />
       )}
+
+      <Modal open={shareOpen} onClose={() => setShareOpen(false)} title={t('مشاركة المنشور', 'Share post')} size="sm">
+        <div className="space-y-2">
+          <button onClick={() => void shareToFeed()} className="flex w-full items-center gap-3 rounded-xl border border-line bg-surface-2/60 px-3 py-3 text-start transition hover:bg-surface-2">
+            <Share2 size={18} className="shrink-0 text-primary" />
+            <span>
+              <span className="block text-sm font-extrabold text-ink">{t('مشاركة على صفحتي', 'Share on my page')}</span>
+              <span className="block text-[11px] text-muted">{t('المنشور يظهر لأصدقائك في الفيد', 'The post appears to your friends in the feed')}</span>
+            </span>
+          </button>
+          <button onClick={() => void copyLink()} className="flex w-full items-center gap-3 rounded-xl border border-line bg-surface-2/60 px-3 py-3 text-start transition hover:bg-surface-2">
+            <Link2 size={18} className="shrink-0 text-primary" />
+            <span>
+              <span className="block text-sm font-extrabold text-ink">{t('نسخ الرابط', 'Copy link')}</span>
+              <span className="block text-[11px] text-muted">{t('الصق الرابط في أي مكان', 'Paste the link anywhere')}</span>
+            </span>
+          </button>
+        </div>
+      </Modal>
 
       <ReportDialog open={reportOpen} onClose={() => setReportOpen(false)} targetType="post" targetId={post.id} />
 
