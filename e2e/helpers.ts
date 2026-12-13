@@ -35,6 +35,9 @@ export async function signIn(page: Page, email: string, password = DEMO_PASSWORD
 export async function createPost(page: Page, text: string): Promise<string> {
   await page.goto('#/feed', { waitUntil: 'networkidle' })
   await page.waitForSelector('[data-post-id]', { timeout: 25_000 })
+  // The composer now opens from a single row on the feed.
+  await page.getByRole('button', { name: /اكتب حاجة/ }).first().click()
+  await page.waitForSelector('textarea[aria-label="نص المنشور"]', { timeout: 10_000 })
   await page.locator('textarea[aria-label="نص المنشور"]').fill(text)
   await page.getByRole('button', { name: 'انشر' }).click()
   await page.waitForTimeout(1200)

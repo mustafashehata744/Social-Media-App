@@ -23,7 +23,7 @@ export default function MobileNav() {
   ]
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden" data-version={version}>
+    <nav className="sticky top-16 z-40 border-b border-line bg-surface/95 backdrop-blur-md md:hidden" data-version={version}>
       <div className="grid grid-cols-5">
         {items.map(({ to, icon: Icon, label, count }) => (
           <NavLink
@@ -31,8 +31,8 @@ export default function MobileNav() {
             to={to}
             aria-label={count && count > 0 ? `${label} ${count}` : label}
             className={({ isActive }) => cn(
-              'relative flex flex-col items-center gap-1 py-2.5 text-[10px] font-bold transition',
-              isActive ? 'text-primary' : 'text-muted',
+              'relative flex items-center justify-center gap-1.5 border-b-2 py-3 text-xs font-bold transition',
+              isActive ? 'border-primary text-primary' : 'border-transparent text-muted',
             )}
           >
             <span className="relative">

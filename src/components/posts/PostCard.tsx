@@ -287,7 +287,7 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
                 src={src}
                 alt={t(`صورة ${index + 1} من منشور ${author?.name ?? ''}`, `Photo ${index + 1} in ${author?.name ?? ''}'s post`)}
                 loading="lazy" decoding="async"
-                className={cn('h-full w-full object-cover transition duration-300 hover:scale-[1.02]', images.length === 1 && 'max-h-[560px]')}
+                className={cn('h-full w-full object-cover transition duration-300 hover:scale-[1.02]', images.length === 1 && 'max-h-[440px]')}
                 onError={(event) => { event.currentTarget.style.opacity = '0' }}
               />
             </button>
