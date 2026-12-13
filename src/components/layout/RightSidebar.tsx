@@ -1,4 +1,4 @@
-import { Bookmark, CalendarDays, FileText, Hash, History, Home, Search, Store, UserPlus, Users } from 'lucide-react'
+import { Bookmark, CalendarDays, FileText, Flag, Hash, History, Home, Search, Store, UserPlus, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import Avatar from '@/components/ui/Avatar'
 import { useAuth } from '@/context/AuthContext'
@@ -28,6 +28,8 @@ export default function RightSidebar() {
     { to: '/saved', icon: Bookmark, label: t('محفوظات', 'Saved') },
     { to: '/marketplace', icon: Store, label: t('سوق', 'Marketplace') },
     { to: '/events', icon: CalendarDays, label: t('إيفنتات', 'Events') },
+    { to: '/groups', icon: Users, label: t('مجموعات', 'Groups') },
+    { to: '/pages', icon: Flag, label: t('صفحات', 'Pages') },
     { to: '/memories', icon: History, label: t('ذكريات', 'Memories') },
     { to: '/drafts', icon: FileText, label: t('مسودات', 'Drafts') },
     { to: '/search', icon: Search, label: t('بحث', 'Search') },
