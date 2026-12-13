@@ -155,14 +155,14 @@ export default function StoriesRail() {
 
   return (
     <>
-      <section aria-label={t('قصص الأصدقاء', 'Friends’ stories')} className="card flex gap-3 overflow-x-auto p-3 no-scrollbar">
+      <section aria-label={t('قصص الأصدقاء', 'Friends’ stories')} className="card flex w-full gap-3 overflow-x-auto p-3 no-scrollbar">
         <button
           onClick={() => {
             const own = groups.find((group) => group.authorId === user.id)
             if (own) openGroup(own.ids)
             else setComposerOpen(true)
           }}
-          className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-line bg-surface-2"
+          className="relative h-24 min-w-0 flex-1 basis-24 overflow-hidden rounded-xl border border-line bg-surface-2"
         >
           <Avatar user={user} size="lg" className="absolute inset-0 !h-full !w-full [&>span:first-child]:!h-full [&>span:first-child]:!w-full [&>span:first-child]:!rounded-xl" />
           <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 pb-1.5 pt-4 text-[10px] font-bold text-white">{t('قصتك', 'Your story')}</span>
@@ -170,7 +170,7 @@ export default function StoriesRail() {
         </button>
 
         {groups.some((group) => group.authorId === user.id) && (
-          <button onClick={() => setComposerOpen(true)} className="grid h-24 w-24 shrink-0 place-items-center rounded-xl border border-dashed border-primary/60 bg-primary-soft text-primary" aria-label={t('إضافة قصة', 'Add story')}>
+          <button onClick={() => setComposerOpen(true)} className="grid h-24 min-w-0 flex-1 basis-24 place-items-center rounded-xl border border-dashed border-primary/60 bg-primary-soft text-primary" aria-label={t('إضافة قصة', 'Add story')}>
             <Plus size={24} />
           </button>
         )}
@@ -183,7 +183,7 @@ export default function StoriesRail() {
               key={group.authorId}
               onClick={() => openGroup(group.ids)}
               className={cn(
-                'relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border bg-surface-2',
+                'relative h-24 min-w-0 flex-1 basis-24 overflow-hidden rounded-xl border bg-surface-2',
                 group.seen ? 'border-line' : 'border-primary',
               )}
               aria-label={`${author.name}${group.seen ? '' : ` — ${t('قصة جديدة', 'new story')}`}`}
