@@ -87,8 +87,7 @@ export default function RegisterPage() {
     <div>
       <div className="mb-7 text-center">
         <h1 className="text-3xl font-extrabold text-ink">{t('حساب ديمو جديد', 'A new demo account')}</h1>
-        <p className="mt-2 text-sm text-muted">{t('الحساب ده بيتحفظ في المتصفح ده بس. للحساب اللي بيتزامن بين الأجهزة، استخدم صفحة الحساب الحقيقي.', 'This account is stored in this browser only. For an account that syncs across devices, use the real-account page.')}</p>
-        <Link to="/account/register" className="link mt-3 inline-block text-sm">{t('اعمل حساب حقيقي ←', 'Make a real account →')}</Link>
+        <p className="mt-2 text-sm text-muted">{t('الحساب بيتحفظ في المتصفح ده بس، زي كل بيانات التطبيق.', 'This account is stored in this browser, like the rest of the app’s data.')}</p>
       </div>
 
       <div className="card p-6 sm:p-8">
