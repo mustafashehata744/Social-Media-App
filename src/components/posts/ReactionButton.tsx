@@ -3,6 +3,7 @@ import { ChevronDown, ThumbsUp } from 'lucide-react'
 import { useLanguage } from '@/context/LanguageContext'
 import { useClickOutside } from '@/hooks/useClickOutside'
 import { REACTIONS, reactionMeta } from '@/lib/reactions'
+import ReactionGlyph from './ReactionGlyph'
 import { cn } from '@/lib/utils'
 import type { ReactionKind } from '@/types'
 
@@ -178,7 +179,7 @@ export default function ReactionButton({ selected, disabled, onReact }: Props) {
         aria-label={label}
         aria-pressed={!!selected}
       >
-        {current ? <span className="text-base leading-none">{current.emoji}</span> : <ThumbsUp size={18} />}
+        {current ? <ReactionGlyph kind={current.kind} size={17} /> : <ThumbsUp size={18} />}
         <span className="hidden truncate sm:inline">{label}</span>
       </button>
       <button
@@ -220,7 +221,7 @@ export default function ReactionButton({ selected, disabled, onReact }: Props) {
                   transition: `transform 190ms ${SPRING}`,
                 }}
               >
-                <span aria-hidden="true">{reaction.emoji}</span>
+                <ReactionGlyph kind={reaction.kind} size={20} />
               </button>
             )
           })}

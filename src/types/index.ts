@@ -97,7 +97,7 @@ export interface Post {
   privacy?: PostPrivacy
 }
 
-export type ReactionKind = 'like' | 'love' | 'haha' | 'wow' | 'sad' | 'angry'
+export type ReactionKind = 'like' | 'love' | 'care' | 'haha' | 'wow' | 'sad' | 'angry'
 
 export interface Collection {
   id: ID
