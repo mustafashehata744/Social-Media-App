@@ -85,7 +85,7 @@ export default function Lightbox({ images, index, onIndexChange, onClose }: Prop
           <ChevronLeft size={24} />
         </button>
       )}
-      {total > 1 && <span className="absolute bottom-5 rounded-full bg-black/50 px-3 py-1 text-xs font-bold text-white">{index + 1} / {total}</span>}
+      {total > 1 && <span dir="ltr" className="absolute bottom-5 rounded-full bg-black/50 px-3 py-1 text-xs font-bold text-white">{index + 1} / {total}</span>}
     </div>,
     document.body,
   )
