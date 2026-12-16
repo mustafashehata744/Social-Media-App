@@ -147,6 +147,8 @@ export interface Story {
   viewedBy?: ID[]
   replies?: StoryReply[]
   highlight?: boolean
+  /** Set when the author changed the story text after publishing it. */
+  editedAt?: string
 }
 
 export type FriendRequestStatus = 'pending' | 'accepted' | 'rejected'

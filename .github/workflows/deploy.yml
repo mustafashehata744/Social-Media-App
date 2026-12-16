@@ -26,6 +26,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      - run: npx playwright install --with-deps chromium
       - run: npm run build
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://vzullhxjpmyfjvtefyij.supabase.co
@@ -33,6 +34,15 @@ jobs:
           NEXT_PUBLIC_AI_API_URL: https://tawasol-ai.mustafaalkingshehata.workers.dev/
           NEXT_PUBLIC_AI_MODEL: "@cf/google/gemma-4-26b-a4b-it"
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: 0x4AAAAAAGOekE93z6ia99fn
+      # The e2e suite runs against the exported build, served the way Pages serves it.
+      - name: Serve the export and run the end-to-end suite
+        run: |
+          node scripts/serve-export.mjs 4174 &
+          for i in $(seq 1 30); do
+            if curl -sf -o /dev/null http://localhost:4174/Social-Media-App/; then break; fi
+            sleep 1
+          done
+          E2E_BASE_URL=http://localhost:4174/Social-Media-App/ npx playwright test --workers=1
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

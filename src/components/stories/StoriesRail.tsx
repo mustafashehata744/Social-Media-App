@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { Eye, MessageCircle, Plus, Send, Star, Trash2, X } from 'lucide-react'
+import { Eye, MessageCircle, Pencil, Plus, Send, Star, Trash2, X } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
 import ImagePicker from '@/components/ui/ImagePicker'
 import Modal from '@/components/ui/Modal'
@@ -12,7 +12,7 @@ import { useDataVersion } from '@/hooks/useDataVersion'
 import { relativeTime } from '@/lib/storage'
 import { cn, safeImageUrl } from '@/lib/utils'
 import { getFriendIds, getUser } from '@/services/users.service'
-import { createStory, deleteStory, listStories, replyToStory, toggleStoryHighlight, viewStory } from '@/services/stories.service'
+import { createStory, deleteStory, listStories, replyToStory, toggleStoryHighlight, updateStory, viewStory } from '@/services/stories.service'
 import type { Story } from '@/types'
 
 export default function StoriesRail() {
@@ -29,6 +29,8 @@ export default function StoriesRail() {
   const [activeIndex, setActiveIndex] = useState(0)
   const [deletingStory, setDeletingStory] = useState(false)
   const [replyText, setReplyText] = useState('')
+  const [editingStory, setEditingStory] = useState(false)
+  const [storyDraft, setStoryDraft] = useState('')
   const [replying, setReplying] = useState(false)
 
   useEffect(() => {
@@ -110,6 +112,18 @@ export default function StoriesRail() {
       toast((error as Error).message, 'error')
     } finally {
       setReplying(false)
+    }
+  }
+
+  async function saveStoryEdit() {
+    if (!user || !activeStory || activeStory.authorId !== user.id) return
+    try {
+      await updateStory(activeStory.id, user.id, storyDraft)
+      setStories(await listStories())
+      setEditingStory(false)
+      toast(t('تم تعديل القصة', 'Story updated'))
+    } catch (error) {
+      toast((error as Error).message, 'error')
     }
   }
 
@@ -245,7 +259,10 @@ export default function StoriesRail() {
             <header className="relative z-10 flex items-center gap-2 px-4 pb-2 pt-16">
               <Avatar user={activeAuthor} size="sm" verified={activeAuthor?.verified} />
               <span className="flex-1 text-sm font-bold">{activeAuthor?.name}</span>
-              <span className="text-xs text-white/80">{relativeTime(activeStory.createdAt)}</span>
+              <span className="text-xs text-white/80">
+                {relativeTime(activeStory.createdAt)}
+                {activeStory.editedAt && <> · {t('تم التعديل', 'Edited')}</>}
+              </span>
             </header>
             <button
               onClick={() => setActiveGroup(null)}
@@ -275,6 +292,13 @@ export default function StoriesRail() {
                   <Star size={18} fill={activeStory.highlight ? 'currentColor' : 'none'} />
                 </button>
                 <button
+                  onClick={() => { setStoryDraft(activeStory.content ?? ''); setEditingStory(true) }}
+                  aria-label={t('تعديل القصة', 'Edit story')}
+                  className="absolute left-[9.75rem] top-3 z-20 grid h-10 w-10 place-items-center rounded-full bg-black/55 text-white shadow-lg hover:bg-primary"
+                >
+                  <Pencil size={18} />
+                </button>
+                <button
                   onClick={() => void removeActiveStory()}
                   disabled={deletingStory}
                   aria-label={t('حذف القصة', 'Delete story')}
@@ -297,7 +321,23 @@ export default function StoriesRail() {
               className="absolute inset-y-16 end-0 z-10 w-1/4 cursor-pointer focus-visible:bg-white/10"
             />
             <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4 text-center">
-              {activeStory.content && (
+              {editingStory && activeStory.authorId === user.id && (
+                <div className="relative z-10 mx-4 mb-2 space-y-2 rounded-2xl bg-black/55 p-3" onClick={(event) => event.stopPropagation()}>
+                  <textarea
+                    value={storyDraft}
+                    onChange={(event) => setStoryDraft(event.target.value)}
+                    rows={3}
+                    className="w-full resize-none rounded-xl border border-white/25 bg-black/40 px-3 py-2 text-sm text-white outline-none placeholder:text-white/60"
+                    placeholder={t('نص القصة', 'Story text')}
+                    aria-label={t('تعديل نص القصة', 'Edit story text')}
+                  />
+                  <div className="flex gap-2">
+                    <button onClick={() => void saveStoryEdit()} className="rounded-lg bg-white px-3 py-1.5 text-xs font-extrabold text-black">{t('حفظ', 'Save')}</button>
+                    <button onClick={() => setEditingStory(false)} className="rounded-lg bg-white/20 px-3 py-1.5 text-xs font-bold text-white">{t('إلغاء', 'Cancel')}</button>
+                  </div>
+                </div>
+              )}
+              {activeStory.content && !editingStory && (
                 <p dir="auto" className="max-h-full max-w-full overflow-y-auto whitespace-pre-wrap break-words rounded-2xl bg-black/45 p-4 text-xl font-bold leading-relaxed text-white shadow-2xl">
                   {activeStory.content}
                 </p>
