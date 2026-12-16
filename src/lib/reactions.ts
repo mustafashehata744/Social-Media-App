@@ -11,10 +11,11 @@ export interface ReactionMeta {
   bubble: string
 }
 
-/** The six reactions, in picker order. */
+/** The seven reactions, in picker order (Facebook order). */
 export const REACTIONS: ReactionMeta[] = [
   { kind: 'like', emoji: '👍', ar: 'أعجبني', en: 'Like', color: 'text-primary', bubble: 'bg-primary' },
   { kind: 'love', emoji: '❤️', ar: 'أحببته', en: 'Love', color: 'text-rose-500', bubble: 'bg-rose-500' },
+  { kind: 'care', emoji: '🫶', ar: 'أدعمني', en: 'Care', color: 'text-amber-500', bubble: 'bg-amber-500' },
   { kind: 'haha', emoji: '😂', ar: 'هاها', en: 'Haha', color: 'text-amber-500', bubble: 'bg-amber-400' },
   { kind: 'wow', emoji: '😮', ar: 'واو', en: 'Wow', color: 'text-amber-500', bubble: 'bg-amber-400' },
   { kind: 'sad', emoji: '😢', ar: 'أحزنني', en: 'Sad', color: 'text-sky-500', bubble: 'bg-sky-500' },

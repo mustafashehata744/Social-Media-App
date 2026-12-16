@@ -12,6 +12,7 @@ import PollCard from './PollCard'
 import SaveToCollectionDialog from './SaveToCollectionDialog'
 import PostAIPanel from './PostAIPanel'
 import ReactionButton from './ReactionButton'
+import ReactionGlyph from './ReactionGlyph'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { useToast } from '@/context/ToastContext'
@@ -334,7 +335,7 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
                   className={cn('grid h-5 w-5 place-items-center rounded-full text-[10px] ring-2 ring-surface', reactionMeta(kind).bubble)}
                   title={language === 'ar' ? reactionMeta(kind).ar : reactionMeta(kind).en}
                 >
-                  <span aria-hidden="true">{reactionMeta(kind).emoji}</span>
+                  <ReactionGlyph kind={kind} size={12} />
                 </span>
               ))}
             </span>
