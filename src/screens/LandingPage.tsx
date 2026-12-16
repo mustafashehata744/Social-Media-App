@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Play } from 'lucide-react'
 import Logo from '@/components/ui/Logo'
 import LanguageToggle from '@/components/ui/LanguageToggle'
 import ThemeToggle from '@/components/ui/ThemeToggle'
@@ -9,13 +9,13 @@ import { BASE_PATH } from '@/lib/env'
 export default function LandingPage() {
   const { t } = useLanguage()
 
-  // Plain <a href="#..."> anchors would rewrite the URL hash and break HashRouter,
-  // so in-page navigation scrolls to the section instead.
+  // In-page anchors scroll to the section instead of pushing a route.
   const scrollToSection = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   const shot = (name: string) => `${BASE_PATH}img/${name}`
+  const demoVideo = `${BASE_PATH}demo/vynk-demo.mp4`
 
   const features = [
     t('منشورات بالصور، تفاعلات، وتعليقات — ومنها التعليقات الصوتية', 'Photo posts, reactions and comments, voice comments included'),
@@ -83,6 +83,11 @@ export default function LandingPage() {
               <img src={shot('feed-desktop-dark.jpg')} alt={t('الصفحة الرئيسية لـVynk على الكمبيوتر بالوضع الداكن', 'Vynk home feed on desktop in dark mode')} loading="lazy" decoding="async" className="hidden w-full rounded-xl border border-line shadow-card dark:block" />
               <img src={shot('feed-mobile-light.jpg')} alt={t('الصفحة الرئيسية لـVynk على الموبايل', 'Vynk home feed on mobile')} loading="lazy" decoding="async" className="absolute -bottom-10 right-4 hidden w-24 rotate-1 rounded-[1.2rem] border-4 border-surface shadow-card sm:block lg:w-32" />
               <img src={shot('messages-mobile-light.jpg')} alt={t('المحادثات في Vynk على الموبايل', 'Vynk messages on mobile')} loading="lazy" decoding="async" className="absolute -bottom-10 left-4 hidden w-24 -rotate-1 rounded-[1.2rem] border-4 border-surface shadow-card sm:block lg:w-32" />
+            </div>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <a href={demoVideo} target="_blank" rel="noreferrer" className="btn-secondary">
+                <Play size={16} /> {t('شاهد الديمو (٢٦ ثانية)', 'Watch the demo (26s)')}
+              </a>
             </div>
             <div className="mt-6 grid grid-cols-2 gap-3 sm:hidden">
               <img src={shot('feed-mobile-light.jpg')} alt={t('الصفحة الرئيسية لـVynk على الموبايل', 'Vynk home feed on mobile')} loading="lazy" decoding="async" className="w-full rounded-xl border border-line" />
