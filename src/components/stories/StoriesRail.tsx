@@ -185,7 +185,7 @@ export default function StoriesRail() {
             if (own) openGroup(own.ids)
             else setComposerOpen(true)
           }}
-          className="flex min-w-0 flex-1 basis-24 flex-col gap-1"
+          className="flex min-w-0 flex-1 basis-24 max-w-28 flex-col gap-1"
         >
           <span className="relative h-24 w-full overflow-hidden rounded-xl border border-line bg-surface-2">
             <Avatar user={user} size="lg" className="absolute inset-0 !h-full !w-full [&>span:first-child]:!h-full [&>span:first-child]:!w-full [&>span:first-child]:!rounded-xl" />
@@ -195,7 +195,7 @@ export default function StoriesRail() {
         </button>
 
         {groups.some((group) => group.authorId === user.id) && (
-          <button onClick={() => setComposerOpen(true)} className="flex min-w-0 flex-1 basis-24 flex-col gap-1" aria-label={t('إضافة قصة', 'Add story')}>
+          <button onClick={() => setComposerOpen(true)} className="flex min-w-0 flex-1 basis-24 max-w-28 flex-col gap-1" aria-label={t('إضافة قصة', 'Add story')}>
             <span className="grid h-24 w-full place-items-center rounded-xl border border-dashed border-primary/60 bg-primary-soft text-primary"><Plus size={24} /></span>
             <span className="truncate text-center text-[11px] font-bold text-muted">{t('إضافة قصة', 'Add story')}</span>
           </button>
@@ -208,7 +208,7 @@ export default function StoriesRail() {
             <button
               key={group.authorId}
               onClick={() => openGroup(group.ids)}
-              className="flex min-w-0 flex-1 basis-24 flex-col gap-1"
+              className="flex min-w-0 flex-1 basis-24 max-w-28 flex-col gap-1"
               aria-label={`${author.name}${group.seen ? '' : ` — ${t('قصة جديدة', 'new story')}`}`}
             >
               <span className={cn(
