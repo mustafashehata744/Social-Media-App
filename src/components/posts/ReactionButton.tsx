@@ -97,7 +97,7 @@ export default function ReactionButton({ selected, disabled, onReact }: Props) {
         }}
         onPointerDown={(event) => {
           if (disabled) return
-          event.currentTarget.setPointerCapture?.(event.pointerId)
+          try { event.currentTarget.setPointerCapture(event.pointerId) } catch { /* pointer already released */ }
           startHold()
         }}
         onPointerMove={(event) => {
