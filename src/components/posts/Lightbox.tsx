@@ -15,6 +15,7 @@ interface Props {
 export default function Lightbox({ images, index, onIndexChange, onClose }: Props) {
   const { t } = useLanguage()
   const dialogRef = useRef<HTMLDivElement>(null)
+  const touchStart = useRef<{ x: number; y: number } | null>(null)
   const total = images.length
   useFocusTrap(dialogRef, true)
   // The shared lock, so a modal opened on top of the lightbox cannot unlock the page.
@@ -37,6 +38,22 @@ export default function Lightbox({ images, index, onIndexChange, onClose }: Prop
       ref={dialogRef}
       className="fixed inset-0 z-[95] flex items-center justify-center bg-black/90 p-3"
       onClick={onClose}
+      onTouchStart={(event) => {
+        const touch = event.touches[0]
+        touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null
+      }}
+      onTouchEnd={(event) => {
+        const start = touchStart.current
+        touchStart.current = null
+        if (!start || total < 2) return
+        const touch = event.changedTouches[0]
+        if (!touch) return
+        const dx = touch.clientX - start.x
+        const dy = touch.clientY - start.y
+        // A sideways swipe wins; a vertical one is left to the page.
+        if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy)) return
+        onIndexChange(dx < 0 ? (index + 1) % total : (index - 1 + total) % total)
+      }}
       role="dialog"
       aria-modal="true"
       aria-label={t('عرض الصور', 'View photos')}

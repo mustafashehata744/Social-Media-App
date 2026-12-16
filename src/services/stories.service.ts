@@ -71,6 +71,21 @@ export function listHighlights(authorId: string): Story[] {
   return read<Story[]>(KEYS.stories, []).filter((story) => story.authorId === authorId && story.highlight)
 }
 
+export async function updateStory(storyId: string, authorId: string, content: string): Promise<Story> {
+  ensureDB()
+  const trimmed = content.trim()
+  if (!trimmed) throw new Error(pick('القصة فاضية', 'The story is empty'))
+  await delay(180)
+  const all = read<Story[]>(KEYS.stories, [])
+  const story = all.find((item) => item.id === storyId)
+  if (!story) throw new Error(pick('القصة مش موجودة', 'Story not found'))
+  if (story.authorId !== authorId) throw new Error(pick('مش قصتك', 'That is not your story'))
+  story.content = trimmed
+  story.editedAt = new Date().toISOString()
+  write(KEYS.stories, all)
+  return story
+}
+
 export async function deleteStory(storyId: string, authorId: string): Promise<void> {
   ensureDB()
   await delay(120)
