@@ -21,7 +21,6 @@ export default function ReactionButton({ selected, disabled, onReact }: Props) {
   const { t, language } = useLanguage()
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
-  const [labelX, setLabelX] = useState(0)
   const [overLike, setOverLike] = useState(false)
   const wrapperRef = useRef<HTMLDivElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
@@ -78,7 +77,6 @@ export default function ReactionButton({ selected, disabled, onReact }: Props) {
     const overBar = clientY >= rect.top - 26 && clientY <= rect.bottom + 26 && clientX >= rect.left - 12 && clientX <= rect.right + 12
     if (overBar && best >= 0) {
       setActiveIndex(best)
-      setLabelX(Math.min(Math.max(clientX - rect.left, 20), rect.width - 20))
       setOverLike(false)
       return
     }
@@ -136,7 +134,6 @@ export default function ReactionButton({ selected, disabled, onReact }: Props) {
 
   const current = selected ? reactionMeta(selected) : null
   const label = current ? (language === 'ar' ? current.ar : current.en) : t('إعجاب', 'Like')
-  const activeMeta = activeIndex >= 0 ? REACTIONS[activeIndex] : null
 
   return (
     <div ref={wrapperRef} className="relative flex min-w-0">
@@ -179,7 +176,7 @@ export default function ReactionButton({ selected, disabled, onReact }: Props) {
         aria-label={label}
         aria-pressed={!!selected}
       >
-        {current ? <ReactionGlyph kind={current.kind} size={17} /> : <ThumbsUp size={18} />}
+        {current ? <ReactionGlyph kind={current.kind} size={20} /> : <ThumbsUp size={18} />}
         <span className="hidden truncate sm:inline">{label}</span>
       </button>
       <button
@@ -196,7 +193,7 @@ export default function ReactionButton({ selected, disabled, onReact }: Props) {
           ref={barRef}
           role="menu"
           aria-label={t('التفاعلات', 'Reactions')}
-          className="absolute bottom-full start-0 z-30 mb-2 flex max-w-[calc(100vw-1rem)] items-end gap-1 rounded-full border border-line bg-surface p-1.5 shadow-pop"
+          className="absolute bottom-full start-0 z-30 mb-2 flex max-w-[calc(100vw-1rem)] items-end gap-1.5 rounded-full border border-line bg-surface px-2.5 pb-2 pt-2.5 shadow-pop"
           style={{ touchAction: 'none', transformOrigin: 'bottom center', animation: `reaction-pop 170ms ${SPRING} both` }}
         >
           {REACTIONS.map((reaction, index) => {
@@ -212,27 +209,16 @@ export default function ReactionButton({ selected, disabled, onReact }: Props) {
                 aria-current={selected === reaction.kind ? 'true' : undefined}
                 onClick={() => commit(reaction.kind)}
                 title={text}
-                className={cn(
-                  'grid h-9 w-9 place-items-center rounded-full text-lg will-change-transform hover:bg-surface-2',
-                  selected === reaction.kind && 'bg-primary-soft',
-                )}
+                className="grid h-8 w-8 place-items-center will-change-transform"
                 style={{
-                  transform: isActive ? 'translateY(-8px) scale(1.45)' : 'translateY(0) scale(1)',
+                  transform: isActive ? 'translateY(-6px) scale(1.35)' : 'translateY(0) scale(1)',
                   transition: `transform 190ms ${SPRING}`,
                 }}
               >
-                <ReactionGlyph kind={reaction.kind} size={20} />
+                <ReactionGlyph kind={reaction.kind} size={32} />
               </button>
             )
           })}
-          {activeMeta && (
-            <span
-              className="pointer-events-none absolute -top-8 rounded-full bg-ink px-2.5 py-1 text-[11px] font-bold text-surface shadow-pop"
-              style={{ left: 0, transform: `translateX(${labelX}px) translateX(-50%)`, transition: `transform 90ms ${SPRING}` }}
-            >
-              {language === 'ar' ? activeMeta.ar : activeMeta.en}
-            </span>
-          )}
         </div>
       )}
     </div>

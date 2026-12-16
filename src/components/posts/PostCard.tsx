@@ -332,10 +332,10 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
               {summary.top.slice(0, 3).map(({ kind }) => (
                 <span
                   key={kind}
-                  className={cn('grid h-5 w-5 place-items-center rounded-full text-[10px] ring-2 ring-surface', reactionMeta(kind).bubble)}
+                  className="grid h-5 w-5 place-items-center rounded-full ring-2 ring-surface"
                   title={language === 'ar' ? reactionMeta(kind).ar : reactionMeta(kind).en}
                 >
-                  <ReactionGlyph kind={kind} size={12} />
+                  <ReactionGlyph kind={kind} size={20} />
                 </span>
               ))}
             </span>
