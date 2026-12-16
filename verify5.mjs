@@ -1,0 +1,41 @@
+import { chromium } from '@playwright/test'
+const BASE = 'http://localhost:4174/Social-Media-App/'
+const out = {}
+const browser = await chromium.launch()
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
+const page = await ctx.newPage()
+page.on('pageerror', e => { (out.errors ||= []).push(String(e).slice(0, 160)) })
+try {
+  await page.goto(BASE + 'login/', { waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', { name: /دخول تجريبي|Demo/ }).first().click()
+  await page.waitForTimeout(2200)
+  await page.getByRole('button', { name: /اكتب حاجة/ }).first().click()
+  await page.waitForTimeout(500)
+  await page.getByRole('button', { name: /^صور/ }).first().click()
+  await page.waitForTimeout(300)
+  await page.locator('input[type=file][accept*="image"]').first().setInputFiles(['public/img/demo-avatar-1.jpg', 'public/img/demo-avatar-3.jpg'])
+  await page.waitForTimeout(900)
+  await page.getByRole('button', { name: 'انشر' }).first().click()
+  await page.waitForTimeout(1800)
+  await page.getByRole('button', { name: /عرض الصورة 1/ }).first().click()
+  await page.waitForTimeout(700)
+  const lb = page.locator('[aria-label="عرض الصور"]')
+  out.lightbox = await lb.count()
+  const counter = lb.locator('span').filter({ hasText: '/' })
+  out.counter = (await counter.first().textContent())?.trim()
+  const bb = await lb.boundingBox()
+  out.overlay = bb && { w: Math.round(bb.width), h: Math.round(bb.height) }
+  await page.screenshot({ path: '/downloads/vynk-gallery-mobile.png' })
+  // real touch swipe via CDP
+  const client = await ctx.newCDPSession(page)
+  const y = Math.round(bb.y + bb.height / 2)
+  const x1 = Math.round(bb.x + bb.width * 0.75), x2 = Math.round(bb.x + bb.width * 0.2)
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x1, y }] })
+  for (let i = 1; i <= 5; i++) await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: Math.round(x1 + (x2 - x1) * i / 5), y }] })
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await page.waitForTimeout(600)
+  out.counterAfterSwipe = (await counter.first().textContent())?.trim()
+  await page.screenshot({ path: '/downloads/vynk-gallery-mobile-swiped.png' })
+} catch (e) { out.fatal = String(e).slice(0, 300) }
+console.log(JSON.stringify(out, null, 2))
+await browser.close()
