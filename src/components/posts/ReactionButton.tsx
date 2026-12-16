@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDown, ThumbsUp } from 'lucide-react'
 import { useLanguage } from '@/context/LanguageContext'
 import { useClickOutside } from '@/hooks/useClickOutside'
@@ -12,31 +12,39 @@ interface Props {
   onReact: (reaction: ReactionKind | null) => void
 }
 
-const HOLD_MS = 260
+/** Fast enough to feel instant, long enough that a plain tap still likes. */
+const HOLD_MS = 150
+const SPRING = 'cubic-bezier(.34,1.56,.64,1)'
 
 export default function ReactionButton({ selected, disabled, onReact }: Props) {
   const { t, language } = useLanguage()
   const [menuOpen, setMenuOpen] = useState(false)
-  const [hovered, setHovered] = useState<ReactionKind | null>(null)
+  const [activeIndex, setActiveIndex] = useState(-1)
+  const [labelX, setLabelX] = useState(0)
+  const [overLike, setOverLike] = useState(false)
   const wrapperRef = useRef<HTMLDivElement>(null)
+  const barRef = useRef<HTMLDivElement>(null)
   const likeRef = useRef<HTMLButtonElement>(null)
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([])
   const holdTimer = useRef<number | null>(null)
   const held = useRef(false)
-  const hoveredRef = useRef<ReactionKind | null>(null)
+  const activeRef = useRef(-1)
+  const overLikeRef = useRef(false)
+  const committed = useRef(false)
 
-  useEffect(() => {
-    hoveredRef.current = hovered
-  }, [hovered])
+  useEffect(() => { activeRef.current = activeIndex }, [activeIndex])
+  useEffect(() => { overLikeRef.current = overLike }, [overLike])
 
   function clearHold() {
     if (holdTimer.current) window.clearTimeout(holdTimer.current)
     holdTimer.current = null
   }
 
-  function closeMenu() {
+  const closeMenu = useCallback(() => {
     setMenuOpen(false)
-    setHovered(null)
-  }
+    setActiveIndex(-1)
+    setOverLike(false)
+  }, [])
 
   function startHold() {
     clearHold()
@@ -44,32 +52,75 @@ export default function ReactionButton({ selected, disabled, onReact }: Props) {
     holdTimer.current = window.setTimeout(() => {
       holdTimer.current = null
       held.current = true
+      committed.current = false
       setMenuOpen(true)
-      setHovered(selected ?? null)
+      setActiveIndex(-1)
     }, HOLD_MS)
   }
 
-  /** While the picker is open the finger (or cursor) chooses by position, so a slide moves the selection. */
+  /** The icon under the finger is the only one that grows; the highlight hands over as the finger moves. */
   function trackPointer(clientX: number, clientY: number) {
-    const target = document.elementFromPoint(clientX, clientY) as HTMLElement | null
-    const item = target?.closest('[data-reaction]') as HTMLElement | null
-    if (item?.dataset.reaction) {
-      setHovered(item.dataset.reaction as ReactionKind)
+    const bar = barRef.current
+    if (!bar) return
+    const rect = bar.getBoundingClientRect()
+    let best = -1
+    let bestDistance = Number.POSITIVE_INFINITY
+    itemRefs.current.forEach((item, index) => {
+      if (!item) return
+      const box = item.getBoundingClientRect()
+      const distance = Math.abs(box.left + box.width / 2 - clientX)
+      if (distance < bestDistance) {
+        bestDistance = distance
+        best = index
+      }
+    })
+    const overBar = clientY >= rect.top - 26 && clientY <= rect.bottom + 26 && clientX >= rect.left - 12 && clientX <= rect.right + 12
+    if (overBar && best >= 0) {
+      setActiveIndex(best)
+      setLabelX(Math.min(Math.max(clientX - rect.left, 20), rect.width - 20))
+      setOverLike(false)
       return
     }
-    // Releasing back over the button itself keeps the plain like behaviour.
+    setActiveIndex(-1)
     const like = likeRef.current?.getBoundingClientRect()
-    if (like && clientX >= like.left && clientX <= like.right && clientY >= like.top && clientY <= like.bottom) {
-      setHovered('like')
-      return
-    }
-    setHovered(null)
+    setOverLike(!!like && clientX >= like.left && clientX <= like.right && clientY >= like.top && clientY <= like.bottom)
   }
 
   function commit(kind: ReactionKind) {
+    if (committed.current) return
+    committed.current = true
     closeMenu()
     onReact(kind)
   }
+
+  /** Touch keeps its own listeners so the browser cannot cancel the drag into a page scroll. */
+  useEffect(() => {
+    const el = likeRef.current
+    if (!menuOpen || !el) return
+    const onMove = (event: TouchEvent) => {
+      const touch = event.touches[0]
+      if (!touch) return
+      event.preventDefault()
+      trackPointer(touch.clientX, touch.clientY)
+    }
+    const onEnd = () => {
+      clearHold()
+      if (!menuOpen) return
+      held.current = true
+      const index = activeRef.current
+      if (index >= 0) commit(REACTIONS[index].kind)
+      else if (overLikeRef.current) commit('like')
+      else closeMenu()
+    }
+    el.addEventListener('touchmove', onMove, { passive: false })
+    el.addEventListener('touchend', onEnd)
+    el.addEventListener('touchcancel', onEnd)
+    return () => {
+      el.removeEventListener('touchmove', onMove)
+      el.removeEventListener('touchend', onEnd)
+      el.removeEventListener('touchcancel', onEnd)
+    }
+  }, [menuOpen, commit])
 
   useClickOutside(wrapperRef, closeMenu, menuOpen)
 
@@ -80,12 +131,11 @@ export default function ReactionButton({ selected, disabled, onReact }: Props) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [menuOpen])
+  }, [menuOpen, closeMenu])
 
   const current = selected ? reactionMeta(selected) : null
   const label = current ? (language === 'ar' ? current.ar : current.en) : t('إعجاب', 'Like')
-  const hoveredIndex = hovered ? REACTIONS.findIndex((reaction) => reaction.kind === hovered) : -1
-  const hoveredMeta = hoveredIndex >= 0 ? REACTIONS[hoveredIndex] : null
+  const activeMeta = activeIndex >= 0 ? REACTIONS[activeIndex] : null
 
   return (
     <div ref={wrapperRef} className="relative flex min-w-0">
@@ -96,32 +146,35 @@ export default function ReactionButton({ selected, disabled, onReact }: Props) {
           onReact(selected ? null : 'like')
         }}
         onPointerDown={(event) => {
-          if (disabled) return
+          if (disabled || event.pointerType === 'touch') return
           try { event.currentTarget.setPointerCapture(event.pointerId) } catch { /* pointer already released */ }
           startHold()
         }}
         onPointerMove={(event) => {
-          if (!menuOpen) return
+          if (!menuOpen || event.pointerType === 'touch') return
           trackPointer(event.clientX, event.clientY)
         }}
-        onPointerUp={() => {
+        onPointerUp={(event) => {
+          if (event.pointerType === 'touch') return
           clearHold()
-          if (menuOpen) {
-            const kind = hoveredRef.current
-            held.current = true
-            if (kind) commit(kind)
-            else closeMenu()
-          }
+          if (!menuOpen) return
+          held.current = true
+          const index = activeRef.current
+          if (index >= 0) commit(REACTIONS[index].kind)
+          else if (overLikeRef.current) commit('like')
+          else closeMenu()
         }}
-        onPointerCancel={() => {
+        onPointerCancel={(event) => {
+          if (event.pointerType === 'touch') return
           clearHold()
           if (menuOpen) closeMenu()
         }}
-        onPointerLeave={clearHold}
+        onPointerLeave={(event) => { if (event.pointerType !== 'touch') clearHold() }}
+        onTouchStart={() => { if (!disabled) startHold() }}
         onContextMenu={(event) => event.preventDefault()}
         disabled={disabled}
         style={{ touchAction: 'pan-y' }}
-        className={cn('flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-1 py-2.5 text-xs font-bold transition hover:bg-surface-2 sm:px-2', current ? current.color : 'text-muted', menuOpen && 'bg-surface-2')}
+        className={cn('flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-1 py-2.5 text-xs font-bold transition-colors hover:bg-surface-2 sm:px-2', current ? current.color : 'text-muted', menuOpen && 'bg-surface-2')}
         aria-label={label}
         aria-pressed={!!selected}
       >
@@ -139,18 +192,19 @@ export default function ReactionButton({ selected, disabled, onReact }: Props) {
       </button>
       {menuOpen && (
         <div
+          ref={barRef}
           role="menu"
           aria-label={t('التفاعلات', 'Reactions')}
-          className="absolute bottom-full start-0 z-30 mb-2 flex max-w-[calc(100vw-1rem)] animate-pop-in items-end gap-0.5 rounded-full border border-line bg-surface p-1.5 shadow-pop"
-          style={{ touchAction: 'none', transformOrigin: 'bottom center' }}
+          className="absolute bottom-full start-0 z-30 mb-2 flex max-w-[calc(100vw-1rem)] items-end gap-1 rounded-full border border-line bg-surface p-1.5 shadow-pop"
+          style={{ touchAction: 'none', transformOrigin: 'bottom center', animation: `reaction-pop 170ms ${SPRING} both` }}
         >
           {REACTIONS.map((reaction, index) => {
             const text = language === 'ar' ? reaction.ar : reaction.en
-            const isHovered = hoveredIndex === index
-            const isNeighbour = hoveredIndex >= 0 && Math.abs(hoveredIndex - index) === 1
+            const isActive = activeIndex === index
             return (
               <button
                 key={reaction.kind}
+                ref={(node) => { itemRefs.current[index] = node }}
                 role="menuitem"
                 data-reaction={reaction.kind}
                 aria-label={text}
@@ -158,18 +212,24 @@ export default function ReactionButton({ selected, disabled, onReact }: Props) {
                 onClick={() => commit(reaction.kind)}
                 title={text}
                 className={cn(
-                  'grid h-9 w-9 place-items-center rounded-full text-lg transition-transform duration-150 ease-out will-change-transform hover:bg-surface-2',
+                  'grid h-9 w-9 place-items-center rounded-full text-lg will-change-transform hover:bg-surface-2',
                   selected === reaction.kind && 'bg-primary-soft',
-                  isHovered ? '-translate-y-2 scale-[1.45]' : isNeighbour ? '-translate-y-1 scale-[1.15]' : 'scale-100',
                 )}
+                style={{
+                  transform: isActive ? 'translateY(-8px) scale(1.45)' : 'translateY(0) scale(1)',
+                  transition: `transform 190ms ${SPRING}`,
+                }}
               >
                 <span aria-hidden="true">{reaction.emoji}</span>
               </button>
             )
           })}
-          {hoveredMeta && (
-            <span className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 rounded-full bg-ink px-2.5 py-1 text-[11px] font-bold text-surface shadow-pop">
-              {language === 'ar' ? hoveredMeta.ar : hoveredMeta.en}
+          {activeMeta && (
+            <span
+              className="pointer-events-none absolute -top-8 rounded-full bg-ink px-2.5 py-1 text-[11px] font-bold text-surface shadow-pop"
+              style={{ left: 0, transform: `translateX(${labelX}px) translateX(-50%)`, transition: `transform 90ms ${SPRING}` }}
+            >
+              {language === 'ar' ? activeMeta.ar : activeMeta.en}
             </span>
           )}
         </div>
