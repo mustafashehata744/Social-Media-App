@@ -48,11 +48,15 @@ function egyptNow() {
   }
 }
 
-const CLOCK_QUESTION = /(تاريخ|النهارده|النهاردة|اليوم|الساعة|الوقت|كام ساعه|كام ساعة|date|today|time)/i
+const CLOCK_QUESTION = /(تاريخ النهاردة|تاريخ اليوم|تاريخ ايه|النهاردة يوم ايه|النهاردة إيه|النهاردة كام|يوم ايه|يوم إيه|الساعة كام|كام الساعة|الوقت كام|كام الوقت|what('?s| is) the date|what('?s| is) the time|what day is it|today'?s date)/i
+
 const SITE_QUESTION = /(الموقع|بوست|منشور|فيد|صفحة|مساعد|vynk|فينك)/i
+/** A question that only mentions the day while asking about something else. */
+const OTHER_TOPIC = /(سعر|اسعار|أسعار|دولار|جنيه|يورو|ريال|ماتش|مباراة|نتيجة|أخبار|اخبار|الطقس|جو |الجو|حرارة|بورصة|ذهب)/i
 
 function isClockQuestion(text) {
-  return text.length <= 80 && CLOCK_QUESTION.test(text) && !SITE_QUESTION.test(text)
+  const clean = text.replace(/[\u0610-\u061A\u064B-\u0652\u0670\u0640]/g, '').trim()
+  return clean.length <= 60 && CLOCK_QUESTION.test(clean) && !SITE_QUESTION.test(clean) && !OTHER_TOPIC.test(clean)
 }
 
 /** Streams one short answer we already know, so date and time are never guessed. */
@@ -220,7 +224,7 @@ export default {
         messages: finalMessages,
         stream: true,
         max_tokens: mode === 'explain' ? 240 : MAX_TOKENS,
-        temperature: 0.4,
+        temperature: 0.15,
       })
       return streamResponse(upstream, allowed)
     } catch {
