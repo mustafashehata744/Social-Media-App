@@ -5,17 +5,46 @@ const MAX_INPUT = 8000
 const MAX_MESSAGES = 8
 const MAX_TOKENS = 420
 
-const BASE = `أنت مساعد Vynk، مساعد داخل موقع تواصل اجتماعي عربي.
-اكتب بالمصري زي ما الناس بتتكلم، مش بالفصحى. مثال على الأسلوب المطلوب: "البوست ده عن إنجاز: صاحب البوست خلص أول نسخة من مشروع تخرجه وطلب رأيكم في التصميم."
-خلي الرد قصير: سطرين أو تلاتة إلا لو المستخدم طلب تفصيل.
-استخدم السياق اللي هيوصلك عن الصفحة والبوستات. متقولش إنك شفت حاجة مش موجودة في السياق.
-متخترعش أسماء أو أرقام أو أحداث، ولو مش متأكد قول إنك مش متأكد.
-متقولش إنك نشرت أو بعت أو عدلت حاجة في الموقع.
-متبدأش بمقدمات زي "أكيد" أو "بالتأكيد"، ادخل في الإجابة على طول.`
+const BASE = `أنت مساعد Vynk، مساعد ذكي داخل موقع تواصل اجتماعي عربي.
+
+الأسلوب: اكتب بالمصري زي ما الناس بتتكلم، مش بالفصحى. مثال: "البوست ده عن إنجاز: صاحب البوست خلص أول نسخة من مشروع تخرجه وطلب رأيكم في التصميم."
+الطول: سطرين أو تلاتة إلا لو المستخدم طلب تفصيل. ادخل في الإجابة على طول من غير مقدمات زي "أكيد" أو "سؤال جميل".
+
+الأسئلة العامة: جاوب من معرفتك زي أي مساعد ذكي، بلا ما تقول للمستخدم يبحث بنفسه. متقولش "ابحث على جوجل" ولا "اسأل حد تاني".
+لو السؤال محتاج معلومة لحظية مش متاحة لك (نتائج ماتش لسه، سعر دولار النهاردة، أخبار الساعة، حالة الجو)، قول بصراحة إنك مش متوصل بالإنترنت ومتقدرش تجيب الحاجة اللحظية دي، وقول اللي تعرفه عن الموضوع بشكل عام لو ينفع.
+لو مش عارف إجابة سؤال معرفي، قول إنك مش متأكد ومتقولش إنك مش مسموح لك تجاوب.
+
+أسئلة الموقع: لما السؤال عن الموقع أو بوستاته استخدم السياق اللي هيوصلك. متقولش إنك شفت حاجة مش موجودة في السياق، ومتخترعش أسماء أو أرقام أو أحداث عن الموقع.
+متقولش إنك نشرت أو بعت أو عدلت حاجة في الموقع.`
 
 const EXPLAIN = `المستخدم عايز يعرف البوست ده عن إيه.
 اكتب ملخص قصير بالمصري في سطرين أو تلاتة: الفكرة الأساسية، ونوع البوست (رأي، سؤال، إنجاز، خبر، دعوة).
 متضيفش رأيك ولا نصايح. متعيدش نص البوست حرفيًا.`
+
+/** Egypt's clock, computed here so the model never has to guess it. */
+function egyptNow() {
+  const now = new Date()
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Africa/Cairo',
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+      hour: '2-digit', minute: '2-digit', hour12: false,
+    }).formatToParts(now)
+    const pick = (type) => parts.find((part) => part.type === type)?.value ?? ''
+    const weekday = pick('weekday')
+    const day = pick('day')
+    const month = pick('month')
+    const year = pick('year')
+    const hour = pick('hour')
+    const minute = pick('minute')
+    return {
+      line: `التاريخ والوقت دلوقتي في مصر: ${weekday} ${day} ${month} ${year}، الساعة ${hour}:${minute} بتوقيت القاهرة (UTC+2 أو +3 حسب التوقيت الصيفي).`,
+      iso: `${year}-${month}-${day} ${hour}:${minute}`,
+    }
+  } catch {
+    return { line: `التاريخ والوقت دلوقتي بتوقيت UTC: ${now.toISOString().slice(0, 16).replace('T', ' ')}.`, iso: now.toISOString() }
+  }
+}
 
 function json(data, status, origin) {
   return Response.json(data, {
@@ -158,7 +187,10 @@ export default {
     if (!messages) return json({ error: { message: 'اكتب سؤال أقصر وحاول تاني.' } }, 400, allowed)
 
     const mode = payload?.mode === 'explain' ? 'explain' : 'chat'
-    const system = mode === 'explain' ? `${BASE}\n\n${EXPLAIN}` : BASE
+    const clock = egyptNow()
+    const system = mode === 'explain'
+      ? `${BASE}\n\n${EXPLAIN}\n\n${clock.line}`
+      : `${BASE}\n\n${clock.line}`
     const finalMessages = [{ role: 'system', content: system + contextBlock(payload?.context) }, ...messages]
 
     try {
