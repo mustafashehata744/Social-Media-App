@@ -4,7 +4,6 @@ import type { ReactNode } from 'react'
 import TopBar from './TopBar'
 import MobileNav from './MobileNav'
 import RightSidebar from './RightSidebar'
-import AIChatWidget from '@/components/ai/AIChatWidget'
 import { useAuth } from '@/context/AuthContext'
 import { useDataVersion } from '@/hooks/useDataVersion'
 import { useScheduler } from '@/hooks/useScheduler'
@@ -47,9 +46,6 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
     const next = TABS[index + (forward ? 1 : -1)]
     if (next) navigate(next)
   }, [navigate, pathname])
-  // The floating assistant overlaps the message composer on small screens,
-  // so it stays available on every page except the messages view.
-  const hideAssistant = pathname.startsWith('/messages')
 
   const onScheduledPublished = useCallback((count: number) => {
     toast(count > 1
@@ -82,7 +78,6 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
           <RightSidebar />
         </aside>
       </div>
-      {!hideAssistant && <AIChatWidget />}
     </div>
   )
 }

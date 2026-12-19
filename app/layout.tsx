@@ -15,6 +15,7 @@ import '@fontsource/tajawal/latin-800.css'
 import '@/index.css'
 import Providers from './providers'
 import Bootstrap from './bootstrap'
+import AIChatWidget from '@/components/ai/AIChatWidget'
 
 export const metadata: Metadata = {
   title: 'Vynk — تواصل مع من تحب',
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Providers>
           <Bootstrap />
           {children}
+          <AIChatWidget />
         </Providers>
       </body>
     </html>

@@ -32,7 +32,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://vzullhxjpmyfjvtefyij.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_uM_OszG0PIhxSAHPbrgobg_rb8Vgkka
           NEXT_PUBLIC_AI_API_URL: https://tawasol-ai.mustafaalkingshehata.workers.dev/
-          NEXT_PUBLIC_AI_MODEL: "@cf/google/gemma-4-26b-a4b-it"
+          NEXT_PUBLIC_AI_MODEL: "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: 0x4AAAAAAGOekE93z6ia99fn
       # The e2e suite runs against the exported build, served the way Pages serves it.
       - name: Serve the export and run the end-to-end suite

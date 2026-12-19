@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { BarChart3, Bookmark, EyeOff, Flag, FolderPlus, Link2, MessageCircle, MoreHorizontal, Pencil, Share2, Sparkles, Trash2 } from 'lucide-react'
+import { BarChart3, Bookmark, EyeOff, Flag, FolderPlus, Layers, Link2, MessageCircle, MoreHorizontal, Pencil, Share2, Sparkles, Trash2 } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
 import ImagePicker from '@/components/ui/ImagePicker'
 import Modal from '@/components/ui/Modal'
@@ -11,6 +11,7 @@ import Lightbox from './Lightbox'
 import PollCard from './PollCard'
 import SaveToCollectionDialog from './SaveToCollectionDialog'
 import PostAIPanel from './PostAIPanel'
+import { ExplainPostModal, SimilarPostsModal } from '@/components/ai/PostAssistant'
 import ReactionButton from './ReactionButton'
 import ReactionGlyph from './ReactionGlyph'
 import { useAuth } from '@/context/AuthContext'
@@ -46,6 +47,8 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
   const [menuOpen, setMenuOpen] = useState(false)
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
+  const [explainOpen, setExplainOpen] = useState(false)
+  const [similarOpen, setSimilarOpen] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
   const [collectionsOpen, setCollectionsOpen] = useState(false)
   const [draft, setDraft] = useState('')
@@ -249,6 +252,12 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
                 <button onClick={() => { setMenuOpen(false); setAiOpen(true) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-ink hover:bg-surface-2">
                   <Sparkles size={15} /> {t('مساعد الكتابة', 'Writing helper')}
                 </button>
+                <button onClick={() => { setMenuOpen(false); setExplainOpen(true) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-ink hover:bg-surface-2">
+                  <Sparkles size={15} /> {t('اشرح البوست ده', 'Explain this post')}
+                </button>
+                <button onClick={() => { setMenuOpen(false); setSimilarOpen(true) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-ink hover:bg-surface-2">
+                  <Layers size={15} /> {t('بوستات مشابهة', 'Similar posts')}
+                </button>
                 <button onClick={() => { setMenuOpen(false); setCollectionsOpen(true) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-ink hover:bg-surface-2">
                   <FolderPlus size={15} /> {t('حفظ في مجموعة', 'Save to collection')}
                 </button>
@@ -360,6 +369,8 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
       </div>
 
       {aiOpen && <PostAIPanel post={post} onPickReply={pickReply} />}
+      <ExplainPostModal post={post} open={explainOpen} onClose={() => setExplainOpen(false)} />
+      <SimilarPostsModal post={post} open={similarOpen} onClose={() => setSimilarOpen(false)} />
       {commentsOpen && <CommentList post={post} user={user} draft={draft} onDraftChange={setDraft} onChange={refreshComments} />}
 
       {lightbox !== null && images[lightbox] && (
