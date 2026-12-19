@@ -57,7 +57,7 @@ export async function getAIToken(timeoutMs = 6000): Promise<string | null> {
       widget = window.turnstile!.render(container, {
         sitekey: SITE_KEY,
         action: 'tawasol-ai',
-        size: 'invisible',
+        size: 'flexible',
         execution: 'execute',
         callback: (token: string) => finish(token),
         'error-callback': () => finish(null),

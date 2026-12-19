@@ -52,7 +52,7 @@ export function findSimilarPosts(target: Post, posts: Post[], limit = 3): Post[]
       const authorScore = post.authorId === target.authorId ? 0.08 : 0
       return { post, score: wordScore + tagScore * 0.5 + authorScore }
     })
-    .filter((item) => item.score >= 0.14)
+    .filter((item) => item.score >= 0.1)
     .sort((a, b) => b.score - a.score)
   return scored.slice(0, limit).map((item) => item.post)
 }

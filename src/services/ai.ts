@@ -15,14 +15,11 @@ export async function warmAssistantToken(): Promise<void> {
   if (token) cachedToken = { value: token, at: Date.now() }
 }
 
-async function tokenForRequest(): Promise<string | null> {
+function tokenForRequest(): string | null {
   if (cachedToken && Date.now() - cachedToken.at < 200_000) return cachedToken.value
-  const token = await Promise.race([
-    getAIToken(4000),
-    new Promise<null>((resolve) => { window.setTimeout(() => resolve(null), 1200) }),
-  ])
-  if (token) cachedToken = { value: token, at: Date.now() }
-  return token
+  // Warm the next one in the background; this request goes out now.
+  void warmAssistantToken()
+  return null
 }
 
 export interface StreamRequest {
@@ -47,7 +44,7 @@ interface StreamChunk { delta?: string; done?: boolean; error?: { message?: stri
  */
 export async function streamAssistant(request: StreamRequest): Promise<string> {
   if (!AI_API_URL) throw new Error(AI_NOT_CONFIGURED)
-  const token = await tokenForRequest()
+  const token = tokenForRequest()
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (token) headers['X-Turnstile-Token'] = token
 
