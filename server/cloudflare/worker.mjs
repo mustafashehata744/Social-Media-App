@@ -24,26 +24,49 @@ const EXPLAIN = `المستخدم عايز يعرف البوست ده عن إي�
 /** Egypt's clock, computed here so the model never has to guess it. */
 function egyptNow() {
   const now = new Date()
+  const weekdays = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
   try {
-    const parts = new Intl.DateTimeFormat('en-GB', {
+    const parts = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'Africa/Cairo',
-      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+      year: 'numeric', month: '2-digit', day: '2-digit',
       hour: '2-digit', minute: '2-digit', hour12: false,
     }).formatToParts(now)
-    const pick = (type) => parts.find((part) => part.type === type)?.value ?? ''
-    const weekday = pick('weekday')
-    const day = pick('day')
-    const month = pick('month')
-    const year = pick('year')
-    const hour = pick('hour')
-    const minute = pick('minute')
-    return {
-      line: `التاريخ والوقت دلوقتي في مصر: ${weekday} ${day} ${month} ${year}، الساعة ${hour}:${minute} بتوقيت القاهرة (UTC+2 أو +3 حسب التوقيت الصيفي).`,
-      iso: `${year}-${month}-${day} ${hour}:${minute}`,
-    }
+    const get = (type) => parts.find((part) => part.type === type)?.value ?? ''
+    const year = Number(get('year'))
+    const month = Number(get('month'))
+    const day = Number(get('day'))
+    const hour = get('hour') === '24' ? '00' : get('hour')
+    const minute = get('minute')
+    if (!year || !month || !day) throw new Error('missing date parts')
+    const weekday = weekdays[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]
+    const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+    return { line: `التاريخ النهاردة في مصر: ${weekday} ${iso}. الساعة دلوقتي ${hour}:${minute} بتوقيت القاهرة.`, answer: `النهاردة ${weekday} ${iso}، والساعة ${hour}:${minute} بتوقيت القاهرة.` }
   } catch {
-    return { line: `التاريخ والوقت دلوقتي بتوقيت UTC: ${now.toISOString().slice(0, 16).replace('T', ' ')}.`, iso: now.toISOString() }
+    const iso = now.toISOString().slice(0, 10)
+    const weekday = weekdays[new Date(`${iso}T00:00:00Z`).getUTCDay()]
+    return { line: `التاريخ النهاردة (UTC): ${weekday} ${iso}.`, answer: `النهاردة ${weekday} ${iso} بتوقيت UTC.` }
   }
+}
+
+const CLOCK_QUESTION = /(تاريخ|النهارده|النهاردة|اليوم|الساعة|الوقت|كام ساعه|كام ساعة|date|today|time)/i
+const SITE_QUESTION = /(الموقع|بوست|منشور|فيد|صفحة|مساعد|vynk|فينك)/i
+
+function isClockQuestion(text) {
+  return text.length <= 80 && CLOCK_QUESTION.test(text) && !SITE_QUESTION.test(text)
+}
+
+/** Streams one short answer we already know, so date and time are never guessed. */
+function directAnswer(text, origin) {
+  const body = `data: ${JSON.stringify({ delta: text })}\n\ndata: {"done":true}\n\n`
+  return new Response(body, {
+    headers: {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-store, no-transform',
+      'Access-Control-Allow-Origin': origin,
+      Vary: 'Origin',
+      'X-Accel-Buffering': 'no',
+    },
+  })
 }
 
 function json(data, status, origin) {
@@ -64,43 +87,39 @@ function sse(chunk) {
 }
 
 /** Turns the model's own SSE stream into our small delta stream. */
-function relay(upstream, origin) {
-  const reader = upstream.getReader()
+function relay(upstream) {
   const decoder = new TextDecoder()
   let buffer = ''
-  return new ReadableStream({
-    async pull(controller) {
-      const { value, done } = await reader.read()
-      if (done) {
-        controller.enqueue(sse({ done: true }))
-        controller.close()
-        return
-      }
-      buffer += decoder.decode(value, { stream: true })
+  const forward = (raw, controller) => {
+    const line = raw.split('\n').find((item) => item.startsWith('data:'))
+    if (!line) return
+    const payload = line.slice(5).trim()
+    if (!payload || payload === '[DONE]') return
+    try {
+      const parsed = JSON.parse(payload)
+      const delta = parsed.response ?? parsed.choices?.[0]?.delta?.content ?? ''
+      if (typeof delta === 'string' && delta) controller.enqueue(sse({ delta }))
+    } catch {
+      // A malformed provider chunk is skipped rather than breaking the stream.
+    }
+  }
+  return upstream.pipeThrough(new TransformStream({
+    transform(chunk, controller) {
+      buffer += decoder.decode(chunk, { stream: true })
       const parts = buffer.split('\n\n')
       buffer = parts.pop() ?? ''
-      for (const part of parts) {
-        const line = part.split('\n').find((item) => item.startsWith('data:'))
-        if (!line) continue
-        const payload = line.slice(5).trim()
-        if (!payload || payload === '[DONE]') continue
-        try {
-          const parsed = JSON.parse(payload)
-          const delta = parsed.response ?? parsed.choices?.[0]?.delta?.content ?? ''
-          if (delta) controller.enqueue(sse({ delta }))
-        } catch {
-          // A malformed provider chunk is skipped rather than breaking the stream.
-        }
-      }
+      for (const part of parts) forward(part, controller)
     },
-    cancel(reason) {
-      void reader.cancel(reason)
+    flush(controller) {
+      buffer += decoder.decode()
+      if (buffer.trim()) forward(buffer, controller)
+      controller.enqueue(sse({ done: true }))
     },
-  })
+  }))
 }
 
 function streamResponse(upstream, origin) {
-  return new Response(relay(upstream, origin), {
+  return new Response(relay(upstream), {
     headers: {
       'Content-Type': 'text/event-stream; charset=utf-8',
       'Cache-Control': 'no-store, no-transform',
@@ -188,9 +207,12 @@ export default {
 
     const mode = payload?.mode === 'explain' ? 'explain' : 'chat'
     const clock = egyptNow()
+    const lastUser = [...messages].reverse().find((item) => item.role === 'user')?.content ?? ''
+    if (mode === 'chat' && isClockQuestion(lastUser)) return directAnswer(clock.answer, allowed)
+    const clockRule = `${clock.line}\nلو سُئلت عن تاريخ النهاردة أو اليوم أو الوقت، استخدم السطر اللي فوق زي ما هو ومتخمنش.`
     const system = mode === 'explain'
-      ? `${BASE}\n\n${EXPLAIN}\n\n${clock.line}`
-      : `${BASE}\n\n${clock.line}`
+      ? `${BASE}\n\n${EXPLAIN}\n\n${clockRule}`
+      : `${BASE}\n\n${clockRule}`
     const finalMessages = [{ role: 'system', content: system + contextBlock(payload?.context) }, ...messages]
 
     try {
