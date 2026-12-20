@@ -146,7 +146,9 @@ export default function CommentList({ post, user, draft, onDraftChange, onChange
 
   return (
     <div className="border-t border-line bg-surface-2/40 p-4 sm:p-5">
-      {post.source === 'api' && <p className="mb-3 text-[11px] text-muted">{t('التعليقات هنا محفوظة في هذا المتصفح فقط.', 'Comments here are saved in this browser only.')}</p>}
+      {post.source === 'api' && !post.id.startsWith('sv:') && (
+        <p className="mb-3 text-[11px] text-muted">{t('تعليقات بوستات كورس Route محفوظة في متصفحك فقط.', 'Comments on Route course posts are saved in your browser only.')}</p>
+      )}
       <div className="space-y-3">
         {visible.length === 0 && <p className="text-center text-xs text-muted">{t('كن أول من يعلّق 💬', 'Be the first to comment 💬')}</p>}
         {collapsed && (
