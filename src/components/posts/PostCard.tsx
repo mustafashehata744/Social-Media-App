@@ -22,7 +22,7 @@ import { relativeTime } from '@/lib/storage'
 import { postUrl } from '@/lib/urls'
 import { reactionMeta, summarizeReactions } from '@/lib/reactions'
 import { cn, safeImageUrl } from '@/lib/utils'
-import { deletePost, getPost, hidePost, setReaction, sharePost, toggleBookmark, unhidePost, updatePost } from '@/services/posts.service'
+import { deletePost, getPost, hidePost, isCoursePost, setReaction, sharePost, toggleBookmark, unhidePost, updatePost } from '@/services/posts.service'
 import { areFriends, getUser } from '@/services/users.service'
 import { getPostStats, recordView } from '@/services/analytics.service'
 import type { Post, ReactionKind } from '@/types'
@@ -254,12 +254,16 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
                 <button onClick={() => { setMenuOpen(false); void toggleSave() }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-ink hover:bg-surface-2">
                   <Bookmark size={15} fill={saved ? 'currentColor' : 'none'} /> {saved ? t('إزالة من المحفوظات', 'Remove saved') : t('حفظ المنشور', 'Save post')}
                 </button>
-                <button onClick={() => { setMenuOpen(false); setAiOpen(true) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-ink hover:bg-surface-2">
-                  <Sparkles size={15} /> {t('مساعد الكتابة', 'Writing helper')}
-                </button>
-                <button onClick={() => { setMenuOpen(false); setExplainOpen(true) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-ink hover:bg-surface-2">
-                  <Sparkles size={15} /> {t('اشرح البوست ده', 'Explain this post')}
-                </button>
+                {!isCoursePost(post) && (
+                  <>
+                    <button onClick={() => { setMenuOpen(false); setAiOpen(true) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-ink hover:bg-surface-2">
+                      <Sparkles size={15} /> {t('مساعد الكتابة', 'Writing helper')}
+                    </button>
+                    <button onClick={() => { setMenuOpen(false); setExplainOpen(true) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-ink hover:bg-surface-2">
+                      <Sparkles size={15} /> {t('اشرح البوست ده', 'Explain this post')}
+                    </button>
+                  </>
+                )}
                 <button onClick={() => { setMenuOpen(false); setSimilarOpen(true) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-ink hover:bg-surface-2">
                   <Layers size={15} /> {t('بوستات مشابهة', 'Similar posts')}
                 </button>
@@ -373,7 +377,7 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
         <ActionButton icon={Share2} label={t('مشاركة', 'Share')} onClick={() => setShareOpen(true)} />
       </div>
 
-      {aiOpen && <PostAIPanel post={post} onPickReply={pickReply} />}
+      {aiOpen && !isCoursePost(post) && <PostAIPanel post={post} onPickReply={pickReply} />}
       <ExplainPostModal post={post} open={explainOpen} onClose={() => setExplainOpen(false)} />
       <SimilarPostsModal post={post} open={similarOpen} onClose={() => setSimilarOpen(false)} />
       {commentsOpen && <CommentList post={post} user={user} draft={draft} onDraftChange={setDraft} onChange={refreshComments} />}

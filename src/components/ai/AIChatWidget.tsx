@@ -9,7 +9,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { explainPost, streamAssistant, warmAssistantToken } from '@/services/ai'
 import { buildAssistantContext, findSimilarPosts } from '@/lib/assistant'
-import { getVisiblePosts } from '@/services/posts.service'
+import { getVisiblePosts, isCoursePost } from '@/services/posts.service'
 import { getUser } from '@/services/users.service'
 import { cn } from '@/lib/utils'
 import type { Post } from '@/types'
@@ -50,7 +50,7 @@ export default function AIChatWidget() {
     if (typeof window === 'undefined') return undefined
     const id = new URLSearchParams(window.location.search).get('post')
     if (!id) return undefined
-    return getVisiblePosts(viewerId).find((post) => post.id === id)
+    return getVisiblePosts(viewerId).find((post) => post.id === id && !isCoursePost(post))
   }, [viewerId])
 
   useEffect(() => {

@@ -1,5 +1,5 @@
 import type { Post } from '@/types'
-import { getVisiblePosts } from '@/services/posts.service'
+import { getVisiblePosts, isCoursePost } from '@/services/posts.service'
 
 const STOP_WORDS = new Set([
   'في', 'من', 'على', 'عن', 'الى', 'إلى', 'مع', 'كان', 'كانت', 'هو', 'هي', 'انا', 'أنا', 'احنا', 'إحنا',
@@ -77,7 +77,11 @@ export function buildAssistantContext(options: {
   authorName: (id: string) => string
 }): AssistantContext {
   const { pathname, search, viewerId, authorName } = options
-  const posts = getVisiblePosts(viewerId).slice().sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+  // Course posts are other people's posts on Route's API; they are never model context.
+  const posts = getVisiblePosts(viewerId)
+    .filter((post) => !isCoursePost(post))
+    .slice()
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
   const postId = new URLSearchParams(search).get('post')
   const current = postId ? posts.find((post) => post.id === postId) : undefined
   const context: AssistantContext = {

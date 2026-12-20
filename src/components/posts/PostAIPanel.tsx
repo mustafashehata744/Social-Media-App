@@ -3,6 +3,7 @@ import TypingDots from '@/components/ui/TypingDots'
 import { useLanguage } from '@/context/LanguageContext'
 import { suggestReplies, summarizeComments } from '@/services/ai'
 import { truncate } from '@/lib/utils'
+import { isCoursePost } from '@/services/posts.service'
 import type { Post } from '@/types'
 
 interface Props {
@@ -31,6 +32,9 @@ export default function PostAIPanel({ post, onPickReply }: Props) {
 
   const summarize = () => run(async () => setSummary(await summarizeComments(post.comments.map((item) => item.content))))
   const suggest = () => run(async () => setReplies(await suggestReplies(post.content)))
+
+  // Course posts belong to Route and its authors, so no model call is made about them.
+  if (isCoursePost(post)) return null
 
   return (
     <div className="mx-4 mb-3 rounded-2xl bg-primary-soft/60 p-3 sm:mx-5">

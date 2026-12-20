@@ -120,6 +120,15 @@ function isServerPostId(id: string): boolean {
   return id.startsWith(SERVER_POST_PREFIX)
 }
 
+/**
+ * True for a post mirrored from the Route course API. Those belong to other
+ * people on someone else's API, so the assistant never receives them: their
+ * text and their authors stay out of every model call.
+ */
+export function isCoursePost(post: Post): boolean {
+  return post.source === 'api' && !post.id.startsWith(SERVER_POST_PREFIX)
+}
+
 function serverUuid(id: string): string {
   return id.startsWith(SERVER_POST_PREFIX) ? id.slice(SERVER_POST_PREFIX.length) : id
 }

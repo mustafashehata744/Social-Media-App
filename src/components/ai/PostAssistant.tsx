@@ -9,7 +9,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { explainPost } from '@/services/ai'
 import { findSimilarPosts } from '@/lib/assistant'
-import { getVisiblePosts } from '@/services/posts.service'
+import { getVisiblePosts, isCoursePost } from '@/services/posts.service'
 import { getUser } from '@/services/users.service'
 import type { Post } from '@/types'
 
@@ -27,6 +27,11 @@ export function ExplainPostModal({ post, open, onClose }: Props) {
 
   useEffect(() => {
     if (!open) return
+    if (isCoursePost(post)) {
+      setText('')
+      setError(t('بوستات كورس Route مش بتتبعت للمساعد.', 'Route course posts are not sent to the assistant.'))
+      return
+    }
     const controller = new AbortController()
     setText('')
     setError('')
