@@ -234,7 +234,7 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
               </span>
             )}
             {post.source === 'api' && !post.id.startsWith('sv:') && (
-              <span className="rounded-full bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-bold text-sky-600" title={t('بوست من كورس Route', 'A post from the Route course')}>
+              <span className="rounded-full bg-sky-700 px-1.5 py-0.5 text-[10px] font-bold text-white" title={t('بوست من كورس Route', 'A post from the Route course')}>
                 {t('كورس Route', 'Route')}
               </span>
             )}
