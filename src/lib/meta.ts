@@ -2,8 +2,8 @@ import { useEffect } from 'react'
 import { BASE_PATH } from '@/lib/env'
 
 const DEFAULTS = {
-  title: 'Vynk — تواصل مع من تحب',
-  description: 'Vynk — منصة اجتماعية عربية تجمعك بأحبائك وأصدقائك: شارك المنشورات، وتحدث مع أصدقائك، واكتشف ما يهمك.',
+  title: 'Vynk',
+  description: 'Vynk — شبكة اجتماعية عربية: منشورات، تعليقات، تفاعلات، ومحادثات.',
   image: `${BASE_PATH}icons/icon-512.png`,
 }
 

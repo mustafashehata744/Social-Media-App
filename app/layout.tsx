@@ -18,8 +18,8 @@ import Bootstrap from './bootstrap'
 import AIChatWidget from '@/components/ai/AIChatWidget'
 
 export const metadata: Metadata = {
-  title: 'Vynk — تواصل مع من تحب',
-  description: 'Vynk — منصة اجتماعية عربية تجمعك بأحبائك وأصدقائك: شارك المنشورات، وتحدث مع أصدقائك، واكتشف ما يهمك.',
+  title: 'Vynk',
+  description: 'Vynk — شبكة اجتماعية عربية: منشورات، تعليقات، تفاعلات، ومحادثات.',
   manifest: '/Social-Media-App/manifest.webmanifest',
   icons: { icon: '/Social-Media-App/icons/icon.svg', apple: '/Social-Media-App/icons/apple-touch-icon.png' },
 }

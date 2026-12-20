@@ -1,7 +1,7 @@
 {
-  "name": "Vynk — تواصل مع من تحب | Vynk",
+  "name": "Vynk",
   "short_name": "Vynk",
-  "description": "منصة اجتماعية عربية للتواصل مع الأصدقاء والأحباء | An Arabic social platform to connect with friends and family",
+  "description": "شبكة اجتماعية عربية: منشورات وتفاعلات ومحادثات | An Arabic social network: posts, reactions and messages",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/Social-Media-App/",

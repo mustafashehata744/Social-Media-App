@@ -14,8 +14,8 @@ interface LanguageContextValue {
 const LanguageContext = createContext<LanguageContextValue | null>(null)
 
 const pageText = {
-  ar: { title: 'Vynk — تواصل مع من تحب', description: 'Vynk — منصة اجتماعية عربية تجمعك بأحبائك وأصدقائك' },
-  en: { title: 'Vynk — Connect with your people', description: 'Vynk — a social platform to connect with friends and family' },
+  ar: { title: 'Vynk', description: 'Vynk — شبكة اجتماعية عربية: منشورات، تعليقات، تفاعلات، ومحادثات.' },
+  en: { title: 'Vynk', description: 'Vynk — an Arabic social network: posts, comments, reactions and messages.' },
 }
 
 function applyLanguage(language: UserSettings['language']) {
