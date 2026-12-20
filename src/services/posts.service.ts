@@ -7,7 +7,7 @@ import { apiRequest, apiRequestWithMeta, getApiToken } from '@/lib/api'
 import { areFriends, cacheApiUsers, findUserByHandle, getMutedIds } from './users.service'
 import { isServerMode } from './auth.service'
 import {
-  ensureHostedImage, serverAddComment, serverComments, serverCreatePost, serverDeleteComment,
+  ensureHostedImage, serverAddComment, serverByAuthor, serverComments, serverCreatePost, serverDeleteComment,
   serverDeletePost, serverFeed, serverOnePost, serverReact, serverUpdatePost,
   type ServerCommentRow, type ServerPostRow,
 } from './serverData'
@@ -431,6 +431,23 @@ export function getPostsByGroup(groupId: string): Post[] {
   return posts()
     .filter((post) => post.groupId === groupId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+}
+
+/**
+ * One account's posts for their profile page. On a real account this asks the
+ * server, because the in-memory feed snapshot is empty on a direct page load.
+ */
+export async function listPostsByAuthor(authorId: string, viewerId?: string): Promise<Post[]> {
+  if (!isServerMode()) return getPostsByAuthor(authorId, viewerId)
+  try {
+    const rows = await serverByAuthor(authorId)
+    const posts = rows.map((row) => mapServerPost(row, viewerId))
+    cacheApiUsers(rows.map(serverAuthor))
+    liveFeed = mergeById(liveFeed, posts)
+    return byNewest(posts)
+  } catch {
+    return getPostsByAuthor(authorId, viewerId)
+  }
 }
 
 export function getPostsByAuthor(authorId: string, viewerId?: string): Post[] {

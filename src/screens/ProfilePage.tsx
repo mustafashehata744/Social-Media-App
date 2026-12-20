@@ -12,14 +12,14 @@ import { useDataVersion } from '@/hooks/useDataVersion'
 import { useClickOutside } from '@/hooks/useClickOutside'
 import { relativeTime } from '@/lib/storage'
 import { cn, coverStyle, isImageSource } from '@/lib/utils'
-import { getPostsByAuthor } from '@/services/posts.service'
+import { getPostsByAuthor, listPostsByAuthor } from '@/services/posts.service'
 import { getAchievements } from '@/services/achievements.service'
 import { getUserAnalytics } from '@/services/analytics.service'
 import { usePageMeta } from '@/lib/meta'
 import ReportDialog from '@/components/ui/ReportDialog'
 import ProfileQrDialog from '@/components/profile/ProfileQrDialog'
 import { listStories } from '@/services/stories.service'
-import type { Story } from '@/types'
+import type { Post, Story } from '@/types'
 import {
   areFriends, blockUser, canViewProfile, getFollowerIds, getFollowingIds, getFriends,
   getIncomingRequests, getOutgoingRequests, getUser, isBlocked, isFollowing, isMuted, removeFriend,
@@ -30,14 +30,25 @@ import { getSettingsSync } from '@/services/settings.service'
 
 type Tab = 'posts' | 'photos' | 'friends' | 'about'
 
+/** Stops the profile from re-rendering (and refetching) when nothing changed. */
+function samePostList(a: Post[], b: Post[]): boolean {
+  if (a.length !== b.length) return false
+  return a.every((post, index) => {
+    const other = b[index]
+    return post.id === other.id && post.updatedAt === other.updatedAt
+      && post.commentsCount === other.commentsCount && post.likes?.length === other.likes?.length
+  })
+}
+
 export default function ProfilePage() {
   const { id } = useParams()
   const { user: current } = useAuth()
   const { t, language } = useLanguage()
   const { toast } = useToast()
   const navigate = useNavigate()
-  useDataVersion()
+  const version = useDataVersion()
   const [tab, setTab] = useState<Tab>('posts')
+  const [authorPosts, setAuthorPosts] = useState<Post[]>([])
   const [previewImage, setPreviewImage] = useState<string | null>(null)
   const [highlights, setHighlights] = useState<Story[]>([])
   const [qrOpen, setQrOpen] = useState(false)
@@ -51,6 +62,26 @@ export default function ProfilePage() {
     if (!profileId) return
     listStories().then((all) => setHighlights(all.filter((s) => s.authorId === profileId && s.highlight)))
   }, [profileId])
+
+  const viewerId = current?.id
+  useEffect(() => {
+    if (!profileId) {
+      setAuthorPosts([])
+      return
+    }
+    let alive = true
+    void listPostsByAuthor(profileId, viewerId)
+      .then((list) => {
+        if (!alive) return
+        setAuthorPosts((currentList) => (samePostList(currentList, list) ? currentList : list))
+      })
+      .catch(() => {
+        if (!alive) return
+        const local = getPostsByAuthor(profileId, viewerId)
+        setAuthorPosts((currentList) => (samePostList(currentList, local) ? currentList : local))
+      })
+    return () => { alive = false }
+  }, [profileId, viewerId, version])
 
   const profile = getUser(profileId ?? '')
   usePageMeta(profile ? {
@@ -68,7 +99,7 @@ export default function ProfilePage() {
   const isMe = profile.id === current.id
   const blocked = !isMe && isBlocked(current.id, profile.id)
   const canView = canViewProfile(current.id, profile.id)
-  const myPosts = canView ? getPostsByAuthor(profile.id, current.id) : []
+  const myPosts = canView ? authorPosts : []
   const achievements = getAchievements(profile.id)
   const analytics = isMe ? getUserAnalytics(profile.id) : null
   const earned = achievements.filter((achievement) => achievement.earned)
