@@ -283,3 +283,9 @@ revoke all on function public.vynk_by_author(uuid, int) from public, anon, authe
 grant execute on function public.vynk_by_author(uuid, int) to authenticated;
 
 commit;
+
+-- Photo columns need their own column-level grants (the first pass granted only body/audience).
+begin;
+grant insert (body, audience, image_urls) on public.chat_posts to authenticated;
+grant update (body, image_url, image_urls, audience, updated_at) on public.chat_posts to authenticated;
+commit;
