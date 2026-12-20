@@ -5,6 +5,7 @@ import LanguageToggle from '@/components/ui/LanguageToggle'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import Logo from '@/components/ui/Logo'
 import { useLanguage } from '@/context/LanguageContext'
+import SessionExpiredNotice from '@/components/ui/SessionExpiredNotice'
 import { useServerAuth } from '@/context/ServerAuthContext'
 import { serverConfigured } from '@/lib/supabase'
 
@@ -52,6 +53,7 @@ export default function ServerLoginPage({ entry = false }: { entry?: boolean }) 
           </p>
         </div>
 
+        <SessionExpiredNotice />
         {!serverConfigured && (
           <p className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm font-bold text-amber-700 dark:text-amber-300">
             {t('الحسابات الحقيقية مش متاحة في النسخة دي.', 'Real accounts are not available in this build.')}

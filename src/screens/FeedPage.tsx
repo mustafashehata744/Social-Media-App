@@ -191,7 +191,10 @@ export default function FeedPage() {
       ) : loadError && visible.length === 0 ? (
         <ErrorState
           title={t('تعذّر تحميل المنشورات', 'Could not load posts')}
-          description={loadError.message}
+          description={t(
+            'جرّب تحديث الصفحة. ولو استمرت المشكلة، سجّل خروجك وادخل تاني.',
+            'Try refreshing the page. If it keeps happening, sign out and sign in again.',
+          )}
           retryLabel={t('حاول تاني', 'Try again')}
           onRetry={() => void loadPage(1, true)}
         />

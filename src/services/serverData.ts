@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { announceSessionLost } from '@/lib/session'
 import { pick } from '@/lib/lang'
 import type { ReactionKind } from '@/types'
 
@@ -68,7 +69,12 @@ function client() {
 function fail(kind: ServerErrorKind, error: { message?: string } | null): never {
   const message = (error?.message ?? '').trim()
   if (kind === 'write' || kind === 'read') {
-    if (/row-level security|permission denied|JWT|not authenticated/i.test(message)) throw new ServerError('auth', message)
+    if (/row-level security|permission denied|JWT|not authenticated|session/i.test(message)) {
+      // The account is gone or expired mid-use: sign out instead of showing a
+      // raw server message, so the visitor lands on the login page.
+      announceSessionLost()
+      throw new ServerError('auth', message)
+    }
   }
   throw new ServerError(kind, message)
 }

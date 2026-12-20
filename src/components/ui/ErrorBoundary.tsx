@@ -55,7 +55,9 @@ export default class ErrorBoundary extends Component<Props, State> {
           </p>
           <details className="mt-4 rounded-xl bg-surface-2 p-3 text-start text-xs text-muted">
             <summary className="cursor-pointer font-bold">{text('تفاصيل الخطأ', 'Error details')}</summary>
-            <p dir="ltr" className="mt-2 break-words">{this.state.error.message}</p>
+            {process.env.NODE_ENV !== 'production' && (
+              <p dir="ltr" className="mt-2 break-words">{this.state.error.message}</p>
+            )}
           </details>
           <div className="mt-5 flex gap-2">
             <button className="btn-outline flex-1" onClick={() => window.location.assign('/feed')}>{text('الرئيسية', 'Home')}</button>

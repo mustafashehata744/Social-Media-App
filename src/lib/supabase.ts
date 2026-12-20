@@ -11,7 +11,7 @@ export const serverConfigured = /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url) 
  * Auth only ever runs in the browser, so a throwaway store keeps the build safe.
  */
 const noStore = { getItem: () => null, setItem: () => undefined, removeItem: () => undefined }
-const sessionStore = typeof window === 'undefined' ? noStore : window.sessionStorage
+const sessionStore = typeof window === 'undefined' ? noStore : window.localStorage
 
 export const supabase = serverConfigured ? createClient(url, key, {
   auth: {

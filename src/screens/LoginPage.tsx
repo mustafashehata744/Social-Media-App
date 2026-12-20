@@ -6,6 +6,7 @@ import Spinner from '@/components/ui/Spinner'
 import Avatar from '@/components/ui/Avatar'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
+import SessionExpiredNotice from '@/components/ui/SessionExpiredNotice'
 import { useToast } from '@/context/ToastContext'
 import { emailIsValid } from '@/lib/utils'
 import { seedUsers } from '@/data/seed'
@@ -69,6 +70,8 @@ export default function LoginPage() {
       <div className="mb-7 text-center">
         <h1 className="text-3xl font-extrabold text-ink">{t('سجل دخول على حسابك', 'Sign in to your account')}</h1>
       </div>
+
+      <SessionExpiredNotice />
 
       <div className="card p-6 sm:p-8">
         {error && (
