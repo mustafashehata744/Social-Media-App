@@ -6,7 +6,9 @@ import { firstString, isRecord } from '@/lib/validate'
 import { DEMO_RESET_CODE } from '@/data/demo'
 import { defaultSettings } from '@/data/seed'
 import { KEYS, ensureDB } from './db'
-import { persistCachedApiUser } from './users.service'
+import { cacheApiUsers, persistCachedApiUser } from './users.service'
+import { serverProfile } from './serverData'
+import { serverConfigured, supabase } from '@/lib/supabase'
 import type { Credential, User, UserSettings } from '@/types'
 import { demoAvatars } from '@/lib/assets'
 import {
@@ -98,7 +100,9 @@ export function getCurrentUser(): User | null {
     persistCachedApiUser()
     return getCachedApiUser()
   }
-  return null
+  // A real Vynk account keeps its identity in this cache; the Supabase session
+  // itself lives in session storage and is re-read on every page load.
+  return getCachedApiUser()
 }
 
 function mergeApiUser(apiUser: User, cachedUser: User | null): User {
@@ -116,11 +120,81 @@ export async function login(email: string, password: string): Promise<User> {
   ensureDB()
   if (localCredentialsMatch(email, password)) return loginLocal(email, password)
 
+  if (serverConfigured) return loginWithServer(email, password)
+
   try {
     return await loginWithApi(email, password)
   } catch (error) {
     if (localCredentialsMatch(email, password)) return loginLocal(email, password)
     throw error
+  }
+}
+
+/** The account row Vynk keeps on its own server, as the app's `User`. */
+function serverUser(
+  row: { id: string; display_name: string; username: string | null; bio: string; avatar_url: string | null; location: string; work: string; created_at: string },
+  email: string,
+): User {
+  const previous = getCachedApiUser()
+  const user: User = {
+    id: row.id,
+    name: row.display_name,
+    email,
+    avatar: row.avatar_url ?? '',
+    bio: row.bio ?? '',
+    location: row.location ?? '',
+    work: row.work ?? '',
+    cover: previous?.id === row.id ? previous.cover : 'from-sky-400 via-indigo-500 to-violet-600',
+    joinedAt: row.created_at ?? new Date().toISOString(),
+  }
+  return user
+}
+
+/** Reads the signed-in account's profile from Vynk's server and caches it. */
+export async function loadServerUser(id: string, email: string): Promise<User | null> {
+  const row = await serverProfile(id)
+  if (!row) return null
+  const user = serverUser(row, email)
+  setCachedApiUser(user)
+  cacheApiUsers([user])
+  return user
+}
+
+/** Signs in against Vynk's own Supabase project. */
+export async function loginWithServer(email: string, password: string): Promise<User> {
+  if (!supabase) throw new Error(pick('النسخة دي مش متوصلة بالسيرفر.', 'This build is not connected to the server.'))
+  const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+  if (error) {
+    const message = error.message.toLowerCase()
+    if (message.includes('email not confirmed')) {
+      throw new Error(pick('لازم تأكد بريدك الإلكتروني الأول من اللينك اللي وصلك.', 'Confirm your email from the link we sent first.'))
+    }
+    throw new Error(pick('البريد الإلكتروني أو كلمة المرور غير صحيحة', 'Wrong email or password'))
+  }
+  remove(KEYS.session)
+  const user = await loadServerUser(data.user.id, data.user.email ?? email.trim())
+  if (!user) throw new Error(pick('الحساب موجود بس بروفايله لسه مش جاهز. جرّب تاني بعد لحظة.', 'Your account exists but its profile is not ready yet. Try again in a moment.'))
+  return user
+}
+
+/**
+ * Re-reads the stored Supabase session on start-up. Returns the signed-in person,
+ * or null when this browser has no real account (the demo keeps its own session).
+ */
+export async function restoreServerSession(): Promise<User | null> {
+  if (!supabase) return null
+  if (read<{ userId: string } | null>(KEYS.session, null)) return null
+  const { data } = await supabase.auth.getSession()
+  const session = data.session
+  if (!session?.user) {
+    clearApiSession()
+    return null
+  }
+  try {
+    return await loadServerUser(session.user.id, session.user.email ?? '')
+  } catch {
+    // Offline: keep showing the account we already know instead of logging out.
+    return getCachedApiUser()
   }
 }
 
@@ -139,8 +213,14 @@ export async function loginWithApi(email: string, password: string): Promise<Use
 }
 
 /** True when the active session came from the remote API rather than the local demo data. */
+/** True when the active session is a real account rather than the browser demo. */
 export function isApiMode(): boolean {
-  return !read<{ userId: string } | null>(KEYS.session, null) && !!getApiToken()
+  return !read<{ userId: string } | null>(KEYS.session, null) && !!getCachedApiUser()
+}
+
+/** True when that real account lives on Vynk's own Supabase project. */
+export function isServerMode(): boolean {
+  return serverConfigured && isApiMode()
 }
 
 export async function loginLocal(email: string, password: string): Promise<User> {
@@ -183,7 +263,62 @@ export async function register(input: RegisterInput): Promise<User> {
   }
   if (input.password !== input.confirmPassword) throw new Error(pick('تأكيد كلمة المرور غير مطابق', 'Passwords do not match'))
 
+  if (serverConfigured) return registerWithServer(input)
   return registerWithApi(input)
+}
+
+/** Creates a real account on Vynk's own server. */
+export async function registerWithServer(input: RegisterInput): Promise<User> {
+  if (!supabase) throw new Error(pick('النسخة دي مش متوصلة بالسيرفر.', 'This build is not connected to the server.'))
+  const name = input.name.trim()
+  const username = (input.username || name).trim().toLowerCase()
+  const email = input.email.trim().toLowerCase()
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password: input.password,
+    options: {
+      data: {
+        display_name: name,
+        username,
+        date_of_birth: input.dateOfBirth ?? '',
+        gender: input.gender ?? '',
+      },
+    },
+  })
+  if (error) {
+    const message = error.message.toLowerCase()
+    if (message.includes('already registered') || message.includes('already been registered')) {
+      throw new Error(pick('هذا البريد الإلكتروني مستخدم بالفعل', 'This email is already in use'))
+    }
+    if (message.includes('password')) {
+      throw new Error(pick('كلمة المرور ضعيفة. استخدم ٨ أحرف على الأقل فيها حرف كبير وصغير ورقم ورمز.', 'Weak password. Use 8+ characters with uppercase, lowercase, a number and a symbol.'))
+    }
+    if (message.includes('database error')) {
+      throw new Error(pick('اسم المستخدم ده محجوز، جرّب اسم تاني.', 'That username is taken, try another one.'))
+    }
+    throw new Error(error.message)
+  }
+  if (!data.session || !data.user) {
+    throw new Error(pick('الحساب اتكريت. افتح اللينك اللي وصلك على البريد عشان تفعّله.', 'Account created. Open the link we emailed you to activate it.'))
+  }
+  remove(KEYS.session)
+  const user = await loadServerUser(data.user.id, data.user.email ?? email)
+  if (user) return user
+  // The profile row is created by a trigger; build the same shape if it is not back yet.
+  const fallback: User = {
+    id: data.user.id,
+    name,
+    email,
+    avatar: '',
+    bio: '',
+    location: '',
+    work: '',
+    cover: 'from-sky-400 via-indigo-500 to-violet-600',
+    joinedAt: new Date().toISOString(),
+  }
+  setCachedApiUser(fallback)
+  cacheApiUsers([fallback])
+  return fallback
 }
 
 /** Registers against the remote API. Exported for direct API-path tests. */
@@ -284,6 +419,8 @@ export function resetPassword(email: string, code: string, newPassword: string):
 }
 
 export function logout(): void {
+  // Local scope only: signing out of a real account must never touch the demo data.
+  if (supabase) void supabase.auth.signOut({ scope: 'local' })
   clearApiSession()
   remove(KEYS.session)
 }

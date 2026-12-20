@@ -24,10 +24,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { syncWithSettings } = useTheme()
 
   useEffect(() => {
+    let alive = true
     const current = authService.getCurrentUser()
-    setUser(current)
-    if (current) syncWithSettings(getSettingsSync(current.id))
-    setLoading(false)
+    if (current) {
+      setUser(current)
+      syncWithSettings(getSettingsSync(current.id))
+      setLoading(false)
+      return () => { alive = false }
+    }
+    // A real account keeps its session in Supabase; read it before deciding the
+    // visitor is signed out, so a page reload never flashes the login screen.
+    void authService.restoreServerSession()
+      .then((restored) => {
+        if (!alive) return
+        if (restored) {
+          setUser(restored)
+          syncWithSettings(getSettingsSync(restored.id))
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => { if (alive) setLoading(false) })
+    return () => { alive = false }
   }, [syncWithSettings])
 
   const login = useCallback(async (email: string, password: string) => {

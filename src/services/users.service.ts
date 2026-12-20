@@ -1,6 +1,8 @@
 import { pick } from '@/lib/lang'
 import { delay, read, uid, write } from '@/lib/storage'
 import { getCachedApiUser, setCachedApiUser } from '@/lib/api'
+import { ensureHostedImage, serverUpdateProfile } from './serverData'
+import { serverConfigured } from '@/lib/supabase'
 import { KEYS, ensureDB } from './db'
 import { pushNotification } from './notifications.service'
 import { getSettingsSync } from './settings.service'
@@ -85,12 +87,36 @@ export function cacheApiUsers(apiUsers: User[]): void {
   if (changed) write(KEYS.users, users)
 }
 
+/** True when the signed-in person is a real Vynk account rather than the browser demo. */
+function realAccount(): boolean {
+  return serverConfigured && !!getCachedApiUser() && read<{ userId: string } | null>(KEYS.session, null) === null
+}
+
+/** Pushes a profile edit to Vynk's server, uploading a new photo if one was picked. */
+async function syncProfile(user: User): Promise<User> {
+  if (!realAccount()) return user
+  const avatarUrl = user.avatar ? await ensureHostedImage(user.avatar, 'avatars') : undefined
+  await serverUpdateProfile({
+    displayName: user.name,
+    bio: user.bio,
+    avatarUrl,
+    location: user.location,
+    work: user.work,
+  })
+  if (avatarUrl && avatarUrl !== user.avatar) {
+    const hosted = { ...user, avatar: avatarUrl }
+    setCachedApiUser(hosted)
+    return hosted
+  }
+  return user
+}
+
 export async function updateUser(id: string, patch: Partial<User>): Promise<User> {
   ensureDB()
   await delay(450)
   const apiUser = getCachedApiUser()
   if (apiUser?.id === id) {
-    const updated = { ...apiUser, ...patch, id }
+    const updated = await syncProfile({ ...apiUser, ...patch, id })
     setCachedApiUser(updated)
     // Persist the edit outside the session cache so logging out does not erase it.
     const users = read<User[]>(KEYS.users, [])

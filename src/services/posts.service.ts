@@ -5,6 +5,12 @@ import { pushNotification } from './notifications.service'
 import type { Comment, Poll, Post, PostPrivacy, ReactionKind, Report, User } from '@/types'
 import { apiRequest, apiRequestWithMeta, getApiToken } from '@/lib/api'
 import { areFriends, cacheApiUsers, findUserByHandle, getMutedIds } from './users.service'
+import { isServerMode } from './auth.service'
+import {
+  ensureHostedImage, serverAddComment, serverComments, serverCreatePost, serverDeleteComment,
+  serverDeletePost, serverFeed, serverOnePost, serverReact, serverUpdatePost,
+  type ServerCommentRow, type ServerPostRow,
+} from './serverData'
 import { isHiddenByModeration } from '@/lib/moderation'
 import { extractMentions, extractTags } from '@/lib/utils'
 import { reactionMeta } from '@/lib/reactions'
@@ -103,8 +109,186 @@ function cacheApiPosts(apiPosts: Post[]): void {
   if (changed) writeSilently(KEYS.posts, [...byId.values()])
 }
 
+/**
+ * Posts that live on Vynk's own server carry this prefix, so every action can tell
+ * a real post from a browser-demo one without another round trip.
+ */
+export const SERVER_POST_PREFIX = 'sv:'
+const SERVER_COMMENT_PREFIX = 'svc:'
+
+function isServerPostId(id: string): boolean {
+  return id.startsWith(SERVER_POST_PREFIX)
+}
+
+function serverUuid(id: string): string {
+  return id.startsWith(SERVER_POST_PREFIX) ? id.slice(SERVER_POST_PREFIX.length) : id
+}
+
+function commentUuid(id: string): string {
+  return id.startsWith(SERVER_COMMENT_PREFIX) ? id.slice(SERVER_COMMENT_PREFIX.length) : id
+}
+
+/** The last feed the visitor saw, server posts plus the course feed. */
+let liveFeed: Post[] = []
+
+function byNewest(posts: Post[]): Post[] {
+  return [...posts].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+}
+
+/** Adds or replaces posts by id, newest first. */
+function mergeById(current: Post[], incoming: Post[]): Post[] {
+  const byId = new Map(current.map((post) => [post.id, post]))
+  incoming.forEach((post) => byId.set(post.id, post))
+  return byNewest([...byId.values()])
+}
+
+function serverAuthor(row: ServerPostRow): User {
+  return {
+    id: row.author_id,
+    name: row.author_name || pick('عضو في Vynk', 'Vynk member'),
+    email: '',
+    avatar: row.author_avatar ?? '',
+    bio: '',
+    location: '',
+    work: '',
+    cover: 'from-sky-400 via-indigo-500 to-violet-600',
+    joinedAt: row.created_at,
+  }
+}
+
+/**
+ * The server sends counts per reaction, not the people behind them. The app's
+ * reaction row only needs the counts and the viewer's own pick, so the counts are
+ * expanded into stand-in ids that summarise to the same numbers.
+ */
+function reactionsFromCounts(
+  counts: Record<string, number> | null,
+  mine: string | null,
+  viewerId: string | undefined,
+): Record<string, ReactionKind> {
+  const reactions: Record<string, ReactionKind> = {}
+  const remaining = { ...(counts ?? {}) }
+  if (mine && viewerId) {
+    reactions[viewerId] = mine as ReactionKind
+    remaining[mine] = Math.max(0, (remaining[mine] ?? 1) - 1)
+  }
+  Object.entries(remaining).forEach(([kind, count]) => {
+    for (let index = 0; index < count; index += 1) reactions[`sv-r-${kind}-${index}`] = kind as ReactionKind
+  })
+  return reactions
+}
+
+function mapServerPost(row: ServerPostRow, viewerId?: string): Post {
+  const images = row.image_urls ?? []
+  const reactions = reactionsFromCounts(row.reaction_counts, row.my_reaction, viewerId)
+  return {
+    id: SERVER_POST_PREFIX + row.id,
+    authorId: row.author_id,
+    content: row.body,
+    image: images[0],
+    images,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at ?? undefined,
+    likes: Object.keys(reactions),
+    reactions,
+    comments: [],
+    commentsCount: row.comment_count,
+    shares: 0,
+    source: 'api',
+    privacy: row.audience === 'public' ? 'public' : row.audience === 'friends' ? 'friends' : 'only-me',
+  }
+}
+
+function mapServerComment(row: ServerCommentRow): Comment {
+  return {
+    id: SERVER_COMMENT_PREFIX + row.id,
+    postId: SERVER_POST_PREFIX + row.post_id,
+    parentId: row.parent_id ? SERVER_COMMENT_PREFIX + row.parent_id : undefined,
+    authorId: row.author_id,
+    content: row.body,
+    createdAt: row.created_at,
+    likes: [],
+  }
+}
+
+function cacheCommentAuthors(rows: ServerCommentRow[]): void {
+  const people = rows.map((row) => ({
+    id: row.author_id,
+    name: row.author_name || pick('عضو في Vynk', 'Vynk member'),
+    email: '',
+    avatar: row.author_avatar ?? '',
+    bio: '', location: '', work: '',
+    cover: 'from-sky-400 via-indigo-500 to-violet-600',
+    joinedAt: row.created_at,
+  }))
+  cacheApiUsers(people)
+}
+
+/**
+ * Real posts from the Route course API, read through the assistant's worker so the
+ * shared course token never ships in the browser bundle.
+ */
+const WORKER_URL = (process.env.NEXT_PUBLIC_AI_API_URL || '').replace(/\/$/, '')
+
+async function fetchCoursePosts(limit = 12): Promise<Post[]> {
+  if (!WORKER_URL) return []
+  try {
+    const response = await fetch(`${WORKER_URL}/route-feed?page=1&limit=${limit}`, {
+      headers: { Accept: 'application/json' },
+    })
+    if (!response.ok) return []
+    const payload = await response.json() as { data?: unknown; meta?: Record<string, unknown> }
+    const { posts: rawPosts } = parsePostsResponse(payload?.data, payload?.meta)
+    const authors = rawPosts.map(mapApiAuthor).filter((author): author is User => author !== null)
+    cacheApiUsers(authors)
+    const deleted = read<string[]>(KEYS.deletedPosts, [])
+    const mapped = rawPosts
+      .filter((post) => !!post.id && !deleted.includes(post.id))
+      .map(mapApiPost)
+    // Kept locally too, so liking and commenting on a course post works offline-first.
+    cacheApiPosts(mapped)
+    return mapped
+  } catch {
+    return []
+  }
+}
+
+/** Loads one page of the real server feed, with its comments, then the course feed. */
+async function listServerFeedPage(viewerId: string | undefined, page: number, limit: number): Promise<PostsPage> {
+  const before = page === 1 ? null : serverCursor
+  const rows = await serverFeed(limit, before)
+  const posts = rows.map((row) => mapServerPost(row, viewerId))
+  cacheApiUsers(rows.map(serverAuthor))
+  await Promise.all(posts.map(async (post) => {
+    try {
+      const rowsForPost = await serverComments(serverUuid(post.id))
+      cacheCommentAuthors(rowsForPost)
+      post.comments = rowsForPost.map(mapServerComment)
+      post.commentsCount = post.comments.length
+    } catch {
+      // A post whose comments failed still shows; opening it retries nothing.
+    }
+  }))
+  serverCursor = rows.length ? rows[rows.length - 1].created_at : serverCursor
+  if (page === 1) {
+    const course = await fetchCoursePosts()
+    liveFeed = mergeById(posts, course)
+    return { posts: liveFeed, hasMore: rows.length === limit, nextPage: rows.length === limit ? 2 : null }
+  }
+  liveFeed = mergeById(liveFeed, posts)
+  return { posts, hasMore: rows.length === limit, nextPage: rows.length === limit ? page + 1 : null }
+}
+
+let serverCursor: string | null = null
+
+export function getLiveFeed(): Post[] {
+  return liveFeed
+}
+
+/** Every post the visitor could act on right now: demo posts plus the live feed. */
 export async function listPostsPage(viewerId: string | undefined, page = 1, limit = 10): Promise<PostsPage> {
   ensureDB()
+  if (isServerMode()) return listServerFeedPage(viewerId, page, limit)
   const hidden = viewerId ? read<Record<string, string[]>>(KEYS.hiddenPosts, {})[viewerId] ?? [] : []
   const muted = viewerId ? getMutedIds(viewerId) : []
   const localSession = read<{ userId: string } | null>(KEYS.session, null)
@@ -146,6 +330,16 @@ export async function listPostsPage(viewerId: string | undefined, page = 1, limi
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const start = (page - 1) * limit
   const pagePosts = all.slice(start, start + limit)
+  if (page === 1) {
+    // The course feed rides along so the site is never empty, even for a demo account.
+    const course = await fetchCoursePosts()
+    liveFeed = mergeById(pagePosts, course)
+    return {
+      posts: liveFeed,
+      hasMore: start + limit < all.length,
+      nextPage: start + limit < all.length ? page + 1 : null,
+    }
+  }
   return {
     posts: pagePosts,
     hasMore: start + limit < all.length,
@@ -180,7 +374,9 @@ export function getHiddenPostIds(viewerId: string): string[] {
 export function getVisiblePosts(viewerId: string): Post[] {
   const hidden = getHiddenPostIds(viewerId)
   const muted = getMutedIds(viewerId)
-  return posts().filter((post) => !hidden.includes(post.id) && !muted.includes(post.authorId) && canSeePost(post, viewerId))
+  const local = posts().filter((post) => !hidden.includes(post.id) && !muted.includes(post.authorId) && canSeePost(post, viewerId))
+  const extra = liveFeed.filter((post) => !hidden.includes(post.id) && !local.some((item) => item.id === post.id))
+  return byNewest([...local, ...extra])
 }
 
 export async function listPosts(viewerId?: string): Promise<Post[]> {
@@ -189,13 +385,28 @@ export async function listPosts(viewerId?: string): Promise<Post[]> {
 }
 
 export function getPost(id: string): Post | undefined {
-  return posts().find((post) => post.id === id)
+  return liveFeed.find((post) => post.id === id) ?? posts().find((post) => post.id === id)
 }
 
 /** Resolves a shared post by id, walking API pages when necessary. */
 export async function findPostById(id: string): Promise<Post | undefined> {
   const local = getPost(id)
   if (local) return local
+  if (isServerPostId(id)) {
+    try {
+      const row = await serverOnePost(serverUuid(id))
+      if (!row) return undefined
+      const post = mapServerPost(row, undefined)
+      const rows = await serverComments(serverUuid(id))
+      cacheCommentAuthors(rows)
+      post.comments = rows.map(mapServerComment)
+      post.commentsCount = post.comments.length
+      liveFeed = mergeById(liveFeed, [post])
+      return post
+    } catch {
+      return undefined
+    }
+  }
   if (!getApiToken()) return undefined
   for (let page = 1; page <= 10; page += 1) {
     const result = await listPostsPage(undefined, page, 20)
@@ -214,9 +425,10 @@ export function getPostsByGroup(groupId: string): Post[] {
 }
 
 export function getPostsByAuthor(authorId: string, viewerId?: string): Post[] {
-  return posts()
-    .filter((post) => post.authorId === authorId && canSeePost(post, viewerId ?? authorId))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  return byNewest(liveFeed.filter((post) => post.authorId === authorId))
+    .concat(posts()
+      .filter((post) => post.authorId === authorId && canSeePost(post, viewerId ?? authorId))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
 }
 
 export async function createPost(
@@ -234,6 +446,23 @@ export async function createPost(
   const list = images ?? []
   if (!content.trim() && list.length === 0 && !poll && !video) {
     throw new Error(pick('اكتب شيئًا أو أضف صورة قبل النشر', 'Write something or add a photo before posting'))
+  }
+
+  if (isServerMode()) {
+    if (poll) throw new Error(pick('الاستطلاعات لسه مش على السيرفر. انشر بدون استطلاع.', 'Polls are not on the server yet. Post without one.'))
+    if (video) throw new Error(pick('الفيديو لسه مش على السيرفر. انشر صورة أو نص دلوقتي.', 'Video is not on the server yet. Post a photo or text for now.'))
+    if (groupId) throw new Error(pick('الجروبات لسه على النسخة التجريبية. انشر من الفيد الأساسي.', 'Groups are still on the demo version. Post from the main feed.'))
+    const imageUrls: string[] = []
+    for (const image of list) imageUrls.push(await ensureHostedImage(image, 'posts'))
+    const audience: 'public' | 'friends' | 'self' = privacy === 'only-me' ? 'self' : privacy === 'friends' ? 'friends' : 'public'
+    const id = await serverCreatePost({ body: content, imageUrls, audience })
+    const row = await serverOnePost(id)
+    if (!row) throw new Error(pick('المنشور اتنشر بس مش قادر أقراه. حدّث الصفحة.', 'Your post was saved but could not be read back. Refresh the page.'))
+    const post = mapServerPost(row, authorId)
+    cacheApiUsers([serverAuthor(row)])
+    liveFeed = mergeById([post], liveFeed)
+    notifyMentions(post.content, authorId, 'أشار إليك في منشور', '/feed')
+    return post
   }
 
   if (!localSession && getApiToken()) {
@@ -285,6 +514,17 @@ export async function createPost(
 
 export async function updatePost(postId: string, authorId: string, patch: { content: string; images: string[] }): Promise<Post> {
   ensureDB()
+  if (isServerPostId(postId)) {
+    if (!patch.content.trim() && patch.images.length === 0) throw new Error(pick('أضف نصًا أو صورة قبل حفظ التعديلات', 'Add text or a photo before saving'))
+    const imageUrls: string[] = []
+    for (const image of patch.images) imageUrls.push(await ensureHostedImage(image, 'posts'))
+    await serverUpdatePost(serverUuid(postId), { body: patch.content, imageUrls })
+    const row = await serverOnePost(serverUuid(postId))
+    if (!row) throw new Error(pick('مش قادر أقرا المنشور بعد التعديل.', 'Could not read the post after editing.'))
+    const updated = mapServerPost(row, authorId)
+    liveFeed = mergeById(liveFeed, [updated])
+    return updated
+  }
   await delay(300)
   const all = posts()
   const post = all.find((item) => item.id === postId)
@@ -341,6 +581,17 @@ export async function updateComment(postId: string, commentId: string, authorId:
 
 export async function deleteComment(postId: string, commentId: string, authorId: string): Promise<void> {
   ensureDB()
+  if (isServerPostId(postId)) {
+    await serverDeleteComment(commentUuid(commentId))
+    const rows = await serverComments(serverUuid(postId))
+    const post = liveFeed.find((item) => item.id === postId)
+    if (post) {
+      post.comments = rows.map(mapServerComment)
+      post.commentsCount = post.comments.length
+      liveFeed = mergeById(liveFeed, [post])
+    }
+    return
+  }
   await delay(180)
   const all = posts()
   const post = all.find((item) => item.id === postId)
@@ -353,6 +604,16 @@ export async function deleteComment(postId: string, commentId: string, authorId:
 
 export async function setReaction(postId: string, userId: string, reaction: ReactionKind | null): Promise<Post> {
   ensureDB()
+  if (isServerPostId(postId)) {
+    await serverReact(serverUuid(postId), reaction)
+    const row = await serverOnePost(serverUuid(postId))
+    if (!row) throw new Error(pick('المنشور غير موجود', 'Post not found'))
+    const post = mapServerPost(row, userId)
+    const known = liveFeed.find((item) => item.id === postId)
+    if (known) post.comments = known.comments
+    liveFeed = mergeById(liveFeed, [post])
+    return post
+  }
   await delay(120)
   const all = posts()
   const post = all.find((item) => item.id === postId)
@@ -398,6 +659,24 @@ export async function addComment(
 ): Promise<Comment> {
   ensureDB()
   if (!content.trim() && !audio) throw new Error(pick('لا يمكن أن يكون التعليق فارغًا', 'A comment cannot be empty'))
+  if (isServerPostId(postId)) {
+    if (audio) throw new Error(pick('التعليقات الصوتية لسه على النسخة التجريبية.', 'Voice comments are still on the demo version.'))
+    await serverAddComment(serverUuid(postId), content, parentId ? commentUuid(parentId) : undefined)
+    const rows = await serverComments(serverUuid(postId))
+    cacheCommentAuthors(rows)
+    const post = liveFeed.find((item) => item.id === postId)
+    const mapped = rows.map(mapServerComment)
+    if (post) {
+      post.comments = mapped
+      post.commentsCount = mapped.length
+      liveFeed = mergeById(liveFeed, [post])
+    }
+    const mine = [...mapped].reverse().find((comment) => comment.authorId === authorId && comment.content === content.trim())
+    return mine ?? {
+      id: SERVER_COMMENT_PREFIX + Date.now().toString(36), postId, parentId, authorId,
+      content: content.trim(), createdAt: new Date().toISOString(), likes: [],
+    }
+  }
   if (audio && audio.dataUrl.length > 2_000_000) throw new Error(pick('التسجيل طويل أوي، جرّب تسجيل أقصر', 'That recording is too long, try a shorter one'))
   await delay(280)
   const all = posts()
@@ -424,6 +703,7 @@ export async function addComment(
 
 export async function toggleCommentLike(postId: string, commentId: string, userId: string): Promise<void> {
   ensureDB()
+  if (isServerPostId(postId)) return
   const all = posts()
   const post = all.find((item) => item.id === postId)
   const comment = post?.comments.find((item) => item.id === commentId)
@@ -436,6 +716,11 @@ export async function toggleCommentLike(postId: string, commentId: string, userI
 
 export async function sharePost(postId: string, userId: string): Promise<Post> {
   ensureDB()
+  if (isServerPostId(postId)) {
+    const known = liveFeed.find((post) => post.id === postId)
+    if (!known) throw new Error(pick('المنشور غير موجود', 'Post not found'))
+    return known
+  }
   await delay(220)
   const all = posts()
   const post = all.find((item) => item.id === postId)
@@ -453,6 +738,11 @@ export async function sharePost(postId: string, userId: string): Promise<Post> {
 
 export async function deletePost(postId: string, authorId: string): Promise<void> {
   ensureDB()
+  if (isServerPostId(postId)) {
+    await serverDeletePost(serverUuid(postId))
+    liveFeed = liveFeed.filter((post) => post.id !== postId)
+    return
+  }
   await delay(300)
   const all = posts()
   const post = all.find((item) => item.id === postId)
@@ -480,8 +770,23 @@ export function isBookmarked(postId: string, userId: string): boolean {
   return !!getPost(postId)?.bookmarkedBy?.includes(userId)
 }
 
+/** Bookmarks on real server posts live in this browser only, like the demo's own. */
+const SERVER_BOOKMARKS_KEY = 'server-bookmarks'
+
+function serverBookmarks(userId: string): string[] {
+  return read<Record<string, string[]>>(SERVER_BOOKMARKS_KEY, {})[userId] ?? []
+}
+
 export async function toggleBookmark(postId: string, userId: string): Promise<boolean> {
   ensureDB()
+  if (isServerPostId(postId)) {
+    const all = read<Record<string, string[]>>(SERVER_BOOKMARKS_KEY, {})
+    const mine = all[userId] ?? []
+    const next = mine.includes(postId) ? mine.filter((id) => id !== postId) : [...mine, postId]
+    all[userId] = next
+    write(SERVER_BOOKMARKS_KEY, all)
+    return next.includes(postId)
+  }
   const all = posts()
   const post = all.find((item) => item.id === postId)
   if (!post) throw new Error(pick('المنشور غير موجود', 'Post not found'))
@@ -495,9 +800,11 @@ export async function toggleBookmark(postId: string, userId: string): Promise<bo
 }
 
 export function getBookmarkedPosts(userId: string): Post[] {
-  return posts()
+  const saved = new Set(serverBookmarks(userId))
+  const local = posts()
     .filter((post) => post.bookmarkedBy?.includes(userId))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const live = liveFeed.filter((post) => saved.has(post.id))
+  return byNewest([...local, ...live])
 }
 
 // --- Polls -------------------------------------------------------------------

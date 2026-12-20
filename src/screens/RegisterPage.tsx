@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { AlertCircle, UserPlus } from 'lucide-react'
 import PasswordInput from '@/components/ui/PasswordInput'
 import Spinner from '@/components/ui/Spinner'
@@ -7,6 +7,8 @@ import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { useToast } from '@/context/ToastContext'
 import { emailIsValid } from '@/lib/utils'
+import { serverConfigured } from '@/lib/supabase'
+import { BASE_PATH } from '@/lib/env'
 
 type Field = 'name' | 'username' | 'email' | 'password' | 'confirmPassword' | 'dateOfBirth' | 'gender'
 type Errors = Partial<Record<Field, string>>
@@ -15,7 +17,6 @@ export default function RegisterPage() {
   const { register } = useAuth()
   const { t } = useLanguage()
   const { toast } = useToast()
-  const navigate = useNavigate()
   const [form, setForm] = useState({
     name: '',
     username: '',
@@ -74,8 +75,10 @@ export default function RegisterPage() {
         dateOfBirth: form.dateOfBirth,
         gender: form.gender,
       })
-      toast('تم إنشاء حساب الديمو')
-      navigate('/feed', { replace: true })
+      toast(serverConfigured ? t('تم إنشاء حسابك', 'Your account is ready') : 'تم إنشاء حساب الديمو')
+      // A full load, not a client-side push: the session was just created, and the
+      // static export's first paint after sign-up must be the feed, not a blank page.
+      window.location.assign(`${BASE_PATH}feed/`)
     } catch (err) {
       setServerError((err as Error).message)
     } finally {
@@ -86,8 +89,14 @@ export default function RegisterPage() {
   return (
     <div>
       <div className="mb-7 text-center">
-        <h1 className="text-3xl font-extrabold text-ink">{t('حساب ديمو جديد', 'A new demo account')}</h1>
-        <p className="mt-2 text-sm text-muted">{t('الحساب بيتحفظ في المتصفح ده بس، زي كل بيانات التطبيق.', 'This account is stored in this browser, like the rest of the app’s data.')}</p>
+        <h1 className="text-3xl font-extrabold text-ink">
+          {serverConfigured ? t('حساب جديد على Vynk', 'A new Vynk account') : t('حساب ديمو جديد', 'A new demo account')}
+        </h1>
+        <p className="mt-2 text-sm text-muted">
+          {serverConfigured
+            ? t('الحساب بيتحفظ على السيرفر، فتقدر تدخل بيه من أي موبايل أو متصفح.', 'Your account lives on the server, so you can sign in from any phone or browser.')
+            : t('الحساب بيتحفظ في المتصفح ده بس، زي كل بيانات التطبيق.', 'This account is stored in this browser, like the rest of the app’s data.')}
+        </p>
       </div>
 
       <div className="card p-6 sm:p-8">
@@ -194,8 +203,14 @@ export default function RegisterPage() {
           </div>
 
           <div className="rounded-xl bg-primary-soft/60 p-3 text-xs leading-relaxed text-muted">
-            <p className="font-bold text-primary">{t('بياناتك على جهازك', 'Your data stays on your device')}</p>
-            <p className="mt-1">{t('سيتم إنشاء الحساب وإرسال بياناتك إلى API بالطريقة الرسمية.', 'Your account will be created through the API using the required fields.')}</p>
+            <p className="font-bold text-primary">
+              {serverConfigured ? t('حساب حقيقي على السيرفر', 'A real account on the server') : t('بياناتك على جهازك', 'Your data stays on your device')}
+            </p>
+            <p className="mt-1">
+              {serverConfigured
+                ? t('بعد ما تعمل الحساب هتقدر تنشر وتعلّق والناس تشوفك من أي جهاز.', 'Once you sign up you can post and comment, and people see it from any device.')
+                : t('سيتم إنشاء الحساب وإرسال بياناتك إلى API بالطريقة الرسمية.', 'Your account will be created through the API using the required fields.')}
+            </p>
           </div>
 
           <button type="submit" className="btn-primary w-full py-3" disabled={loading}>
