@@ -268,9 +268,10 @@ let courseAuthorRestorePromise: Promise<void> | null = null
 async function restoreCachedCourseAuthors(): Promise<void> {
   if (!WORKER_URL || read<boolean>(KEYS.courseAuthorsRestored, false)) return
   if (courseAuthorRestorePromise) return courseAuthorRestorePromise
-  const pendingIds = new Set(read<Post[]>(KEYS.posts, [])
+  const pendingPosts = read<Post[]>(KEYS.posts, [])
     .filter((post) => isCoursePost(post) && post.authorId.startsWith('course-author:'))
-    .map((post) => post.id))
+  const pendingIds = new Set(pendingPosts.map((post) => post.id))
+  const pendingTimes = new Map(pendingPosts.map((post) => [post.id, Date.parse(post.createdAt)]))
   if (pendingIds.size === 0) return
 
   courseAuthorRestorePromise = (async () => {
@@ -297,6 +298,9 @@ async function restoreCachedCourseAuthors(): Promise<void> {
       })
       restoreCachedCoursePostData(relevantPosts).forEach((id) => pendingIds.delete(id))
       if (rawPosts.length === 0) break
+      const pendingDates = [...pendingIds].map((id) => pendingTimes.get(id) ?? Number.NaN).filter(Number.isFinite)
+      const pageDates = rawPosts.map((post) => Date.parse(post.createdAt)).filter(Number.isFinite)
+      if (pendingDates.length && pageDates.length && Math.min(...pageDates) < Math.min(...pendingDates)) break
     }
     writeSilently(KEYS.courseAuthorsRestored, true)
   })()
