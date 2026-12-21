@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { pick } from '@/lib/lang'
+import { BASE_PATH } from '@/lib/env'
 
 /**
  * The crash screen sits above the language provider, so it reads the language the
@@ -60,7 +61,7 @@ export default class ErrorBoundary extends Component<Props, State> {
             )}
           </details>
           <div className="mt-5 flex gap-2">
-            <button className="btn-outline flex-1" onClick={() => window.location.assign('/feed')}>{text('الرئيسية', 'Home')}</button>
+            <button className="btn-outline flex-1" onClick={() => window.location.assign(`${BASE_PATH}feed/`)}>{text('الرئيسية', 'Home')}</button>
             <button className="btn-primary flex-1" onClick={this.reset}><RefreshCw size={16} /> {text('إعادة المحاولة', 'Try again')}</button>
           </div>
         </div>

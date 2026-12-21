@@ -20,6 +20,19 @@ test.describe('critical journeys', () => {
     expect(session).toBeNull()
   })
 
+  test('keeps the sign-in page reachable while the browser demo is open', async ({ page }) => {
+    // A visitor who tried the demo keeps that session in this browser. It is not
+    // an account, so the sign-in page must still open instead of bouncing to the feed.
+    await page.addInitScript(() => {
+      localStorage.setItem('vynk:session', JSON.stringify({ userId: 'u1', loginAt: new Date().toISOString() }))
+    })
+    await page.goto('login/', { waitUntil: 'networkidle' })
+    await page.waitForTimeout(800)
+    await expect(page).toHaveURL(/login\//)
+    await expect(page.locator('input[type="email"]')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'تسجيل الدخول' })).toBeVisible()
+  })
+
   test('publishes a post that shows up in the feed', async ({ page }) => {
     await openAs(page, 'u1')
     const text = unique('منشور فحص')

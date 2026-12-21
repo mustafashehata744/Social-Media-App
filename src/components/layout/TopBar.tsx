@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
-import { Bell, Bookmark, CalendarDays, FileText, History, Home, LogOut, MessageCircle, Moon, Settings, ShieldCheck, Store, Sun, Users, UserRound } from 'lucide-react'
+import { Bell, Bookmark, CalendarDays, FileText, History, Home, LogIn, LogOut, MessageCircle, Moon, Settings, ShieldCheck, Store, Sun, Users, UserRound } from 'lucide-react'
 import Logo from '@/components/ui/Logo'
 import Avatar from '@/components/ui/Avatar'
 import CommandPalette from '@/components/ui/CommandPalette'
@@ -13,6 +13,7 @@ import { unreadMessagesCount } from '@/services/messages.service'
 import { useDataVersion } from '@/hooks/useDataVersion'
 import { cn } from '@/lib/utils'
 import { isModerator } from '@/services/moderation.service'
+import { isServerMode } from '@/services/auth.service'
 
 const links = [
   { to: '/feed', icon: Home, label: ['الرئيسية', 'Home'] },
@@ -111,6 +112,9 @@ export default function TopBar() {
                   onClick={() => { setMenuOpen(false); toggleTheme() }}
                 />
                 <MenuItem icon={Settings} label={t('الإعدادات', 'Settings')} onClick={() => { setMenuOpen(false); navigate('/settings') }} />
+                {!isServerMode() && (
+                  <MenuItem icon={LogIn} label={t('تسجيل الدخول بحساب حقيقي', 'Sign in with a real account')} onClick={() => { setMenuOpen(false); navigate('/login') }} />
+                )}
                 <MenuItem icon={LogOut} label={t('تسجيل الخروج', 'Sign out')} danger onClick={() => { setMenuOpen(false); logout(); navigate('/login') }} />
               </div>
             </div>
