@@ -6,7 +6,6 @@ import EmptyState from '@/components/ui/EmptyState'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { useToast } from '@/context/ToastContext'
-import { useAppMode } from '@/hooks/useAppMode'
 import { useDataVersion } from '@/hooks/useDataVersion'
 import { relativeTime } from '@/lib/storage'
 import { cn } from '@/lib/utils'
@@ -15,6 +14,7 @@ import {
   getUser, rejectFriendRequest, removeFriend, searchUsers, sendFriendRequest,
 } from '@/services/users.service'
 import { getOrCreateConversation } from '@/services/messages.service'
+import { isServerMode } from '@/services/auth.service'
 import { personToUser, refreshServerFriends, searchServerPeople, serverPeople } from '@/services/friends.server'
 
 type Tab = 'incoming' | 'friends' | 'suggestions' | 'outgoing'
@@ -28,7 +28,7 @@ export default function FriendsPage() {
   const version = useDataVersion()
   const [tab, setTab] = useState<Tab>('incoming')
   const [query, setQuery] = useState(params.get('q') ?? '')
-  const server = useAppMode() === 'server'
+  const server = isServerMode()
 
   // A real account's friends and requests live on the server; the demo reads its store.
   useEffect(() => {
