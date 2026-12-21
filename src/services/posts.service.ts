@@ -239,6 +239,74 @@ function cacheCommentAuthors(rows: ServerCommentRow[]): void {
  */
 const WORKER_URL = (process.env.NEXT_PUBLIC_AI_API_URL || '').replace(/\/$/, '')
 
+export function restoreCachedCoursePostData(apiPosts: ApiPost[]): string[] {
+  if (apiPosts.length === 0) return []
+  const freshById = new Map(apiPosts.map((apiPost) => [apiPost.id, mapApiPost(apiPost)]))
+  const stored = read<Post[]>(KEYS.posts, [])
+  let changed = false
+  const restoredIds: string[] = []
+  const updated = stored.map((post) => {
+    if (!isCoursePost(post) || !post.authorId.startsWith('course-author:')) return post
+    const fresh = freshById.get(post.id)
+    if (!fresh?.authorId) return post
+    restoredIds.push(post.id)
+    changed = true
+    return {
+      ...post,
+      authorId: fresh.authorId,
+      image: fresh.image,
+      images: fresh.images,
+      video: fresh.video,
+    }
+  })
+  if (changed) writeSilently(KEYS.posts, updated)
+  return restoredIds
+}
+
+let courseAuthorRestorePromise: Promise<void> | null = null
+
+async function restoreCachedCourseAuthors(): Promise<void> {
+  if (!WORKER_URL || read<boolean>(KEYS.courseAuthorsRestored, false)) return
+  if (courseAuthorRestorePromise) return courseAuthorRestorePromise
+  const pendingIds = new Set(read<Post[]>(KEYS.posts, [])
+    .filter((post) => isCoursePost(post) && post.authorId.startsWith('course-author:'))
+    .map((post) => post.id))
+  if (pendingIds.size === 0) return
+
+  courseAuthorRestorePromise = (async () => {
+    for (let page = 1; page <= 20 && pendingIds.size > 0; page += 1) {
+      let response: Response
+      try {
+        response = await fetch(`${WORKER_URL}/route-feed?page=${page}&limit=30`, {
+          headers: { Accept: 'application/json' },
+        })
+      } catch {
+        return
+      }
+      if (!response.ok) return
+      let rawPosts: ApiPost[]
+      try {
+        const payload = await response.json() as { data?: unknown; meta?: Record<string, unknown> }
+        rawPosts = parsePostsResponse(payload?.data, payload?.meta).posts
+      } catch {
+        return
+      }
+      const relevantPosts = rawPosts.filter((post) => pendingIds.has(post.id) && !!post.authorId)
+      cacheApiUsers(relevantPosts.map(mapApiAuthor).filter((author): author is User => author !== null), {
+        restoreRedactedCourseUsers: true,
+      })
+      restoreCachedCoursePostData(relevantPosts).forEach((id) => pendingIds.delete(id))
+      if (rawPosts.length === 0) break
+    }
+    writeSilently(KEYS.courseAuthorsRestored, true)
+  })()
+  try {
+    await courseAuthorRestorePromise
+  } finally {
+    courseAuthorRestorePromise = null
+  }
+}
+
 async function fetchCoursePosts(limit = 12): Promise<Post[]> {
   if (!WORKER_URL) return []
   try {
@@ -256,6 +324,7 @@ async function fetchCoursePosts(limit = 12): Promise<Post[]> {
       .map(mapApiPost)
     // Kept locally too, so liking and commenting on a course post works offline-first.
     cacheApiPosts(mapped)
+    await restoreCachedCourseAuthors()
     return mapped
   } catch {
     return []
@@ -342,11 +411,14 @@ export async function listPostsPage(viewerId: string | undefined, page = 1, limi
   if (page === 1) {
     // The course feed rides along so the site is never empty, even for a demo account.
     const course = await fetchCoursePosts()
-    liveFeed = mergeById(pagePosts, course)
+    const refreshed = posts().filter((post) => !hidden.includes(post.id) && !muted.includes(post.authorId) && canSeePost(post, viewerId))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    const refreshedPagePosts = refreshed.slice(start, start + limit)
+    liveFeed = mergeById(refreshedPagePosts, course)
     return {
       posts: liveFeed,
-      hasMore: start + limit < all.length,
-      nextPage: start + limit < all.length ? page + 1 : null,
+      hasMore: start + limit < refreshed.length,
+      nextPage: start + limit < refreshed.length ? page + 1 : null,
     }
   }
   return {

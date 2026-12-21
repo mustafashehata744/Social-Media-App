@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { resetDB } from './db'
+import { resetDB, KEYS } from './db'
+import { write } from '@/lib/storage'
+import type { ApiPost } from './posts.api'
 import {
-  addComment, createPost, deleteComment, deletePost, getPost, getTrendingTags, listPostsPage, setReaction, sharePost,
+  addComment, createPost, deleteComment, deletePost, getPost, getTrendingTags, listPostsPage, restoreCachedCoursePostData, setReaction, sharePost,
 } from './posts.service'
 import { listNotifications } from './notifications.service'
 import { setApiToken } from '@/lib/api'
@@ -13,6 +15,44 @@ beforeEach(() => {
 })
 
 describe('posts.service', () => {
+  it('restores cached Route author and media fields without replacing local interactions', () => {
+    const cached = {
+      id: 'route-post-1',
+      authorId: 'course-author:route-post-1',
+      content: 'cached post',
+      images: [],
+      createdAt: '2026-12-20T00:00:00.000Z',
+      likes: ['course-like:route-post-1:0'],
+      comments: [{ id: 'local-comment', postId: 'route-post-1', authorId: 'course-comment:local-comment', content: 'hello', createdAt: '2026-12-20T00:00:00.000Z', likes: [] }],
+      shares: 0,
+      source: 'api' as const,
+    }
+    write(KEYS.posts, [cached])
+    const apiPost: ApiPost = {
+      id: 'route-post-1',
+      authorId: 'route-author-1',
+      author: {
+        id: 'route-author-1', name: 'Route Author', email: '', avatar: 'https://example.com/avatar.jpg',
+        bio: '', location: '', work: '',
+      },
+      content: 'cached post',
+      images: ['https://example.com/photo.jpg'],
+      createdAt: '2026-12-20T00:00:00.000Z',
+      likes: [],
+      comments: [],
+      shares: 0,
+    }
+
+    expect(restoreCachedCoursePostData([apiPost])).toEqual(['route-post-1'])
+    expect(getPost('route-post-1')).toMatchObject({
+      authorId: 'route-author-1',
+      image: 'https://example.com/photo.jpg',
+      images: ['https://example.com/photo.jpg'],
+      likes: ['course-like:route-post-1:0'],
+      comments: [{ id: 'local-comment', authorId: 'course-comment:local-comment' }],
+    })
+  })
+
   it('creates a post and rejects an empty one', async () => {
     const post = await createPost('u_test', 'hello')
     expect(getPost(post.id)?.content).toBe('hello')

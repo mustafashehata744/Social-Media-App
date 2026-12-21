@@ -40,6 +40,7 @@ export const KEYS = {
   moderationActions: 'moderation-actions',
   settings: 'settings',
   session: 'session',
+  courseAuthorsRestored: 'course-authors-restored',
 } as const
 
 let initialized = false
