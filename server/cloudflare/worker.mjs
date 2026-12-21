@@ -204,25 +204,112 @@ async function routeToken(env) {
   return routeSignIn(env)
 }
 
+function safeCourseFeedResponse(payload, status, origin) {
+  return Response.json(payload, {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Access-Control-Allow-Origin': origin,
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      Vary: 'Origin',
+      'Cache-Control': 'private, no-store',
+      'Cloudflare-CDN-Cache-Control': 'no-store',
+    },
+  })
+}
+
+function isRecord(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function safeString(value, keys) {
+  for (const key of keys) {
+    if (typeof value?.[key] === 'string' && value[key]) return value[key]
+    if (typeof value?.[key] === 'number' && Number.isFinite(value[key])) return String(value[key])
+  }
+  return ''
+}
+
+function safeCount(value, keys, fallback = 0) {
+  for (const key of keys) {
+    const candidate = value?.[key]
+    const number = typeof candidate === 'number' ? candidate : typeof candidate === 'string' ? Number(candidate) : NaN
+    if (Number.isFinite(number) && number >= 0) return Math.min(Math.floor(number), 1000)
+  }
+  return fallback
+}
+
+function placeholderIds(prefix, count) {
+  return Array.from({ length: Math.min(Math.max(0, count), 1000) }, (_, index) => `${prefix}-${index + 1}`)
+}
+
+function sanitizeCourseComment(comment, postId, index) {
+  if (!isRecord(comment)) return null
+  const content = safeString(comment, ['content', 'text', 'body'])
+  if (!content) return null
+  const id = safeString(comment, ['_id', 'id']) || `course-comment-${index + 1}`
+  const rawLikes = Array.isArray(comment.likes) ? comment.likes.length : 0
+  const likesCount = safeCount(comment, ['likesCount', 'likes_count'], rawLikes)
+  return {
+    _id: id,
+    postId,
+    content,
+    createdAt: safeString(comment, ['createdAt', 'created_at']),
+    likes: placeholderIds('course-comment-like', likesCount),
+  }
+}
+
+function sanitizeCoursePost(post) {
+  if (!isRecord(post)) return null
+  const id = safeString(post, ['_id', 'id'])
+  if (!id) return null
+  let rawComments = Array.isArray(post.comments) ? post.comments : []
+  if (!rawComments.length && isRecord(post.topComment)) rawComments = [post.topComment]
+  const comments = rawComments
+    .slice(0, 50)
+    .map((comment, index) => sanitizeCourseComment(comment, id, index))
+    .filter(Boolean)
+  const rawLikes = Array.isArray(post.likes) ? post.likes.length : 0
+  const likesCount = safeCount(post, ['likesCount', 'likes_count'], rawLikes)
+  const commentsCount = safeCount(post, ['commentsCount', 'commentCount', 'comments_count'], comments.length)
+  const sharesCount = safeCount(post, ['sharesCount', 'shareCount', 'shares_count', 'shares'], 0)
+  return {
+    _id: id,
+    body: safeString(post, ['body', 'content', 'text']),
+    createdAt: safeString(post, ['createdAt', 'created_at']),
+    likes: placeholderIds('course-like', likesCount),
+    comments,
+    commentsCount,
+    sharesCount,
+  }
+}
+
+function sanitizeCourseMeta(...sources) {
+  const meta = {}
+  for (const source of sources) {
+    if (!isRecord(source)) continue
+    for (const key of ['page', 'pages', 'totalPages', 'nextPage']) {
+      if (meta[key] === undefined && (source[key] === null || (typeof source[key] === 'number' && Number.isFinite(source[key])))) {
+        meta[key] = source[key]
+      }
+    }
+    if (meta.hasNextPage === undefined && typeof source.hasNextPage === 'boolean') meta.hasNextPage = source.hasNextPage
+  }
+  return meta
+}
+
+function sanitizeCourseFeed(payload) {
+  const data = isRecord(payload) ? payload.data : null
+  const rawPosts = Array.isArray(data) ? data : isRecord(data) ? (Array.isArray(data.posts) ? data.posts : Array.isArray(data.items) ? data.items : []) : []
+  const posts = rawPosts.map(sanitizeCoursePost).filter(Boolean)
+  const meta = sanitizeCourseMeta(isRecord(payload) ? payload.meta : null, isRecord(data) ? data.meta : null)
+  return { data: { posts }, ...(Object.keys(meta).length ? { meta } : {}) }
+}
+
 async function courseFeed(url, env, allowed) {
   const page = Math.min(Math.max(Number(url.searchParams.get('page')) || 1, 1), 20)
   const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 12, 1), 30)
-  const cache = typeof caches !== 'undefined' ? caches.default : null
-  const cacheKey = new Request(`https://route-feed.internal/${page}/${limit}`)
-  if (cache) {
-    const hit = await cache.match(cacheKey)
-    if (hit) {
-      const body = await hit.text()
-      return new Response(body, {
-        headers: {
-          'Content-Type': 'application/json; charset=utf-8',
-          'Access-Control-Allow-Origin': allowed,
-          Vary: 'Origin',
-          'Cache-Control': 'public, max-age=300',
-        },
-      })
-    }
-  }
   try {
     let token = await routeToken(env)
     let upstream = await fetch(`${ROUTE_BASE}/posts?page=${page}&limit=${limit}`, {
@@ -234,32 +321,11 @@ async function courseFeed(url, env, allowed) {
         headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
       })
     }
-    const body = await upstream.text()
-    if (!upstream.ok) {
-      return new Response(JSON.stringify({ success: false, message: 'course feed unavailable' }), {
-        status: 502,
-        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': allowed, Vary: 'Origin', 'Cache-Control': 'no-store' },
-      })
-    }
-    if (cache) {
-      const stored = new Response(body, {
-        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
-      })
-      await cache.put(cacheKey, stored)
-    }
-    return new Response(body, {
-      headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-        'Access-Control-Allow-Origin': allowed,
-        Vary: 'Origin',
-        'Cache-Control': 'public, max-age=300',
-      },
-    })
+    if (!upstream.ok) return safeCourseFeedResponse({ success: false, message: 'course feed unavailable' }, 502, allowed)
+    const payload = await upstream.json().catch(() => null)
+    return safeCourseFeedResponse(sanitizeCourseFeed(payload), 200, allowed)
   } catch {
-    return new Response(JSON.stringify({ success: false, message: 'course feed unavailable' }), {
-      status: 502,
-      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': allowed, Vary: 'Origin', 'Cache-Control': 'no-store' },
-    })
+    return safeCourseFeedResponse({ success: false, message: 'course feed unavailable' }, 502, allowed)
   }
 }
 
