@@ -16,7 +16,7 @@ test.describe('critical journeys', () => {
     await page.getByRole('button', { name: 'إنشاء الحساب' }).click()
     await page.waitForTimeout(1200)
     await expect(page).toHaveURL(/register\//)
-    const session = await page.evaluate(() => localStorage.getItem('tawasol:session'))
+    const session = await page.evaluate(() => localStorage.getItem('vynk:session'))
     expect(session).toBeNull()
   })
 
@@ -38,7 +38,7 @@ test.describe('critical journeys', () => {
     await page.reload({ waitUntil: 'networkidle' })
     await page.waitForTimeout(900)
     const likes = await page.evaluate((id) => {
-      const posts = JSON.parse(localStorage.getItem('tawasol:posts') || '[]')
+      const posts = JSON.parse(localStorage.getItem('vynk:posts') || '[]')
       const post = posts.find((item) => item.id === id)
       return post?.likes ?? []
     }, postId)
@@ -142,7 +142,7 @@ test.describe('critical journeys', () => {
     await page.getByRole('button', { name: /احذف حسابي نهائيًا/ }).click()
     await page.waitForTimeout(1500)
     await expect(page).toHaveURL(/\/login\//)
-    const gone = await page.evaluate(() => !JSON.parse(localStorage.getItem('tawasol:users') || '[]').some((user) => user.id === 'u6'))
+    const gone = await page.evaluate(() => !JSON.parse(localStorage.getItem('vynk:users') || '[]').some((user) => user.id === 'u6'))
     expect(gone).toBe(true)
   })
 })

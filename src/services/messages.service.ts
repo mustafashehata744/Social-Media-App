@@ -5,7 +5,7 @@ import { pushNotification } from './notifications.service'
 import { canMessage } from './users.service'
 import type { Conversation, ID, Message, MessageAttachment } from '@/types'
 
-const TYPING_EVENT = 'tawasol:typing'
+const TYPING_EVENT = 'vynk:typing'
 const typing = new Map<ID, Set<ID>>()
 
 function conversations(): Conversation[] {
@@ -89,7 +89,7 @@ function scheduleDemoReceipt(conversationId: string, messageId: string): void {
     message.read = true
     message.readAt = new Date().toISOString()
     writeSilently(KEYS.conversations, all)
-    window.dispatchEvent(new CustomEvent('tawasol:changed', { detail: { key: KEYS.conversations } }))
+    window.dispatchEvent(new CustomEvent('vynk:changed', { detail: { key: KEYS.conversations } }))
   }, 2600)
 }
 

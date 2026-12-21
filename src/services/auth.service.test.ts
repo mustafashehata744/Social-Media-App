@@ -51,8 +51,8 @@ describe('auth.service', () => {
 
     expect(getCurrentUser()).toBeNull()
     expect(getCachedApiUser()).toBeNull()
-    expect(localStorage.getItem('tawasol:api-token')).toBeNull()
-    expect(localStorage.getItem('tawasol:api-user')).toBeNull()
+    expect(localStorage.getItem('vynk:api-token')).toBeNull()
+    expect(localStorage.getItem('vynk:api-user')).toBeNull()
   })
 
   it('validates password confirmation', async () => {

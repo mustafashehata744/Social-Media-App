@@ -35,8 +35,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       if (session) setSettings(getSettingsSync(session.userId))
     }
     sync()
-    window.addEventListener('tawasol:changed', sync)
-    return () => window.removeEventListener('tawasol:changed', sync)
+    window.addEventListener('vynk:changed', sync)
+    return () => window.removeEventListener('vynk:changed', sync)
   }, [])
 
   useEffect(() => {

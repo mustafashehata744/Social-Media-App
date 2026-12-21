@@ -27,7 +27,7 @@ test.describe('marketplace', () => {
     await expect(page.locator('[data-market-item]').filter({ hasText: title }).first().getByText('مباع')).toBeVisible()
 
     const stored = await page.evaluate((text) => {
-      const items = JSON.parse(localStorage.getItem('tawasol:marketplace-items') || '[]')
+      const items = JSON.parse(localStorage.getItem('vynk:marketplace-items') || '[]')
       return items.find((item: { title: string }) => item.title === text)
     }, title)
     expect(stored.status).toBe('sold')

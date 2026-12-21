@@ -9,7 +9,7 @@ describe('pick', () => {
   })
 
   it('returns English when the preference is en', () => {
-    localStorage.setItem('tawasol:language-preference', JSON.stringify('en'))
+    localStorage.setItem('vynk:language-preference', JSON.stringify('en'))
     expect(pick('مرحبا', 'Hello')).toBe('Hello')
   })
 })

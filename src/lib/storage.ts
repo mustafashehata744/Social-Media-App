@@ -1,6 +1,9 @@
 import { pick } from './lang'
+import { STORAGE_PREFIX, migrateLegacyStorageKeys } from './legacy-storage'
 
-const PREFIX = 'tawasol:'
+// Move anything saved under the old `tawasol:` prefix before the first read.
+migrateLegacyStorageKeys()
+const PREFIX = STORAGE_PREFIX
 
 export const STORAGE_LIMIT = 4.5 * 1024 * 1024
 
@@ -26,7 +29,7 @@ export function invalidateCache(): void {
 
 function emitChange(key: string): void {
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('tawasol:changed', { detail: { key, version } }))
+    window.dispatchEvent(new CustomEvent('vynk:changed', { detail: { key, version } }))
   }
 }
 

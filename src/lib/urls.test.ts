@@ -6,8 +6,7 @@ describe('postUrl', () => {
     const url = postUrl('p_123')
 
     expect(url.startsWith(window.location.origin)).toBe(true)
-    expect(url).toContain(import.meta.env.BASE_URL)
-    expect(url).toContain('feed/?post=p_123')
+    expect(url).toContain('/Social-Media-App/feed/?post=p_123')
   })
 
   it('escapes ids instead of letting them break the query string', () => {

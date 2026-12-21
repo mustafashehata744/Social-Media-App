@@ -9,7 +9,7 @@ import type { ReactionKind } from '@/types'
  *
  * Everything here runs as the signed-in account, so the row-level security
  * policies in `server/supabase` decide what each person may read or write.
- * Nothing in this file touches the browser demo's `tawasol:*` keys.
+ * Nothing in this file touches the browser demo's `vynk:*` keys.
  */
 
 export interface ServerPostRow {

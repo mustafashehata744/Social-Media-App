@@ -5,9 +5,9 @@ const NARROW = { width: 360, height: 740 }
 async function openNarrow(page: Page, language: 'ar' | 'en', hash = 'feed/'): Promise<void> {
   await page.setViewportSize(NARROW)
   await page.addInitScript((lang) => {
-    localStorage.setItem('tawasol:session', JSON.stringify({ userId: 'u1', loginAt: new Date().toISOString() }))
-    localStorage.setItem('tawasol:language-preference', JSON.stringify(lang))
-    localStorage.setItem('tawasol:settings', JSON.stringify({ u1: { userId: 'u1', language: lang } }))
+    localStorage.setItem('vynk:session', JSON.stringify({ userId: 'u1', loginAt: new Date().toISOString() }))
+    localStorage.setItem('vynk:language-preference', JSON.stringify(lang))
+    localStorage.setItem('vynk:settings', JSON.stringify({ u1: { userId: 'u1', language: lang } }))
   }, language)
   await page.goto(hash, { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(400)
@@ -79,7 +79,7 @@ for (const language of ['ar', 'en'] as const) {
   test(`the landing page fits a phone in ${language}`, async ({ page }) => {
     await page.setViewportSize(NARROW)
     await page.addInitScript((lang) => {
-      localStorage.setItem('tawasol:language-preference', JSON.stringify(lang))
+      localStorage.setItem('vynk:language-preference', JSON.stringify(lang))
     }, language)
     await page.goto('./', { waitUntil: 'networkidle' })
     await page.waitForTimeout(600)

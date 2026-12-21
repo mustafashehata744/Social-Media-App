@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
-const basePath = '/Social-Media-App'
+// GitHub Pages serves the app from a sub-path. CI sets this; the default keeps a
+// plain `npm run build` correct without extra setup.
+const basePath = (process.env.NEXT_PUBLIC_BASE_PATH || '/Social-Media-App').replace(/\/$/, '')
 
 const nextConfig = {
   output: 'export',

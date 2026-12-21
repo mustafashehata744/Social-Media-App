@@ -101,12 +101,12 @@ describe('auth.service API path', () => {
     const { getCachedApiUser, setCachedApiUser, API_USER_KEY } = await import('@/lib/api')
     const cached = getCachedApiUser()!
     setCachedApiUser({ ...cached, bio: 'تعديل قبل الإصلاح' })
-    expect(JSON.parse(localStorage.getItem('tawasol:users') || '[]')
+    expect(JSON.parse(localStorage.getItem('vynk:users') || '[]')
       .find((item: { id: string }) => item.id === 'api-1')).toBeUndefined()
 
     // Any app load (getCurrentUser) now copies the live cache into durable storage.
     expect(getCurrentUser()?.bio).toBe('تعديل قبل الإصلاح')
-    expect(JSON.parse(localStorage.getItem('tawasol:users') || '[]')
+    expect(JSON.parse(localStorage.getItem('vynk:users') || '[]')
       .find((item: { id: string }) => item.id === 'api-1')?.bio).toBe('تعديل قبل الإصلاح')
 
     logout()

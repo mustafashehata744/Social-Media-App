@@ -4,7 +4,7 @@ import type { ServerProfile } from '@/context/ServerAuthContext'
 /**
  * The real-account data layer. Every call runs as the signed-in account and is
  * filtered by the Row Level Security policies in `server/supabase`. Nothing here
- * reads or writes the browser demo (`tawasol:*` storage keys).
+ * reads or writes the browser demo (`vynk:*` storage keys).
  */
 export interface ServerPost {
   id: string

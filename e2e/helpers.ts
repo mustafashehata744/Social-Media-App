@@ -13,7 +13,7 @@ export const ACCOUNTS = {
 /** Opens the app already signed in as a seeded account (fast path for most journeys). */
 export async function openAs(page: Page, userId: string, path = 'feed/'): Promise<void> {
   await page.addInitScript((id) => {
-    localStorage.setItem('tawasol:session', JSON.stringify({ userId: id, loginAt: new Date().toISOString() }))
+    localStorage.setItem('vynk:session', JSON.stringify({ userId: id, loginAt: new Date().toISOString() }))
   }, userId)
   await page.goto(path, { waitUntil: 'networkidle' })
   // The session init script only runs on a real load, so force one when a test

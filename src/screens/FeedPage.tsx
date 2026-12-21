@@ -86,7 +86,7 @@ export default function FeedPage() {
 
   useEffect(() => { void loadPage(1, true) }, [loadPage])
 
-  // Local writes emit tawasol:changed. Merge what changed in the store instead of
+  // Local writes emit vynk:changed. Merge what changed in the store instead of
   // refetching the whole feed: saving a post must not cost a network round trip.
   useEffect(() => {
     if (version === versionRef.current) return

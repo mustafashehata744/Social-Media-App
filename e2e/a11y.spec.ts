@@ -5,9 +5,9 @@ const ROUTES = ['feed/', 'profile/u1/', 'settings/', 'friends/', 'search/', 'mem
 
 async function openAs(page: Page, language: 'ar' | 'en', hash: string): Promise<void> {
   await page.addInitScript((lang) => {
-    localStorage.setItem('tawasol:session', JSON.stringify({ userId: 'u1', loginAt: new Date().toISOString() }))
-    localStorage.setItem('tawasol:language-preference', JSON.stringify(lang))
-    localStorage.setItem('tawasol:settings', JSON.stringify({ u1: { userId: 'u1', language: lang } }))
+    localStorage.setItem('vynk:session', JSON.stringify({ userId: 'u1', loginAt: new Date().toISOString() }))
+    localStorage.setItem('vynk:language-preference', JSON.stringify(lang))
+    localStorage.setItem('vynk:settings', JSON.stringify({ u1: { userId: 'u1', language: lang } }))
   }, language)
   await page.goto(hash, { waitUntil: 'networkidle' })
   await page.waitForTimeout(800)

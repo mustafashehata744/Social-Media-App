@@ -1,5 +1,6 @@
 import type { User } from '@/types'
 import { pick } from '@/lib/lang'
+import { STORAGE_PREFIX, migrateLegacyStorageKeys } from '@/lib/legacy-storage'
 
 const DEFAULT_API_BASE_URL = 'https://route-posts.routemisr.com'
 
@@ -7,8 +8,10 @@ export const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_BASE_URL || DEFAULT_API_BASE_URL
 ).replace(/\/$/, '')
 
-export const API_TOKEN_KEY = 'tawasol:api-token'
-export const API_USER_KEY = 'tawasol:api-user'
+migrateLegacyStorageKeys()
+
+export const API_TOKEN_KEY = `${STORAGE_PREFIX}api-token`
+export const API_USER_KEY = `${STORAGE_PREFIX}api-user`
 
 /** How long a single API call may take before the user is told it failed. */
 export const API_TIMEOUT_MS = 15000
@@ -103,7 +106,7 @@ export function setCachedApiUser(user: User): void {
   }
 
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('tawasol:changed', { detail: { key: API_USER_KEY } }))
+    window.dispatchEvent(new CustomEvent('vynk:changed', { detail: { key: API_USER_KEY } }))
   }
 }
 
@@ -129,7 +132,7 @@ export function clearApiSession(): void {
   localStorage.removeItem(API_USER_KEY)
   sessionStorage.removeItem(API_USER_KEY)
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('tawasol:changed', { detail: { key: 'session' } }))
+    window.dispatchEvent(new CustomEvent('vynk:changed', { detail: { key: 'session' } }))
   }
 }
 

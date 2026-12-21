@@ -22,7 +22,7 @@ test.describe('voice comments', () => {
 
     await expect(post.locator('[data-comment-audio]').first()).toBeVisible()
     const stored = await page.evaluate((postText) => {
-      const posts = JSON.parse(localStorage.getItem('tawasol:posts') || '[]')
+      const posts = JSON.parse(localStorage.getItem('vynk:posts') || '[]')
       const found = posts.find((item: { content: string }) => item.content === postText)
       const withAudio = found?.comments?.find((comment: { audio?: string }) => !!comment.audio)
       return withAudio ? { hasAudio: withAudio.audio.startsWith('data:audio'), seconds: withAudio.audioSeconds } : null

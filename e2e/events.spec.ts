@@ -20,7 +20,7 @@ test.describe('events', () => {
     await expect(card.getByRole('button', { name: 'هحضر' })).toHaveAttribute('aria-pressed', 'true')
 
     const stored = await page.evaluate((text) => {
-      const events = JSON.parse(localStorage.getItem('tawasol:social-events') || '[]')
+      const events = JSON.parse(localStorage.getItem('vynk:social-events') || '[]')
       return events.find((event: { title: string }) => event.title === text)
     }, title)
     expect(stored.hostId).toBe('u1')
@@ -40,7 +40,7 @@ test.describe('events', () => {
     await expect(interested).toHaveAttribute('aria-pressed', 'true')
 
     const stored = await page.evaluate((eventId) => {
-      const events = JSON.parse(localStorage.getItem('tawasol:social-events') || '[]')
+      const events = JSON.parse(localStorage.getItem('vynk:social-events') || '[]')
       return events.find((event: { id: string }) => event.id === eventId)
     }, id)
     expect(stored.interested).toContain('u5')
