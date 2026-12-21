@@ -34,7 +34,6 @@ export interface ApiPost {
   likes: string[]
   reactions?: Record<string, ReactionKind>
   comments: Comment[]
-  commentsCount?: number
   shares: number
   sharedBy?: string[]
 }
@@ -121,7 +120,6 @@ export function toApiPost(value: unknown): ApiPost | null {
     likes: idList(value.likes),
     reactions: toReactions(value.reactions),
     comments,
-    commentsCount: firstCount(value, ['commentsCount', 'commentCount', 'comments_count']) ?? comments.length,
     shares: firstCount(value, ['shares', 'sharesCount', 'shareCount', 'shares_count']) ?? sharedBy.length,
     sharedBy: sharedBy.length ? sharedBy : undefined,
   }

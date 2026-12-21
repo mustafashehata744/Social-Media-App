@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, EyeOff, Flag, GraduationCap, Heart, MessageCircle, Mic, Pencil, Send, Square, Trash2, X } from 'lucide-react'
+import { Check, EyeOff, Flag, Heart, MessageCircle, Mic, Pencil, Send, Square, Trash2, X } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
 import Modal from '@/components/ui/Modal'
 import ReportDialog from '@/components/ui/ReportDialog'
@@ -9,7 +9,7 @@ import { useLanguage } from '@/context/LanguageContext'
 import { useToast } from '@/context/ToastContext'
 import { relativeTime } from '@/lib/storage'
 import { cn } from '@/lib/utils'
-import { addComment, deleteComment, getHiddenCommentIds, hideComment, isCoursePost, toggleCommentLike, updateComment } from '@/services/posts.service'
+import { addComment, deleteComment, getHiddenCommentIds, hideComment, toggleCommentLike, updateComment } from '@/services/posts.service'
 import { getUser } from '@/services/users.service'
 import type { Post, User } from '@/types'
 
@@ -157,23 +157,15 @@ export default function CommentList({ post, user, draft, onDraftChange, onChange
           </button>
         )}
         {shown.map(({ comment, depth }) => {
-          const courseComment = isCoursePost(post) && comment.authorId.startsWith('course-comment:')
-          const writer = courseComment ? undefined : getUser(comment.authorId)
-          const authorName = courseComment ? t('طالب من الكورس', 'Course student') : writer?.name ?? t('مستخدم', 'User')
+          const writer = getUser(comment.authorId)
           const liked = comment.likes.includes(user.id)
           const mine = comment.authorId === user.id
           return (
             <div key={comment.id} className={cn('flex items-start gap-2', depth > 0 && 'ms-8 border-s-2 border-line ps-2')}>
-              {courseComment ? (
-                <div aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sky-100 text-sky-700 ring-2 ring-surface">
-                  <GraduationCap size={16} />
-                </div>
-              ) : (
-                <Link to={`/profile/${comment.authorId}`}><Avatar user={writer} size="sm" /></Link>
-              )}
+              <Link to={`/profile/${comment.authorId}`}><Avatar user={writer} size="sm" /></Link>
               <div className="min-w-0 flex-1">
                 <div className="inline-block max-w-full rounded-2xl rounded-tr-sm bg-surface px-3.5 py-2.5 shadow-card">
-                  <p className="text-xs font-extrabold text-ink">{authorName}</p>
+                  <p className="text-xs font-extrabold text-ink">{writer?.name ?? t('مستخدم', 'User')}</p>
                   {editingId === comment.id ? (
                     <form onSubmit={submitEdit} className="mt-2 flex gap-1.5">
                       <input autoFocus value={editingText} onChange={(event) => setEditingText(event.target.value)} className="input min-w-0 py-1.5 text-xs" aria-label={t('تعديل التعليق', 'Edit comment')} />
@@ -202,7 +194,7 @@ export default function CommentList({ post, user, draft, onDraftChange, onChange
                   <button onClick={() => void like(comment.id)} className={cn('flex items-center gap-1 hover:text-rose-500', liked && 'text-rose-500')}>
                     <Heart size={11} fill={liked ? 'currentColor' : 'none'} /> {comment.likes.length}
                   </button>
-                  <button onClick={() => setReplyTo({ id: comment.id, name: authorName })} className="flex items-center gap-1 hover:text-primary" aria-label={t('رد على التعليق', 'Reply to comment')}>
+                  <button onClick={() => setReplyTo({ id: comment.id, name: writer?.name ?? t('مستخدم', 'User') })} className="flex items-center gap-1 hover:text-primary" aria-label={t('رد على التعليق', 'Reply to comment')}>
                     <MessageCircle size={11} /> {t('رد', 'Reply')}
                   </button>
                   {mine ? (

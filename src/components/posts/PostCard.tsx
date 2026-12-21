@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { BarChart3, Bookmark, EyeOff, Flag, FolderPlus, GraduationCap, Layers, Link2, MessageCircle, MoreHorizontal, Pencil, Share2, Sparkles, Trash2 } from 'lucide-react'
+import { BarChart3, Bookmark, EyeOff, Flag, FolderPlus, Layers, Link2, MessageCircle, MoreHorizontal, Pencil, Share2, Sparkles, Trash2 } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
 import ImagePicker from '@/components/ui/ImagePicker'
 import Modal from '@/components/ui/Modal'
@@ -40,8 +40,7 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
   const [post, setPost] = useState(initialPost)
 
   useEffect(() => setPost(initialPost), [initialPost])
-  const coursePost = isCoursePost(post)
-  const author = coursePost ? undefined : getUser(post.authorId)
+  const author = getUser(post.authorId)
   const menuRef = useRef<HTMLDivElement>(null)
   const menuTriggerRef = useRef<HTMLButtonElement>(null)
   const menuListRef = useRef<HTMLDivElement>(null)
@@ -88,8 +87,8 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
 
   if (!user) return null
 
-  const mine = !coursePost && post.authorId === user.id
-  const friend = !coursePost && !mine && areFriends(user.id, post.authorId)
+  const mine = post.authorId === user.id
+  const friend = !mine && areFriends(user.id, post.authorId)
   const images = (post.images?.length ? post.images : post.image ? [post.image] : [])
     .map(safeImageUrl)
     .filter((src): src is string => !!src)
@@ -225,20 +224,10 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
   return (
     <article className="card overflow-hidden" data-post-id={post.id}>
       <div className="flex items-start gap-3 p-4 sm:p-5">
-        {coursePost ? (
-          <div aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sky-100 text-sky-700 ring-2 ring-surface">
-            <GraduationCap size={20} />
-          </div>
-        ) : (
-          <Link to={`/profile/${post.authorId}`}><Avatar user={author} size="md" verified={author?.verified} /></Link>
-        )}
+        <Link to={`/profile/${post.authorId}`}><Avatar user={author} size="md" verified={author?.verified} /></Link>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            {coursePost ? (
-              <span className="truncate text-sm font-extrabold text-ink">{t('طالب من الكورس', 'Course student')}</span>
-            ) : (
-              <Link to={`/profile/${post.authorId}`} className="truncate text-sm font-extrabold text-ink hover:text-primary">{author?.name ?? t('مستخدم', 'User')}</Link>
-            )}
+            <Link to={`/profile/${post.authorId}`} className="truncate text-sm font-extrabold text-ink hover:text-primary">{author?.name ?? t('مستخدم', 'User')}</Link>
             {friend && (
               <span className="rounded-full bg-primary-soft px-1.5 py-0.5 text-[10px] font-bold text-primary">
                 {t('صديق', 'Friend')}
@@ -342,7 +331,7 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
             >
               <img
                 src={src}
-                alt={coursePost ? t('صورة من منشور بالكورس', 'Photo from a course post') : t(`صورة ${index + 1} من منشور ${author?.name ?? ''}`, `Photo ${index + 1} in ${author?.name ?? ''}'s post`)}
+                alt={t(`صورة ${index + 1} من منشور ${author?.name ?? ''}`, `Photo ${index + 1} in ${author?.name ?? ''}'s post`)}
                 loading="lazy" decoding="async"
                 className={cn('h-full w-full object-cover transition duration-300 hover:scale-[1.02]', images.length === 1 && 'max-h-[440px]')}
                 onError={(event) => { event.currentTarget.style.opacity = '0' }}
@@ -379,7 +368,7 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
                   ? <span>{t(`${summary.total} تفاعلات`, `${summary.total} reactions`)}</span>
                   : <span>{t(`${summary.total} تفاعلًا`, `${summary.total} reactions`)}</span>}
         </span>
-        <span>{coursePost ? post.commentsCount ?? post.comments.length : post.comments.length} {t('تعليق', 'comments')} · {post.shares} {t('مشاركة', 'shares')}</span>
+        <span>{post.comments.length} {t('تعليق', 'comments')} · {post.shares} {t('مشاركة', 'shares')}</span>
       </div>
 
       <div className="grid grid-cols-3 gap-1 p-1.5 sm:p-2">

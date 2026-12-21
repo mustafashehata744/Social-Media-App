@@ -3,7 +3,7 @@ import { delay, getStorageVersion, read, uid, write, writeSilently } from '@/lib
 import { KEYS, ensureDB } from './db'
 import { pushNotification } from './notifications.service'
 import type { Comment, Poll, Post, PostPrivacy, ReactionKind, Report, User } from '@/types'
-import { apiRequest, apiRequestWithMeta, getApiToken, getCachedApiUser } from '@/lib/api'
+import { apiRequest, apiRequestWithMeta, getApiToken } from '@/lib/api'
 import { areFriends, cacheApiUsers, findUserByHandle, getMutedIds } from './users.service'
 import { isServerMode } from './auth.service'
 import {
@@ -129,174 +129,6 @@ export function isCoursePost(post: Post): boolean {
   return post.source === 'api' && !post.id.startsWith(SERVER_POST_PREFIX)
 }
 
-const COURSE_AUTHOR_PREFIX = 'course-author:'
-const COURSE_COMMENT_PREFIX = 'course-comment:'
-let courseCacheSanitized = false
-
-function courseAuthorId(postId: string): string {
-  return `${COURSE_AUTHOR_PREFIX}${postId}`
-}
-
-function courseViewerIds(): Set<string> {
-  const localSession = read<{ userId?: string } | null>(KEYS.session, null)
-  const cachedUser = getCachedApiUser()
-  return new Set([localSession?.userId, cachedUser?.id].filter((id): id is string => !!id))
-}
-
-function anonymizedIds(ids: string[], scope: string, prefix: string, viewerIds: Set<string>): string[] {
-  const own = ids.filter((id) => viewerIds.has(id))
-  const placeholders = Array.from({ length: Math.max(0, ids.length - own.length) }, (_, index) => `${prefix}:${scope}:${index}`)
-  return [...placeholders, ...own]
-}
-
-function anonymizedReactions(
-  reactions: Record<string, ReactionKind> | undefined,
-  scope: string,
-  viewerIds: Set<string>,
-): Record<string, ReactionKind> | undefined {
-  if (!reactions) return undefined
-  let index = 0
-  return Object.fromEntries(Object.entries(reactions).map(([id, kind]) => [
-    viewerIds.has(id) ? id : `course-reaction:${scope}:${index++}`,
-    kind,
-  ]))
-}
-
-/** Scrubs identities and media left by older cached copies of the Route feed. */
-function sanitizeCourseCache(): void {
-  if (courseCacheSanitized) return
-  courseCacheSanitized = true
-  const viewerIds = courseViewerIds()
-  const stored = read<Post[]>(KEYS.posts, [])
-  const courseAuthorIds = new Set<string>()
-  let postsChanged = false
-  const cleanPosts = stored.map((post) => {
-    if (!isCoursePost(post)) return post
-    if (post.authorId && !viewerIds.has(post.authorId)) courseAuthorIds.add(post.authorId)
-    const comments = post.comments.map((comment) => {
-      const own = viewerIds.has(comment.authorId)
-      if (comment.authorId && !own) courseAuthorIds.add(comment.authorId)
-      return {
-        ...comment,
-        authorId: own ? comment.authorId : `${COURSE_COMMENT_PREFIX}${comment.id}`,
-        likes: anonymizedIds(comment.likes, comment.id, 'course-comment-like', viewerIds),
-      }
-    })
-    const reactions = anonymizedReactions(post.reactions, post.id, viewerIds)
-    const clean = {
-      ...post,
-      authorId: courseAuthorId(post.id),
-      image: undefined,
-      images: [],
-      video: undefined,
-      likes: anonymizedIds(post.likes, post.id, 'course-like', viewerIds),
-      reactions,
-      comments,
-      sharedBy: [],
-      bookmarkedBy: post.bookmarkedBy?.filter((id) => viewerIds.has(id)),
-      reportedBy: post.reportedBy?.filter((id) => viewerIds.has(id)),
-    }
-    if (JSON.stringify(clean) !== JSON.stringify(post)) postsChanged = true
-    return clean
-  })
-  if (postsChanged) writeSilently(KEYS.posts, cleanPosts)
-
-  if (courseAuthorIds.size) {
-    const users = read<User[]>(KEYS.users, [])
-    let usersChanged = false
-    const cleanUsers = users.map((user) => {
-      if (!courseAuthorIds.has(user.id) || viewerIds.has(user.id)) return user
-      usersChanged = true
-      return {
-        ...user,
-        name: pick('طالب من الكورس', 'Course student'),
-        email: '',
-        avatar: '',
-        bio: '',
-        location: '',
-        work: '',
-        cover: 'from-sky-400 via-indigo-500 to-violet-600',
-        verified: undefined,
-        lastSeen: undefined,
-        followers: [],
-        following: [],
-      }
-    })
-    if (usersChanged) writeSilently(KEYS.users, cleanUsers)
-  }
-}
-
-function mapCoursePost(apiPost: ApiPost): Post {
-  const post = mapApiPost(apiPost)
-  return {
-    ...post,
-    authorId: courseAuthorId(apiPost.id),
-    content: apiPost.content || pick('منشور من الكورس', 'Course post'),
-    image: undefined,
-    images: [],
-    video: undefined,
-    comments: apiPost.comments.map((comment) => ({
-      ...comment,
-      authorId: `${COURSE_COMMENT_PREFIX}${comment.id}`,
-      likes: comment.likes.map((_, index) => `course-comment-like:${comment.id}:${index}`),
-    })),
-    commentsCount: apiPost.commentsCount ?? apiPost.comments.length,
-    sharedBy: undefined,
-    source: 'api',
-  }
-}
-
-function cacheCoursePosts(apiPosts: Post[]): void {
-  if (!apiPosts.length) return
-  sanitizeCourseCache()
-  const viewerIds = courseViewerIds()
-  const all = read<Post[]>(KEYS.posts, [])
-  const byId = new Map(all.map((post) => [post.id, post]))
-  let changed = false
-
-  apiPosts.forEach((apiPost) => {
-    const existing = byId.get(apiPost.id)
-    if (!existing) {
-      byId.set(apiPost.id, { ...apiPost, bookmarkedBy: [] })
-      changed = true
-      return
-    }
-    const commentsById = new Map(existing.comments.map((comment) => [comment.id, {
-      ...comment,
-      authorId: viewerIds.has(comment.authorId) ? comment.authorId : `${COURSE_COMMENT_PREFIX}${comment.id}`,
-      likes: anonymizedIds(comment.likes, comment.id, 'course-comment-like', viewerIds),
-    }]))
-    apiPost.comments.forEach((comment) => commentsById.set(comment.id, comment))
-    const comments = [...commentsById.values()]
-    const hasOwnReaction = [...viewerIds].some((id) => existing.likes.includes(id))
-    const likes = [
-      ...apiPost.likes.map((_, index) => `course-like:${apiPost.id}:${index}`),
-      ...(hasOwnReaction ? [...viewerIds].filter((id) => existing.likes.includes(id)) : []),
-    ]
-    byId.set(apiPost.id, {
-      ...existing,
-      authorId: apiPost.authorId,
-      content: apiPost.content,
-      image: undefined,
-      images: [],
-      video: undefined,
-      feeling: undefined,
-      createdAt: apiPost.createdAt || existing.createdAt,
-      updatedAt: undefined,
-      commentsCount: Math.max(apiPost.commentsCount ?? 0, comments.length),
-      shares: apiPost.shares,
-      source: 'api',
-      comments,
-      reactions: anonymizedReactions(existing.reactions, apiPost.id, viewerIds),
-      likes,
-      sharedBy: [],
-      bookmarkedBy: existing.bookmarkedBy?.filter((id) => viewerIds.has(id)) ?? [],
-    })
-    changed = true
-  })
-  if (changed) writeSilently(KEYS.posts, [...byId.values()])
-}
-
 function serverUuid(id: string): string {
   return id.startsWith(SERVER_POST_PREFIX) ? id.slice(SERVER_POST_PREFIX.length) : id
 }
@@ -408,22 +240,22 @@ function cacheCommentAuthors(rows: ServerCommentRow[]): void {
 const WORKER_URL = (process.env.NEXT_PUBLIC_AI_API_URL || '').replace(/\/$/, '')
 
 async function fetchCoursePosts(limit = 12): Promise<Post[]> {
-  sanitizeCourseCache()
   if (!WORKER_URL) return []
   try {
     const response = await fetch(`${WORKER_URL}/route-feed?page=1&limit=${limit}`, {
       headers: { Accept: 'application/json' },
-      cache: 'no-store',
     })
     if (!response.ok) return []
     const payload = await response.json() as { data?: unknown; meta?: Record<string, unknown> }
     const { posts: rawPosts } = parsePostsResponse(payload?.data, payload?.meta)
+    const authors = rawPosts.map(mapApiAuthor).filter((author): author is User => author !== null)
+    cacheApiUsers(authors)
     const deleted = read<string[]>(KEYS.deletedPosts, [])
     const mapped = rawPosts
       .filter((post) => !!post.id && !deleted.includes(post.id))
-      .map(mapCoursePost)
-    // Local comments, reactions, bookmarks and hides remain on the visitor's device.
-    cacheCoursePosts(mapped)
+      .map(mapApiPost)
+    // Kept locally too, so liking and commenting on a course post works offline-first.
+    cacheApiPosts(mapped)
     return mapped
   } catch {
     return []
@@ -532,14 +364,10 @@ let postsSnapshotVersion = -1
  * cheap now, but callers sit in render paths, so the mapping is memoized too.
  */
 function posts(): Post[] {
-  sanitizeCourseCache()
   const version = getStorageVersion()
   if (postsSnapshot && postsSnapshotVersion === version) return postsSnapshot
   postsSnapshot = read<Post[]>(KEYS.posts, [])
-    .map((post) => ({
-      ...post,
-      commentsCount: isCoursePost(post) ? post.commentsCount ?? post.comments.length : post.comments.length,
-    }))
+    .map((post) => ({ ...post, commentsCount: post.comments.length }))
   postsSnapshotVersion = version
   return postsSnapshot
 }
