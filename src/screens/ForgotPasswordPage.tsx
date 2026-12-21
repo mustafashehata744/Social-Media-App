@@ -1,17 +1,21 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { AlertCircle, ArrowRight, KeyRound, Mail } from 'lucide-react'
+import { AlertCircle, ArrowRight, KeyRound, Mail, MailCheck } from 'lucide-react'
 import PasswordInput from '@/components/ui/PasswordInput'
 import { useLanguage } from '@/context/LanguageContext'
 import { useToast } from '@/context/ToastContext'
-import { emailIsValid } from '@/lib/utils'
-import { requestPasswordReset, resetPassword } from '@/services/auth.service'
+import { cn, emailIsValid } from '@/lib/utils'
+import { BASE_PATH } from '@/lib/env'
+import {
+  requestPasswordReset, resetPassword, sendPasswordResetEmail, serverAuthConfigured,
+} from '@/services/auth.service'
 
 export default function ForgotPasswordPage() {
   const { t } = useLanguage()
   const { toast } = useToast()
   const navigate = useNavigate()
-  const [step, setStep] = useState<'request' | 'reset'>('request')
+  const [step, setStep] = useState<'request' | 'sent' | 'reset'>('request')
+  const [sending, setSending] = useState(false)
   const [email, setEmail] = useState('')
   const [demoCode, setDemoCode] = useState('')
   const [code, setCode] = useState('')
@@ -19,7 +23,7 @@ export default function ForgotPasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
 
-  function onRequest(event: FormEvent) {
+  async function onRequest(event: FormEvent) {
     event.preventDefault()
     setError('')
     if (!email.trim()) {
@@ -31,16 +35,30 @@ export default function ForgotPasswordPage() {
       return
     }
 
+    // A demo account kept in this browser resets here; a real account gets the
+    // server's own reset mail.
     const result = requestPasswordReset(email)
-    if (!result.local) {
+    if (result.local) {
+      setDemoCode(result.code)
+      setStep('reset')
+      return
+    }
+    if (!serverAuthConfigured()) {
       setError(t(
-        'هذا الحساب تديره واجهة الخادم (API): لا يمكن إعادة تعيين كلمة المرور محليًا. يجب أن تتم إعادة التعيين على الخادم.',
-        'This account is API-managed: its password cannot be reset locally. Password reset must be handled server-side.',
+        'مفيش حساب حقيقي بالبريد ده على النسخة دي، ومفيش سيرفر يبعت لينك الاسترجاع.',
+        'No real account uses this email on this build, and there is no server to send a reset link.',
       ))
       return
     }
-    setDemoCode(result.code)
-    setStep('reset')
+    setSending(true)
+    try {
+      await sendPasswordResetEmail(email, `${window.location.origin}${BASE_PATH}reset-password/`)
+      setStep('sent')
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setSending(false)
+    }
   }
 
   function onReset(event: FormEvent) {
@@ -75,12 +93,14 @@ export default function ForgotPasswordPage() {
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
           {step === 'request'
-            ? t('أدخل بريدك الإلكتروني للمتابعة', 'Enter your email to continue')
-            : t('أدخل الرمز وكلمة المرور الجديدة', 'Enter the code and your new password')}
+            ? t('أدخل بريدك الإلكتروني ونبعتلك لينك تغيير كلمة المرور', 'Enter your email and we will send a reset link')
+            : step === 'sent'
+              ? t('افتح اللينك اللي في الإيميل', 'Open the link in the email')
+              : t('أدخل الرمز وكلمة المرور الجديدة', 'Enter the code and your new password')}
         </p>
       </div>
 
-      <div className="mb-4 flex items-center justify-center gap-2" aria-label={t('الخطوة ١ من ٢', 'Step 1 of 2')}>
+      <div className={cn('mb-4 items-center justify-center gap-2', step === 'sent' ? 'hidden' : 'flex')} aria-label={t('الخطوة ١ من ٢', 'Step 1 of 2')}>
         {([['request', '١', '1'], ['reset', '٢', '2']] as const).map(([value, ar, en], index) => (
           <div key={value} className="flex items-center gap-2">
             {index > 0 && <span className="h-px w-6 bg-line" />}
@@ -99,7 +119,29 @@ export default function ForgotPasswordPage() {
           </div>
         )}
 
-        {step === 'request' ? (
+        {step === 'sent' ? (
+          <div className="space-y-4 text-center">
+            <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-emerald-500/10 text-emerald-500">
+              <MailCheck size={22} />
+            </span>
+            <p className="text-sm font-extrabold text-ink">{t('بص على بريدك', 'Check your inbox')}</p>
+            <p className="text-xs leading-relaxed text-muted">
+              {t(
+                'بعتنا لينك تغيير كلمة المرور على البريد ده. افتحه من نفس المتصفح ده، وهو صالح لمدة ساعة.',
+                'We sent a password reset link to that address. Open it in this browser; it stays valid for an hour.',
+              )}
+            </p>
+            <p className="rounded-xl bg-surface-2 px-4 py-3 text-[11px] leading-relaxed text-muted">
+              {t(
+                'لو مفيش إيميل وصل في دقيقتين، بص في الـSpam أو جرّب تاني بعد شوية (السيرفر المجاني بيحدد عدد الرسائل في الساعة).',
+                'If nothing arrives in a couple of minutes, check spam or try again shortly (the free server limits how many mails go out per hour).',
+              )}
+            </p>
+            <button type="button" onClick={() => { setStep('request'); setError('') }} className="btn-outline w-full">
+              {t('استخدم بريد تاني', 'Use another email')}
+            </button>
+          </div>
+        ) : step === 'request' ? (
           <form onSubmit={onRequest} className="space-y-4" noValidate>
             <div>
               <label className="label" htmlFor="reset-email">{t('البريد الإلكتروني', 'Email')}</label>
@@ -118,8 +160,8 @@ export default function ForgotPasswordPage() {
                 'If this email is registered, follow the password recovery steps. If it is not, the answer stays the same.',
               )}
             </p>
-            <button type="submit" className="btn-primary w-full py-3">
-              {t('متابعة', 'Continue')}
+            <button type="submit" className="btn-primary w-full py-3" disabled={sending}>
+              {sending ? t('بيبعت...', 'Sending...') : t('متابعة', 'Continue')}
             </button>
           </form>
         ) : (

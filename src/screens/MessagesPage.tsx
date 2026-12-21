@@ -14,9 +14,10 @@ import { cn } from '@/lib/utils'
 import { clearDraft, getDraft, saveDraft } from '@/services/drafts.service'
 import { getUser } from '@/services/users.service'
 import {
-  getConversation, getTyping, listConversations, markConversationRead, sendMessage,
-  setTyping, subscribeTyping,
+  getConversation, getTyping, listConversations, loadConversation, markConversationRead, sendMessage,
+  setTyping, subscribeConversationUpdates, subscribeTyping,
 } from '@/services/messages.service'
+import { isServerMode } from '@/services/auth.service'
 import type { Conversation, Message, MessageAttachment } from '@/types'
 
 export default function MessagesPage() {
@@ -36,11 +37,20 @@ export default function MessagesPage() {
   const [attachment, setAttachment] = useState<MessageAttachment | null>(null)
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const serverMode = isServerMode()
 
   useEffect(() => {
     if (!user) return
     listConversations(user.id).then(setConversations)
   }, [user, version])
+
+  // A message the other person sends arrives without a refresh.
+  useEffect(() => {
+    if (!user) return
+    return subscribeConversationUpdates(() => {
+      void listConversations(user.id).then(setConversations)
+    })
+  }, [user])
 
   const selected = selectedId ? getConversation(selectedId) ?? null : null
   const active = selected?.participantIds.includes(user?.id ?? '') ? selected : null
@@ -74,7 +84,9 @@ export default function MessagesPage() {
 
   useEffect(() => {
     if (!activeId || !userId) return
-    const hasUnread = getConversation(activeId)?.messages.some((message) => message.senderId !== userId && !message.read)
+    const conversation = getConversation(activeId)
+    const hasUnread = (conversation?.unreadCount ?? 0) > 0
+      || !!conversation?.messages.some((message) => message.senderId !== userId && !message.read)
     if (hasUnread) void markConversationRead(activeId)
   }, [activeId, userId, version])
 
@@ -85,6 +97,11 @@ export default function MessagesPage() {
   function select(id: string) {
     setSelectedId(id)
     setParams({ c: id })
+    // Real conversations load their messages from the server on open.
+    void loadConversation(id).then((conversation) => {
+      if (!conversation) return
+      setConversations((current) => current.map((item) => (item.id === id ? conversation : item)))
+    })
   }
 
   function back() {
@@ -144,7 +161,8 @@ export default function MessagesPage() {
     try {
       await sendMessage(conversation.id, user.id, value, { attachment: pendingAttachment, replyToId: pendingReply })
       setConversations(await listConversations(user.id))
-      if (otherId) {
+      if (otherId && !serverMode) {
+        // Demo only: a real conversation gets its typing state from the other person.
         setTyping(conversation.id, otherId, true)
         window.setTimeout(() => setTyping(conversation.id, otherId, false), 1800)
       }
@@ -169,7 +187,9 @@ export default function MessagesPage() {
         <div className="border-b border-line p-3">
           <h1 className="mb-1 px-1 text-lg font-extrabold text-ink">{t('الرسائل', 'Messages')}</h1>
           <p className="mb-3 px-1 text-[10px] leading-relaxed text-muted">
-            {t('محادثات تجريبية محفوظة على جهازك فقط، وعلامات التسليم والقراءة محاكاة.', 'Demo conversations stored on this device only; delivery and read receipts are simulated.')}
+            {serverMode
+              ? t('محادثاتك مع أصدقائك محفوظة على السيرفر، وتفتحها من أي جهاز.', 'Your conversations with friends are saved on the server and open on any device.')
+              : t('محادثات تجريبية محفوظة على جهازك فقط، وعلامات التسليم والقراءة محاكاة.', 'Demo conversations stored on this device only; delivery and read receipts are simulated.')}
           </p>
           <div className="relative">
             <Search size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted" />
@@ -181,8 +201,9 @@ export default function MessagesPage() {
           {visible.map((conversation) => {
             const otherId = conversation.participantIds.find((id) => id !== user.id) ?? ''
             const other = getUser(otherId)
-            const last = conversation.messages.at(-1)
-            const unread = conversation.messages.filter((message) => message.senderId !== user.id && !message.read).length
+            const last = conversation.messages.at(-1) ?? conversation.lastMessage
+            const unread = conversation.unreadCount
+              ?? conversation.messages.filter((message) => message.senderId !== user.id && !message.read).length
             return (
               <button
                 key={conversation.id}
@@ -221,7 +242,11 @@ export default function MessagesPage() {
                   <div className="min-w-0 flex-1">
                     <Link to={`/profile/${otherId}`} className="block truncate text-sm font-extrabold text-ink hover:text-primary">{other?.name ?? t('مستخدم', 'User')}</Link>
                     <p className="text-[10px] text-muted">
-                      {typingIds.length > 0 ? t('بيكتب...', 'Typing...') : t('محادثة على الجهاز ده', 'A conversation on this device')}
+                      {typingIds.length > 0
+                        ? t('بيكتب...', 'Typing...')
+                        : serverMode
+                          ? t('محادثة محفوظة على السيرفر', 'A conversation saved on the server')
+                          : t('محادثة على الجهاز ده', 'A conversation on this device')}
                     </p>
                   </div>
                 </header>

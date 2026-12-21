@@ -3,10 +3,20 @@ import { delay, read, uid, write, writeSilently } from '@/lib/storage'
 import { KEYS, ensureDB } from './db'
 import { pushNotification } from './notifications.service'
 import { canMessage } from './users.service'
+import { isServerMode } from './auth.service'
+import * as server from './messages.server'
 import type { Conversation, ID, Message, MessageAttachment } from '@/types'
 
+/**
+ * Conversations. A real account's chats live on Vynk's own server
+ * (`messages.server.ts`); the browser demo keeps its own store here. The page
+ * talks to this file either way.
+ */
 const TYPING_EVENT = 'vynk:typing'
 const typing = new Map<ID, Set<ID>>()
+
+/** Unread total for the badges, from the last server list this tab loaded. */
+let serverUnread = 0
 
 function conversations(): Conversation[] {
   return read<Conversation[]>(KEYS.conversations, [])
@@ -14,6 +24,11 @@ function conversations(): Conversation[] {
 
 export async function listConversations(userId: string): Promise<Conversation[]> {
   ensureDB()
+  if (isServerMode()) {
+    const list = await server.listServerConversations(userId)
+    serverUnread = list.reduce((total, conversation) => total + (conversation.unreadCount ?? 0), 0)
+    return list
+  }
   await delay(160)
   return conversations()
     .filter((conversation) => conversation.participantIds.includes(userId))
@@ -21,11 +36,24 @@ export async function listConversations(userId: string): Promise<Conversation[]>
 }
 
 export function getConversation(id: string): Conversation | undefined {
+  if (isServerMode()) return server.getServerConversation(id)
   return conversations().find((item) => item.id === id)
 }
 
-export function getOrCreateConversation(a: string, b: string): Conversation {
+/** Loads a conversation's messages (server accounts only need this). */
+export async function loadConversation(id: string): Promise<Conversation | undefined> {
+  if (!isServerMode()) return getConversation(id)
+  return server.loadServerConversation(id)
+}
+
+/** True when a chat is already there to open, without creating one. */
+export async function getOrCreateConversation(a: string, b: string): Promise<Conversation> {
   ensureDB()
+  if (isServerMode()) {
+    const id = await server.openServerConversation(b, a)
+    return server.getServerConversation(id)
+      ?? { id, participantIds: [a, b], messages: [], updatedAt: new Date().toISOString() }
+  }
   if (!canMessage(a, b)) {
     throw new Error(pick('لا يمكنك مراسلة هذا المستخدم', 'You cannot message this user'))
   }
@@ -46,6 +74,18 @@ export async function sendMessage(
   options?: { attachment?: MessageAttachment; replyToId?: string },
 ): Promise<Message> {
   ensureDB()
+  if (isServerMode()) {
+    let attachment = options?.attachment
+    if (attachment?.dataUrl.startsWith('data:')) {
+      // Picked in this browser: upload it before the message can point at it.
+      const blob = await (await fetch(attachment.dataUrl)).blob()
+      attachment = await server.uploadChatAttachment(
+        new File([blob], attachment.name, { type: attachment.mime }),
+        senderId,
+      )
+    }
+    return server.sendServerMessage(conversationId, senderId, text, { attachment, replyToId: options?.replyToId })
+  }
   await delay(220)
   const all = conversations()
   const conversation = all.find((item) => item.id === conversationId)
@@ -71,7 +111,7 @@ export async function sendMessage(
   return message
 }
 
-/** Simulated demo delivery/read receipts. A real app receives these over a socket. */
+/** Simulated demo delivery/read receipts. A real account gets these from the server. */
 function scheduleDemoReceipt(conversationId: string, messageId: string): void {
   window.setTimeout(() => {
     const all = conversations()
@@ -94,6 +134,12 @@ function scheduleDemoReceipt(conversationId: string, messageId: string): void {
 }
 
 export async function markConversationRead(conversationId: string): Promise<void> {
+  if (isServerMode()) {
+    await server.markServerConversationRead(conversationId)
+    const list = server.getServerConversation(conversationId)
+    serverUnread = Math.max(0, serverUnread - (list?.unreadCount ?? 0))
+    return
+  }
   const all = conversations()
   const conversation = all.find((item) => item.id === conversationId)
   if (!conversation) return
@@ -105,12 +151,19 @@ export async function markConversationRead(conversationId: string): Promise<void
 }
 
 export function unreadMessagesCount(userId: string): number {
+  if (isServerMode()) return serverUnread
   return conversations()
     .filter((c) => c.participantIds.includes(userId))
     .reduce((total, c) => total + c.messages.filter((m) => m.senderId !== userId && !m.read).length, 0)
 }
 
-// --- Typing indicators (in-memory, demo) ------------------------------------
+/** A message the other person just sent, without a refresh. */
+export function subscribeConversationUpdates(onChange: () => void): () => void {
+  if (!isServerMode()) return () => undefined
+  return server.subscribeServerMessages(onChange)
+}
+
+// --- Typing indicators (in-memory, demo only) --------------------------------
 
 export function setTyping(conversationId: string, userId: ID, isTyping: boolean): void {
   const users = typing.get(conversationId) ?? new Set<ID>()

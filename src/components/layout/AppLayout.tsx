@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import TopBar from './TopBar'
+import ServerStatusNotice from '@/components/system/ServerStatusNotice'
 import MobileNav from './MobileNav'
 import RightSidebar from './RightSidebar'
 import { useAuth } from '@/context/AuthContext'
@@ -72,6 +73,7 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
         onTouchEnd={onTouchEnd}
       >
         <main className="min-w-0 flex-1 animate-fade-in">
+          <ServerStatusNotice />
           {children}
         </main>
         <aside className="sticky top-20 hidden w-[300px] shrink-0 lg:block">

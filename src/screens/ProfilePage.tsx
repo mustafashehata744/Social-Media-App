@@ -155,9 +155,11 @@ export default function ProfilePage() {
     } catch (error) { toast((error as Error).message, 'error') }
   }
 
-  function openChat() {
-    const conversation = getOrCreateConversation(current!.id, profile!.id)
-    navigate(`/messages?c=${conversation.id}`)
+  async function openChat() {
+    try {
+      const conversation = await getOrCreateConversation(current!.id, profile!.id)
+      navigate(`/messages?c=${conversation.id}`)
+    } catch (error) { toast((error as Error).message, 'error') }
   }
 
   return (

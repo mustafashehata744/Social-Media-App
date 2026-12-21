@@ -105,11 +105,13 @@ export default function MarketplacePage() {
     }
   }
 
-  function messageSeller(item: MarketplaceItem) {
+  async function messageSeller(item: MarketplaceItem) {
     if (!user || !item) return
     if (item.sellerId === user.id) return
-    const conversation = getOrCreateConversation(user.id, item.sellerId)
-    navigate(`/messages?c=${conversation.id}`)
+    try {
+      const conversation = await getOrCreateConversation(user.id, item.sellerId)
+      navigate(`/messages?c=${conversation.id}`)
+    } catch (error) { toast((error as Error).message, 'error') }
   }
 
   function card(item: MarketplaceItem) {

@@ -189,6 +189,9 @@ export interface Conversation {
   messages: Message[]
   updatedAt: string
   typing?: ID[]
+  /** Real accounts: the newest message and unread count, so the list needs no full load. */
+  lastMessage?: Message
+  unreadCount?: number
 }
 
 export type NotificationType = 'like' | 'comment' | 'friend' | 'message' | 'share' | 'mention' | 'system'

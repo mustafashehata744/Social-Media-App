@@ -54,6 +54,8 @@ export interface ServerProfileRow {
 
 export type ServerErrorKind = 'offline' | 'auth' | 'read' | 'write'
 
+export type ServerHealth = 'ok' | 'asleep' | 'unreachable'
+
 export class ServerError extends Error {
   constructor(public readonly kind: ServerErrorKind, message?: string) {
     super(message ?? kind)
@@ -77,6 +79,24 @@ function fail(kind: ServerErrorKind, error: { message?: string } | null): never 
     }
   }
   throw new ServerError(kind, message)
+}
+
+/**
+ * One cheap round trip to the database. A free Supabase project pauses after a
+ * week without use; while it sleeps every call fails, and the app says so
+ * plainly instead of showing a broken page.
+ */
+export async function checkServerHealth(): Promise<ServerHealth> {
+  if (!supabase) return 'unreachable'
+  try {
+    const { error } = await supabase.from('chat_profiles').select('id').limit(1)
+    if (!error) return 'ok'
+    if (/pause|not found|503|540|unavailable|timeout|refused/i.test(error.message)) return 'asleep'
+    return 'ok'
+  } catch {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'unreachable'
+    return 'asleep'
+  }
 }
 
 export async function serverFeed(limit = 20, before: string | null = null): Promise<ServerPostRow[]> {

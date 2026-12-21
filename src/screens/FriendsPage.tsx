@@ -41,9 +41,11 @@ export default function FriendsPage() {
     catch (error) { toast((error as Error).message, 'error') }
   }
 
-  function chatWith(id: string) {
-    const conversation = getOrCreateConversation(user!.id, id)
-    navigate(`/messages?c=${conversation.id}`)
+  async function chatWith(id: string) {
+    try {
+      const conversation = await getOrCreateConversation(user!.id, id)
+      navigate(`/messages?c=${conversation.id}`)
+    } catch (error) { toast((error as Error).message, 'error') }
   }
 
   const tabs: Array<[Tab, string, number]> = [

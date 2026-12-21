@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import Logo from '@/components/ui/Logo'
+import ServerStatusNotice from '@/components/system/ServerStatusNotice'
 import LanguageToggle from '@/components/ui/LanguageToggle'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 
@@ -12,7 +13,10 @@ export default function AuthLayout({ children }: { children?: ReactNode }) {
           <div className="flex shrink-0 items-center gap-2"><LanguageToggle /><ThemeToggle /></div>
         </header>
         <main className="flex flex-1 items-center justify-center overflow-y-auto px-4 pb-12 pt-4">
-          <div className="w-full max-w-md animate-fade-in">{children}</div>
+          <div className="w-full max-w-md animate-fade-in">
+            <ServerStatusNotice />
+            {children}
+          </div>
         </main>
       </div>
 
