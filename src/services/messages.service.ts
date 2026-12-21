@@ -84,7 +84,7 @@ export async function sendMessage(
         senderId,
       )
     }
-    return server.sendServerMessage(conversationId, senderId, text, { attachment, replyToId: options?.replyToId })
+    return server.sendServerMessage(conversationId, text, { attachment, replyToId: options?.replyToId })
   }
   await delay(220)
   const all = conversations()

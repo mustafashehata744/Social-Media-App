@@ -117,7 +117,7 @@ export async function loadServerConversation(id: string): Promise<Conversation |
 /** Uploads a chat attachment to the files bucket (path-scoped to its sender). */
 export async function uploadChatAttachment(file: File, me: string): Promise<MessageAttachment> {
   const db = client()
-  const safeName = file.name.replace(/[^\w.\-]+/g, '_').slice(-60) || 'file'
+  const safeName = file.name.replace(/[^\w.-]+/g, '_').slice(-60) || 'file'
   const path = `${me}/chat/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}`
   const { error } = await db.storage.from('vynk-files').upload(path, file, {
     contentType: file.type || 'application/octet-stream',
@@ -138,7 +138,6 @@ export async function uploadChatAttachment(file: File, me: string): Promise<Mess
 /** Sends a message in a conversation. */
 export async function sendServerMessage(
   threadId: string,
-  me: string,
   text: string,
   options?: { attachment?: MessageAttachment; replyToId?: string },
 ): Promise<Message> {
