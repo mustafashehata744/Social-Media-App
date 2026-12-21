@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { resetDB } from './db'
-import { addComment, canSeePost, createPost, getPost, getPostsByAuthor, listPostsPage, searchPosts } from './posts.service'
+import { addComment, createPost, listPostsPage } from './posts.service'
+import { canSeePost, getPost, getPostsByAuthor, searchPosts } from './posts.local'
 import { buildExport, deleteAccount } from './export.service'
 import {
   decideVerification, getVerification, listReports, requestVerification, resolveReport,

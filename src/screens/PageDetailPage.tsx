@@ -9,7 +9,8 @@ import { useLanguage } from '@/context/LanguageContext'
 import { useToast } from '@/context/ToastContext'
 import { useDataVersion } from '@/hooks/useDataVersion'
 import { getPage, setPageFollow } from '@/services/community.service'
-import { createPost, getPostsByAuthor } from '@/services/posts.service'
+import { createPost } from '@/services/posts.service'
+import { getPostsByAuthor } from '@/services/posts.local'
 import { getUser } from '@/services/users.service'
 
 export default function PageDetailPage() {

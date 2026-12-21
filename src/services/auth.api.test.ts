@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetDB } from './db'
-import { getCurrentUser, isApiMode, loginWithApi, logout, registerWithApi } from './auth.service'
+import { getCurrentUser, isApiMode, logout } from './auth.service'
+import { loginWithApi, registerWithApi } from './auth.api'
 import { API_TOKEN_KEY, getApiToken } from '@/lib/api'
 
 const apiUser = {

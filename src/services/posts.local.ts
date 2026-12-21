@@ -174,32 +174,22 @@ export async function localFeedPage(
   viewerId: string | undefined,
   page: number,
   limit: number,
-  course: Post[],
+  course: Post[] = [],
 ): Promise<PostsPage> {
   const hidden = viewerId ? read<Record<string, string[]>>(KEYS.hiddenPosts, {})[viewerId] ?? [] : []
   const muted = viewerId ? getMutedIds(viewerId) : []
-  await delay(220)
-  const visible = () => storePosts()
+  if (page === 1) await delay(220)
+  const all = storePosts()
     .filter((post) => !hidden.includes(post.id) && !muted.includes(post.authorId) && canSeePost(post, viewerId))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const start = (page - 1) * limit
-  if (page === 1) {
-    const refreshed = visible()
-    const firstPage = refreshed.slice(start, start + limit)
-    const merged = mergeById(firstPage, course)
-    setLiveFeed(merged)
-    return {
-      posts: merged,
-      hasMore: start + limit < refreshed.length,
-      nextPage: start + limit < refreshed.length ? page + 1 : null,
-    }
-  }
-  const all = visible()
-  return {
-    posts: all.slice(start, start + limit),
-    hasMore: start + limit < all.length,
-    nextPage: start + limit < all.length ? page + 1 : null,
-  }
+  const slice = all.slice(start, start + limit)
+  const posts = mergeById(slice, course)
+  // Page one replaces the mirror; later pages add to it, so going back up the
+  // feed does not drop the pages already read.
+  setLiveFeed(page === 1 ? posts : mergeById(getLiveFeed(), course))
+  const hasMore = start + limit < all.length
+  return { posts, hasMore, nextPage: hasMore ? page + 1 : null }
 }
 
 export async function createLocalPost(

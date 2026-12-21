@@ -4,7 +4,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { useToast } from '@/context/ToastContext'
 import { cn } from '@/lib/utils'
-import { votePoll } from '@/services/posts.service'
+import { votePoll } from '@/services/posts.local'
 import type { Poll, Post } from '@/types'
 
 interface Props {

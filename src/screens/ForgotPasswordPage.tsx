@@ -6,9 +6,8 @@ import { useLanguage } from '@/context/LanguageContext'
 import { useToast } from '@/context/ToastContext'
 import { cn, emailIsValid } from '@/lib/utils'
 import { BASE_PATH } from '@/lib/env'
-import {
-  requestPasswordReset, resetPassword, sendPasswordResetEmail, serverAuthConfigured,
-} from '@/services/auth.service'
+import { requestPasswordReset, resetPassword } from '@/services/auth.local'
+import { sendPasswordResetEmail, serverAuthConfigured } from '@/services/auth.server'
 
 export default function ForgotPasswordPage() {
   const { t } = useLanguage()

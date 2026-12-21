@@ -3,7 +3,7 @@ import TypingDots from '@/components/ui/TypingDots'
 import { useLanguage } from '@/context/LanguageContext'
 import { suggestReplies, summarizeComments } from '@/services/ai'
 import { truncate } from '@/lib/utils'
-import { isCoursePost } from '@/services/posts.service'
+import { isCoursePost } from '@/services/posts.cache'
 import type { Post } from '@/types'
 
 interface Props {

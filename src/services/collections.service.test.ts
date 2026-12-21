@@ -4,7 +4,8 @@ import {
   addPostToCollection, collectionsContaining, createCollection, deleteCollection, getCollectionPosts,
   listCollections, removePostFromCollection, renameCollection,
 } from './collections.service'
-import { createPost, getPost } from './posts.service'
+import { createPost } from './posts.service'
+import { getPost } from './posts.local'
 
 beforeEach(() => {
   localStorage.clear()

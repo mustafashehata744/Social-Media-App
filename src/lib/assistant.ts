@@ -1,5 +1,6 @@
 import type { Post } from '@/types'
-import { getVisiblePosts, isCoursePost } from '@/services/posts.service'
+import { getVisiblePosts } from '@/services/posts.local'
+import { isCoursePost } from '@/services/posts.cache'
 
 const STOP_WORDS = new Set([
   'في', 'من', 'على', 'عن', 'الى', 'إلى', 'مع', 'كان', 'كانت', 'هو', 'هي', 'انا', 'أنا', 'احنا', 'إحنا',

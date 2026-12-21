@@ -1,7 +1,7 @@
 import { pick } from '@/lib/lang'
 import { delay, read, uid, write } from '@/lib/storage'
 import { KEYS, ensureDB } from './db'
-import { getPost } from './posts.service'
+import { getPost } from './posts.local'
 import type { Collection, Post } from '@/types'
 
 const MAX_NAME = 40

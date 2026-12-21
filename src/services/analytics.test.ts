@@ -25,7 +25,7 @@ describe('post analytics', () => {
     recordView(post.id, 'u2')
     recordView(post.id, 'u3')
     await addComment(post.id, 'u2', 'تعليق')
-    const updated = (await import('./posts.service')).getPost(post.id)!
+    const updated = (await import('./posts.local')).getPost(post.id)!
     const stats = getPostStats(updated)
     expect(stats.views).toBe(2)
     expect(stats.comments).toBe(1)

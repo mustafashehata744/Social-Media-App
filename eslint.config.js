@@ -19,4 +19,9 @@ export default tseslint.config(
     },
   },
   { files: ['src/context/**/*.tsx'], rules: { 'react-refresh/only-export-components': 'off' } },
+  // Next.js route files are framework entry points: a layout must export
+  // `metadata` and `viewport`, and a dynamic page must export
+  // `generateStaticParams` next to its component. The fast-refresh rule cannot
+  // apply there, and moving those exports out would break the build.
+  { files: ['app/**/layout.tsx', 'app/**/page.tsx'], rules: { 'react-refresh/only-export-components': 'off' } },
 )

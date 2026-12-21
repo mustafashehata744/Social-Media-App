@@ -6,6 +6,7 @@ import { isServerMode } from './auth.service'
 import * as local from './posts.local'
 import * as server from './posts.server'
 import * as api from './posts.api'
+import * as cache from './posts.cache'
 import type { Comment, Poll, Post, PostPrivacy, ReactionKind } from '@/types'
 import type { PostsPage } from './posts.local'
 
@@ -17,24 +18,6 @@ import type { PostsPage } from './posts.local'
  */
 export type { PostsPage }
 
-export const SERVER_POST_PREFIX = server.SERVER_POST_PREFIX
-export const canSeePost = local.canSeePost
-export const isCoursePost = api.isCoursePost
-export const restoreCachedCoursePostData = api.restoreCachedCoursePostData
-
-export const getLiveFeed = local.getLiveFeed
-export const getVisiblePosts = local.getVisiblePosts
-export const getPost = local.getPost
-export const getHiddenPostIds = local.getHiddenPostIds
-export const getHiddenCommentIds = local.getHiddenCommentIds
-export const getPostsByGroup = local.getPostsByGroup
-export const getPostsByAuthor = local.getPostsByAuthor
-export const getBookmarkedPosts = local.getBookmarkedPosts
-export const isBookmarked = local.isBookmarked
-export const searchPosts = local.searchPosts
-export const getPostsByHashtag = local.getPostsByHashtag
-export const getTrendingTags = local.getTrendingTags
-
 /** True when the active account signs in with the course API's own token. */
 function routeApiMode(): boolean {
   const localSession = read<{ userId: string } | null>(KEYS.session, null)
@@ -44,18 +27,24 @@ function routeApiMode(): boolean {
 export async function listPostsPage(viewerId: string | undefined, page = 1, limit = 10): Promise<PostsPage> {
   ensureDB()
   if (isServerMode()) {
-    const pageOfServerPosts = await server.serverFeedPage(viewerId, page, limit)
-    if (page !== 1) return pageOfServerPosts
-    // The course feed rides along, exactly as it does in demo mode.
-    const course = await api.fetchCoursePosts()
-    const merged = local.mergeById(pageOfServerPosts.posts, course)
-    local.setLiveFeed(merged)
-    return { ...pageOfServerPosts, posts: merged }
+    // Two independent feeds, paged together: the account's own server posts and
+    // the course feed. Either one having more keeps the scroll going, so the end
+    // of one source is never the end of the feed.
+    const [pageOfServerPosts, course] = await Promise.all([
+      server.serverFeedPage(viewerId, page, limit),
+      cache.fetchCoursePosts(limit, page),
+    ])
+    const posts = local.mergeById(pageOfServerPosts.posts, course.posts)
+    local.setLiveFeed(local.mergeById(local.getLiveFeed(), posts))
+    const hasMore = pageOfServerPosts.hasMore || course.hasMore
+    return { posts, hasMore, nextPage: hasMore ? page + 1 : null }
   }
   if (routeApiMode()) return api.routeApiFeedPage(viewerId, page, limit)
   // The course feed rides along so the site is never empty, even for a demo account.
-  const course = page === 1 ? await api.fetchCoursePosts() : []
-  return local.localFeedPage(viewerId, page, limit, course)
+  const course = await cache.fetchCoursePosts(limit, page)
+  const pageOfLocalPosts = await local.localFeedPage(viewerId, page, limit, course.posts)
+  const hasMore = pageOfLocalPosts.hasMore || course.hasMore
+  return { posts: pageOfLocalPosts.posts, hasMore, nextPage: hasMore ? page + 1 : null }
 }
 
 export async function listPosts(viewerId?: string): Promise<Post[]> {
@@ -136,22 +125,6 @@ export async function updatePost(postId: string, authorId: string, patch: { cont
   return local.updateLocalPost(postId, authorId, patch)
 }
 
-export async function hidePost(postId: string, userId: string): Promise<void> {
-  return local.hidePost(postId, userId)
-}
-
-export async function unhidePost(postId: string, userId: string): Promise<void> {
-  return local.unhidePost(postId, userId)
-}
-
-export async function hideComment(commentId: string, userId: string): Promise<void> {
-  return local.hideComment(commentId, userId)
-}
-
-export async function updateComment(postId: string, commentId: string, authorId: string, content: string): Promise<Comment> {
-  return local.updateLocalComment(postId, commentId, authorId, content)
-}
-
 export async function deleteComment(postId: string, commentId: string, authorId: string): Promise<void> {
   ensureDB()
   if (server.isServerPostId(postId)) return server.deleteServerComment(postId, commentId)
@@ -184,13 +157,6 @@ export async function addComment(
     return server.addServerComment(postId, authorId, content, parentId)
   }
   return local.addLocalComment(postId, authorId, content, audio, parentId)
-}
-
-export async function toggleCommentLike(postId: string, commentId: string, userId: string): Promise<void> {
-  ensureDB()
-  // Server comments have no like button yet; the demo's own do.
-  if (server.isServerPostId(postId)) return
-  return local.toggleLocalCommentLike(postId, commentId, userId)
 }
 
 export async function sharePost(postId: string, userId: string): Promise<Post> {
@@ -230,10 +196,3 @@ export async function toggleBookmark(postId: string, userId: string): Promise<bo
   return local.toggleLocalBookmark(postId, userId)
 }
 
-export async function votePoll(postId: string, optionId: string, userId: string): Promise<Post> {
-  return local.votePoll(postId, optionId, userId)
-}
-
-export async function reportPost(postId: string, reporterId: string, reason: string): Promise<void> {
-  return local.reportPost(postId, reporterId, reason)
-}

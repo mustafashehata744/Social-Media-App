@@ -1,5 +1,5 @@
 import { pick } from '@/lib/lang'
-import { delay, read, remove } from '@/lib/storage'
+import { read, remove } from '@/lib/storage'
 import { emailIsValid } from '@/lib/utils'
 import { KEYS, ensureDB } from './db'
 import { persistCachedApiUser } from './users.service'
@@ -18,7 +18,9 @@ import type { User } from '@/types'
  * - `auth.local.ts`   the browser demo (no account needed at all).
  *
  * This file validates input, picks a provider, and keeps the app's cached
- * identity in step. Each provider owns its own protocol.
+ * identity in step. Each provider owns its own protocol, so a screen that needs
+ * one provider's function imports that provider directly; only the decisions
+ * live here.
  */
 export interface RegisterInput {
   name: string
@@ -29,13 +31,6 @@ export interface RegisterInput {
   dateOfBirth?: string
   gender?: 'male' | 'female'
 }
-
-export { loginLocal, registerLocal, requestPasswordReset, resetPassword } from './auth.local'
-export { loginWithApi, registerWithApi } from './auth.api'
-export {
-  loadServerUser, loginWithServer, registerWithServer, restoreServerSession,
-  sendPasswordResetEmail, openRecoverySession, updateServerPassword, serverAuthConfigured,
-} from './auth.server'
 
 export function getCurrentUser(): User | null {
   ensureDB()
@@ -116,6 +111,3 @@ export function logout(): void {
   clearApiSession()
   remove(KEYS.session)
 }
-
-/** Kept so callers that waited on the demo's small delay still behave the same. */
-export { delay }

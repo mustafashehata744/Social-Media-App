@@ -4,7 +4,7 @@ import {
   cancelScheduled, deletePostDraft, listPostDrafts, listScheduled, publishDueScheduled,
   publishScheduledNow, savePostDraft, schedulePost,
 } from './publishing.service'
-import { getPost } from './posts.service'
+import { getPost } from './posts.local'
 
 beforeEach(() => {
   localStorage.clear()

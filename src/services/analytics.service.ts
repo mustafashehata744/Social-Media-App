@@ -1,6 +1,6 @@
 import { read, write } from '@/lib/storage'
 import { KEYS, ensureDB } from './db'
-import { getPostsByAuthor } from './posts.service'
+import { getPostsByAuthor } from './posts.local'
 import type { Post, PostView } from '@/types'
 
 function views(): PostView[] {

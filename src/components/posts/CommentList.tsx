@@ -9,7 +9,8 @@ import { useLanguage } from '@/context/LanguageContext'
 import { useToast } from '@/context/ToastContext'
 import { relativeTime } from '@/lib/storage'
 import { cn } from '@/lib/utils'
-import { addComment, deleteComment, getHiddenCommentIds, hideComment, toggleCommentLike, updateComment } from '@/services/posts.service'
+import { addComment, deleteComment } from '@/services/posts.service'
+import { getHiddenCommentIds, hideComment, toggleLocalCommentLike, updateLocalComment } from '@/services/posts.local'
 import { getUser } from '@/services/users.service'
 import type { Post, User } from '@/types'
 
@@ -108,7 +109,7 @@ export default function CommentList({ post, user, draft, onDraftChange, onChange
     event.preventDefault()
     if (!editingId) return
     try {
-      await updateComment(post.id, editingId, user.id, editingText)
+      await updateLocalComment(post.id, editingId, user.id, editingText)
       setEditingId(null)
       toast(t('تم تعديل التعليق', 'Comment updated'))
       onChange()
@@ -140,7 +141,7 @@ export default function CommentList({ post, user, draft, onDraftChange, onChange
   }
 
   async function like(commentId: string) {
-    await toggleCommentLike(post.id, commentId, user.id)
+    await toggleLocalCommentLike(post.id, commentId, user.id)
     onChange()
   }
 

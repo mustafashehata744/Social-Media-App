@@ -9,7 +9,8 @@ import { useLanguage } from '@/context/LanguageContext'
 import { useToast } from '@/context/ToastContext'
 import { useDataVersion } from '@/hooks/useDataVersion'
 import { getGroup, setGroupMembership } from '@/services/community.service'
-import { createPost, getPostsByGroup } from '@/services/posts.service'
+import { createPost } from '@/services/posts.service'
+import { getPostsByGroup } from '@/services/posts.local'
 import { getUser } from '@/services/users.service'
 
 export default function GroupPage() {

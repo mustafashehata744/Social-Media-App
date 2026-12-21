@@ -1,6 +1,6 @@
 import { read, write } from '@/lib/storage'
 import { KEYS, ensureDB } from './db'
-import { getPostsByHashtag, getTrendingTags, searchPosts } from './posts.service'
+import { getPostsByHashtag, getTrendingTags, searchPosts } from './posts.local'
 import { searchUsers } from './users.service'
 import type { Post, SearchEntry, User } from '@/types'
 

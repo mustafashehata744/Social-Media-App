@@ -12,11 +12,11 @@ const nextConfig = {
   env: { NEXT_PUBLIC_BASE_PATH: `${basePath}/` },
   // The app was written against the react-router API, so those imports resolve
   // to a thin adapter over the Next router instead of a second router.
-  turbopack: { resolveAlias: { 'react-router-dom': './src/lib/router.tsx' } },
+  turbopack: { resolveAlias: { 'react-router-dom': './src/lib/react-router.ts' } },
   webpack: (config) => {
     config.resolve.alias = {
       ...config.resolve.alias,
-      'react-router-dom': new URL('./src/lib/router.tsx', import.meta.url).pathname,
+      'react-router-dom': new URL('./src/lib/react-router.ts', import.meta.url).pathname,
     }
     return config
   },

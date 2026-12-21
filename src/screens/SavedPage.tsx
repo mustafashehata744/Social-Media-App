@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 import {
   createCollection, deleteCollection, getCollectionPosts, listCollections, renameCollection,
 } from '@/services/collections.service'
-import { getBookmarkedPosts } from '@/services/posts.service'
+import { getBookmarkedPosts } from '@/services/posts.local'
 
 export default function SavedPage() {
   const { user } = useAuth()

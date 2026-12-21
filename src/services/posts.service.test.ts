@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetDB, KEYS } from './db'
 import { write } from '@/lib/storage'
 import type { ApiPost } from './posts.api'
-import {
-  addComment, createPost, deleteComment, deletePost, getPost, getTrendingTags, listPostsPage, restoreCachedCoursePostData, setReaction, sharePost,
-} from './posts.service'
+import { addComment, createPost, deleteComment, deletePost, listPostsPage, setReaction, sharePost } from './posts.service'
+import { getPost, getTrendingTags } from './posts.local'
+import { restoreCachedCoursePostData } from './posts.cache'
 import { listNotifications } from './notifications.service'
 import { setApiToken } from '@/lib/api'
 import { getUser } from './users.service'

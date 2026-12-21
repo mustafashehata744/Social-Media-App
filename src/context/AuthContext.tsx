@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import * as authService from '@/services/auth.service'
+import { restoreServerSession } from '@/services/auth.server'
 import { updateUser as updateUserService } from '@/services/users.service'
 import { getSettingsSync } from '@/services/settings.service'
 import { SESSION_LOST_EVENT, markSessionExpired } from '@/lib/session'
@@ -41,7 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // A real account's profile is only a cache. Confirm the Supabase session
     // first: without it every server call runs unauthenticated and the app would
     // draw a signed-in shell over a feed it cannot read.
-    void authService.restoreServerSession()
+    void restoreServerSession()
       .then((restored) => {
         if (!restored && current) markSessionExpired()
         settle(restored)

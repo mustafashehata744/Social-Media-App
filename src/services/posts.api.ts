@@ -2,11 +2,11 @@ import { asArray, firstCount, firstNumber, firstString, idList, isRecord, string
 import { REACTION_KINDS } from '@/lib/reactions'
 import { pick } from '@/lib/lang'
 import { apiRequest, apiRequestWithMeta } from '@/lib/api'
-import { read, writeSilently } from '@/lib/storage'
+import { read } from '@/lib/storage'
 import { KEYS } from './db'
 import { cacheApiUsers, getMutedIds } from './users.service'
 import {
-  canSeePost, cacheApiPosts, getLiveFeed, getPost, mergeById, readStorePosts, setLiveFeed, type PostsPage,
+  canSeePost, cacheApiPosts, getLiveFeed, getPost, mergeById, setLiveFeed, type PostsPage,
 } from './posts.local'
 import type { Comment, Post, ReactionKind, User } from '@/types'
 
@@ -179,25 +179,6 @@ export function parsePostResponse(raw: unknown): ApiPost | null {
   return toApiPost(raw)
 }
 
-// --- The Route course feed ---------------------------------------------------
-//
-// Real posts from the course API (route-posts.routemisr.com), read through the
-// assistant's worker so the shared course token never ships in the browser
-// bundle. These posts belong to other people on someone else's API, so the
-// assistant never receives them: their text and their authors stay out of every
-// model call.
-
-const WORKER_URL = (process.env.NEXT_PUBLIC_AI_API_URL || '').replace(/\/$/, '')
-
-/**
- * True for a post mirrored from the Route course API. Those belong to other
- * people on someone else's API, so the assistant never receives them: their
- * text and their authors stay out of every model call.
- */
-export function isCoursePost(post: Post): boolean {
-  return post.source === 'api' && !post.id.startsWith('sv:')
-}
-
 export function mapApiAuthor(apiPost: ApiPost): User | null {
   if (!apiPost.author) return null
   return {
@@ -224,103 +205,6 @@ export function mapApiPost(apiPost: ApiPost): Post {
     shares: apiPost.shares,
     sharedBy: apiPost.sharedBy,
     source: 'api',
-  }
-}
-
-/** Puts back the author and media of cached course posts that were once redacted. */
-export function restoreCachedCoursePostData(apiPosts: ApiPost[]): string[] {
-  if (apiPosts.length === 0) return []
-  const freshById = new Map(apiPosts.map((apiPost) => [apiPost.id, mapApiPost(apiPost)]))
-  const stored = readStorePosts()
-  let changed = false
-  const restoredIds: string[] = []
-  const updated = stored.map((post) => {
-    if (!isCoursePost(post) || !post.authorId.startsWith('course-author:')) return post
-    const fresh = freshById.get(post.id)
-    if (!fresh?.authorId) return post
-    restoredIds.push(post.id)
-    changed = true
-    return {
-      ...post,
-      authorId: fresh.authorId,
-      image: fresh.image,
-      images: fresh.images,
-      video: fresh.video,
-    }
-  })
-  if (changed) writeSilently(KEYS.posts, updated)
-  return restoredIds
-}
-
-let courseAuthorRestorePromise: Promise<void> | null = null
-
-async function restoreCachedCourseAuthors(): Promise<void> {
-  if (!WORKER_URL || read<boolean>(KEYS.courseAuthorsRestored, false)) return
-  if (courseAuthorRestorePromise) return courseAuthorRestorePromise
-  const pendingPosts = readStorePosts()
-    .filter((post) => isCoursePost(post) && post.authorId.startsWith('course-author:'))
-  const pendingIds = new Set(pendingPosts.map((post) => post.id))
-  const pendingTimes = new Map(pendingPosts.map((post) => [post.id, Date.parse(post.createdAt)]))
-  if (pendingIds.size === 0) return
-
-  courseAuthorRestorePromise = (async () => {
-    for (let page = 1; page <= 20 && pendingIds.size > 0; page += 1) {
-      let response: Response
-      try {
-        response = await fetch(`${WORKER_URL}/route-feed?page=${page}&limit=30`, {
-          headers: { Accept: 'application/json' },
-        })
-      } catch {
-        return
-      }
-      if (!response.ok) return
-      let rawPosts: ApiPost[]
-      try {
-        const payload = await response.json() as { data?: unknown; meta?: Record<string, unknown> }
-        rawPosts = parsePostsResponse(payload?.data, payload?.meta).posts
-      } catch {
-        return
-      }
-      const relevantPosts = rawPosts.filter((post) => pendingIds.has(post.id) && !!post.authorId)
-      cacheApiUsers(relevantPosts.map(mapApiAuthor).filter((author): author is User => author !== null), {
-        restoreRedactedCourseUsers: true,
-      })
-      restoreCachedCoursePostData(relevantPosts).forEach((id) => pendingIds.delete(id))
-      if (rawPosts.length === 0) break
-      const pendingDates = [...pendingIds].map((id) => pendingTimes.get(id) ?? Number.NaN).filter(Number.isFinite)
-      const pageDates = rawPosts.map((post) => Date.parse(post.createdAt)).filter(Number.isFinite)
-      if (pendingDates.length && pageDates.length && Math.min(...pageDates) < Math.min(...pendingDates)) break
-    }
-    writeSilently(KEYS.courseAuthorsRestored, true)
-  })()
-  try {
-    await courseAuthorRestorePromise
-  } finally {
-    courseAuthorRestorePromise = null
-  }
-}
-
-/** One page of real course posts, mirrored locally so likes and comments work. */
-export async function fetchCoursePosts(limit = 12): Promise<Post[]> {
-  if (!WORKER_URL) return []
-  try {
-    const response = await fetch(`${WORKER_URL}/route-feed?page=1&limit=${limit}`, {
-      headers: { Accept: 'application/json' },
-    })
-    if (!response.ok) return []
-    const payload = await response.json() as { data?: unknown; meta?: Record<string, unknown> }
-    const { posts: rawPosts } = parsePostsResponse(payload?.data, payload?.meta)
-    const authors = rawPosts.map(mapApiAuthor).filter((author): author is User => author !== null)
-    cacheApiUsers(authors, { restoreRedactedCourseUsers: true })
-    const deleted = read<string[]>(KEYS.deletedPosts, [])
-    const mapped = rawPosts
-      .filter((post) => !!post.id && !deleted.includes(post.id))
-      .map(mapApiPost)
-    cacheApiPosts(mapped)
-    await restoreCachedCourseAuthors()
-    return mapped
-  } catch {
-    return []
   }
 }
 

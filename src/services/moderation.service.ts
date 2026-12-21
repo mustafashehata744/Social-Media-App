@@ -3,7 +3,7 @@ import { delay, read, uid, write } from '@/lib/storage'
 import { KEYS, ensureDB } from './db'
 import { isHiddenByModeration, moderationActions, recordModerationAction } from '@/lib/moderation'
 import { blockUser, getUser, isBlocked, isMuted, toggleMute, unblockUser } from './users.service'
-import { getPost } from './posts.service'
+import { getPost } from './posts.local'
 import type { Report, ReportResolution, ReportTarget, VerificationRequest } from '@/types'
 
 /**

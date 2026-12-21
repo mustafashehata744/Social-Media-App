@@ -6,7 +6,8 @@ import {
   toggleFollow, toggleMute,
 } from './users.service'
 import { listNotifications, markAllRead, unreadCount } from './notifications.service'
-import { createPost, getVisiblePosts, listPostsPage } from './posts.service'
+import { createPost, listPostsPage } from './posts.service'
+import { getVisiblePosts } from './posts.local'
 
 beforeEach(() => {
   localStorage.clear()

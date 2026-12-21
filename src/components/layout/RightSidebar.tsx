@@ -5,7 +5,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { useToast } from '@/context/ToastContext'
 import { useDataVersion } from '@/hooks/useDataVersion'
-import { getTrendingTags } from '@/services/posts.service'
+import { getTrendingTags } from '@/services/posts.local'
 import { getFriendIds, getOutgoingRequests, searchUsers, sendFriendRequest } from '@/services/users.service'
 
 export default function RightSidebar() {

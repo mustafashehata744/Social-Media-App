@@ -4,7 +4,8 @@ import { AlertCircle, ArrowRight, CheckCircle2, KeyRound, MailWarning } from 'lu
 import PasswordInput from '@/components/ui/PasswordInput'
 import { useLanguage } from '@/context/LanguageContext'
 import { useToast } from '@/context/ToastContext'
-import { logout, openRecoverySession, serverAuthConfigured, updateServerPassword } from '@/services/auth.service'
+import { logout } from '@/services/auth.service'
+import { openRecoverySession, serverAuthConfigured, updateServerPassword } from '@/services/auth.server'
 
 type State = 'checking' | 'ready' | 'invalid'
 

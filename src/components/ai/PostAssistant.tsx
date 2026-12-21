@@ -9,7 +9,8 @@ import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { explainPost } from '@/services/ai'
 import { findSimilarPosts } from '@/lib/assistant'
-import { getVisiblePosts, isCoursePost } from '@/services/posts.service'
+import { getVisiblePosts } from '@/services/posts.local'
+import { isCoursePost } from '@/services/posts.cache'
 import { getUser } from '@/services/users.service'
 import type { Post } from '@/types'
 
@@ -24,10 +25,11 @@ export function ExplainPostModal({ post, open, onClose }: Props) {
   const { t } = useLanguage()
   const [text, setText] = useState('')
   const [error, setError] = useState('')
+  const coursePost = isCoursePost(post)
 
   useEffect(() => {
     if (!open) return
-    if (isCoursePost(post)) {
+    if (coursePost) {
       setText('')
       setError(t('بوستات كورس Route مش بتتبعت للمساعد.', 'Route course posts are not sent to the assistant.'))
       return
@@ -42,7 +44,7 @@ export function ExplainPostModal({ post, open, onClose }: Props) {
         setError(cause instanceof Error ? cause.message : t('مش قادر أشرح البوست دلوقتي.', 'I cannot explain this post right now.'))
       })
     return () => controller.abort()
-  }, [open, post.content, t])
+  }, [open, post.content, t, coursePost])
 
   return (
     <Modal open={open} onClose={onClose} title={t('اشرح البوست ده', 'Explain this post')} size="md">

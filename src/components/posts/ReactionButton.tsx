@@ -85,12 +85,12 @@ export default function ReactionButton({ selected, disabled, onReact }: Props) {
     setOverLike(!!like && clientX >= like.left && clientX <= like.right && clientY >= like.top && clientY <= like.bottom)
   }
 
-  function commit(kind: ReactionKind) {
+  const commit = useCallback((kind: ReactionKind) => {
     if (committed.current) return
     committed.current = true
     closeMenu()
     onReact(kind)
-  }
+  }, [closeMenu, onReact])
 
   /** Touch keeps its own listeners so the browser cannot cancel the drag into a page scroll. */
   useEffect(() => {
@@ -119,7 +119,7 @@ export default function ReactionButton({ selected, disabled, onReact }: Props) {
       el.removeEventListener('touchend', onEnd)
       el.removeEventListener('touchcancel', onEnd)
     }
-  }, [menuOpen, commit])
+  }, [menuOpen, commit, closeMenu])
 
   useClickOutside(wrapperRef, closeMenu, menuOpen)
 
