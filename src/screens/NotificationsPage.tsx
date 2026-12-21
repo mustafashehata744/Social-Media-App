@@ -13,6 +13,8 @@ import {
   clearNotifications, listNotifications, markAllRead, markNotificationRead,
 } from '@/services/notifications.service'
 import { getUser } from '@/services/users.service'
+import { isServerMode } from '@/services/auth.service'
+import { subscribeServerNotifications } from '@/services/notifications.server'
 import type { AppNotification, NotificationType } from '@/types'
 
 const icons: Record<NotificationType, typeof Bell> = {
@@ -27,6 +29,16 @@ const colors: Record<NotificationType, string> = {
 }
 
 function englishNotificationText(item: AppNotification): string {
+  // Server notices carry their own kind, which is more precise than the app type.
+  if (item.serverKind) {
+    switch (item.serverKind) {
+      case 'reaction': return 'reacted to your post'
+      case 'comment': return 'commented on your post'
+      case 'friend_request': return 'sent you a friend request'
+      case 'friend_accepted': return 'accepted your friend request 🎉'
+      case 'message': return 'sent you a new message'
+    }
+  }
   switch (item.type) {
     case 'like': return 'liked your post'
     case 'comment': {
@@ -54,6 +66,14 @@ export default function NotificationsPage() {
     if (!userId) return
     listNotifications(userId).then(setItems)
   }, [userId, version])
+
+  // A reaction, comment or request reaches an open tab without a refresh.
+  useEffect(() => {
+    if (!userId || !isServerMode()) return
+    return subscribeServerNotifications(() => {
+      void listNotifications(userId).then(setItems)
+    })
+  }, [userId])
 
   if (!user) return null
   const visible = filter === 'unread' ? items.filter((item) => !item.read) : items
@@ -101,7 +121,11 @@ export default function NotificationsPage() {
             <div className="card divide-y divide-line overflow-hidden">
           {group.items.map((item) => {
             const Icon = icons[item.type]
-            const actor = item.actorId ? getUser(item.actorId) : null
+            const actor = item.actorId
+              ? getUser(item.actorId) ?? (item.actorName
+                ? { id: item.actorId, name: item.actorName, email: '', avatar: item.actorAvatar ?? '', bio: '', location: '', work: '', cover: '', joinedAt: item.createdAt }
+                : null)
+              : null
             const content = (
               <div className={cn('flex items-center gap-3 p-3 transition hover:bg-surface-2 sm:p-4', !item.read && 'bg-primary-soft/40')}>
                 <div className="relative shrink-0">

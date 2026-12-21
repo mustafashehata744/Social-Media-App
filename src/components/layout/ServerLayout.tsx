@@ -7,7 +7,8 @@ import Logo from '@/components/ui/Logo'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import { useLanguage } from '@/context/LanguageContext'
 import { useServerAuth } from '@/context/ServerAuthContext'
-import { listNotices } from '@/services/server'
+import { listConversations, unreadMessagesCount } from '@/services/messages.service'
+import { loadServerNotifications, subscribeServerNotifications } from '@/services/notifications.server'
 import { cn } from '@/lib/utils'
 
 const links = [
@@ -19,7 +20,7 @@ const links = [
   { to: '/events', icon: CalendarDays, label: ['الإيفنتات', 'Events'] },
 ]
 
-/** Unread counts for the real-account shell: notices, plus message notices. */
+/** Unread counts for the real-account shell: notifications, plus unread messages. */
 function useBadges(accountId: string | undefined) {
   const [counts, setCounts] = useState({ notices: 0, messages: 0 })
   const revision = useRef(0)
@@ -27,12 +28,12 @@ function useBadges(accountId: string | undefined) {
     if (!accountId) return
     const ticket = ++revision.current
     try {
-      const notices = await listNotices()
+      const notices = await loadServerNotifications(accountId)
+      await listConversations(accountId)
       if (ticket !== revision.current) return
-      const unseen = notices.filter((notice) => !notice.seen)
       setCounts({
-        notices: unseen.length,
-        messages: unseen.filter((notice) => notice.kind === 'message').length,
+        notices: notices.filter((notice) => !notice.read).length,
+        messages: unreadMessagesCount(accountId),
       })
     } catch {
       /* A badge is not worth an error banner. */
@@ -41,13 +42,16 @@ function useBadges(accountId: string | undefined) {
   useEffect(() => {
     if (!accountId) return
     void refresh()
-    const timer = window.setInterval(() => void refresh(), 20_000)
+    const timer = window.setInterval(() => void refresh(), 30_000)
     const onFocus = () => void refresh()
     window.addEventListener('focus', onFocus)
+    // A new notice or message arrives live, so the badge moves on its own.
+    const stopNotices = subscribeServerNotifications(() => void refresh())
     return () => {
       revision.current += 1
       window.clearInterval(timer)
       window.removeEventListener('focus', onFocus)
+      stopNotices()
     }
   }, [accountId, refresh])
   return counts

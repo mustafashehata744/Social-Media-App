@@ -27,6 +27,8 @@ import {
   sendFriendRequest, toggleFollow, toggleMute, unblockUser,
 } from '@/services/users.service'
 import { getOrCreateConversation } from '@/services/messages.service'
+import { isServerMode } from '@/services/auth.service'
+import { refreshServerFriends } from '@/services/friends.server'
 import { getSettingsSync } from '@/services/settings.service'
 
 type Tab = 'posts' | 'photos' | 'friends' | 'about'
@@ -65,6 +67,13 @@ export default function ProfilePage() {
   }, [profileId])
 
   const viewerId = current?.id
+  // A real account's friendships are the server's; load them so the button and the
+  // "friends only" posts are judged from the same rows the database uses.
+  useEffect(() => {
+    if (!viewerId || !isServerMode()) return
+    void refreshServerFriends(viewerId).catch(() => undefined)
+  }, [viewerId, version])
+
   useEffect(() => {
     if (!profileId) {
       setAuthorPosts([])
@@ -109,7 +118,9 @@ export default function ProfilePage() {
   const followersCount = getFollowerIds(profile.id).length
   const followingCount = getFollowingIds(profile.id).length
   const muted = !isMe && isMuted(current.id, profile.id)
-  const profileFriends = canView || isMe ? getFriends(profile.id) : []
+  // Another person's friend list is not something the server exposes to this
+  // account, so only your own profile shows it.
+  const profileFriends = !(canView || isMe) ? [] : isMe || !isServerMode() ? getFriends(profile.id) : []
   const photos = myPosts.flatMap((post) => (post.images?.length ? post.images : post.image ? [post.image] : []))
   const outgoing = getOutgoingRequests(current.id).some((request) => request.toId === profile.id)
   const incoming = getIncomingRequests(current.id).some((request) => request.fromId === profile.id)

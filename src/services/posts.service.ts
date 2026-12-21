@@ -67,6 +67,16 @@ export async function findPostById(id: string): Promise<Post | undefined> {
   return undefined
 }
 
+/** One group's posts. A real account reads them from the server, members only. */
+export async function listGroupPosts(groupId: string, viewerId?: string): Promise<Post[]> {
+  if (!isServerMode()) return local.getPostsByGroup(groupId)
+  try {
+    return await server.listServerGroupPosts(groupId, viewerId)
+  } catch {
+    return []
+  }
+}
+
 /** One account's posts for their profile page. On a real account this asks the server. */
 export async function listPostsByAuthor(authorId: string, viewerId?: string): Promise<Post[]> {
   if (!isServerMode()) return local.getPostsByAuthor(authorId, viewerId)
@@ -96,8 +106,7 @@ export async function createPost(
   if (isServerMode()) {
     if (poll) throw new Error(pick('الاستطلاعات لسه مش على السيرفر. انشر بدون استطلاع.', 'Polls are not on the server yet. Post without one.'))
     if (video) throw new Error(pick('الفيديو لسه مش على السيرفر. انشر صورة أو نص دلوقتي.', 'Video is not on the server yet. Post a photo or text for now.'))
-    if (groupId) throw new Error(pick('الجروبات لسه على النسخة التجريبية. انشر من الفيد الأساسي.', 'Groups are still on the demo version. Post from the main feed.'))
-    const post = await server.createServerPost(authorId, content, list, privacy)
+    const post = await server.createServerPost(authorId, content, list, privacy, groupId)
     local.notifyMentions(post.content, authorId, 'أشار إليك في منشور', '/feed')
     return post
   }

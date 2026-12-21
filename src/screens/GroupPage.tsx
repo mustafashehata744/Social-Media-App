@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowRight, Send, Users } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
@@ -8,29 +8,46 @@ import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { useToast } from '@/context/ToastContext'
 import { useDataVersion } from '@/hooks/useDataVersion'
-import { getGroup, setGroupMembership } from '@/services/community.service'
-import { createPost } from '@/services/posts.service'
-import { getPostsByGroup } from '@/services/posts.local'
-import { getUser } from '@/services/users.service'
+import { getGroup, groupMembers, loadGroup, setGroupMembership } from '@/services/community.service'
+import { createPost, listGroupPosts } from '@/services/posts.service'
+import type { CommunityGroup, Post, User } from '@/types'
 
 export default function GroupPage() {
   const { id } = useParams()
   const { user } = useAuth()
   const { t } = useLanguage()
   const { toast } = useToast()
-  useDataVersion()
+  const version = useDataVersion()
   const [text, setText] = useState('')
   const [posting, setPosting] = useState(false)
   const [tick, setTick] = useState(0)
+  const [group, setGroup] = useState<CommunityGroup | undefined>(() => (id ? getGroup(id) : undefined))
+  const [members, setMembers] = useState<User[]>([])
+  const [posts, setPosts] = useState<Post[]>([])
+  const [loading, setLoading] = useState(true)
+
+  const reload = useCallback(async () => {
+    if (!id) return
+    const [nextGroup, nextPosts] = await Promise.all([
+      loadGroup(id).catch(() => undefined),
+      listGroupPosts(id, user?.id).catch(() => [] as Post[]),
+    ])
+    setGroup(nextGroup)
+    setPosts(nextPosts)
+    setMembers(nextGroup ? await groupMembers(id).catch(() => [] as User[]) : [])
+    setLoading(false)
+  }, [id, user?.id])
+
+  useEffect(() => { void reload() }, [reload, version, tick])
 
   if (!user) return null
-  const group = id ? getGroup(id) : undefined
   if (!group) {
+    if (loading) return <div className="card p-6 text-sm font-bold text-muted">{t('بتحميل المجموعة...', 'Loading the group...')}</div>
     return <EmptyState icon={Users} title={t('المجموعة مش موجودة', 'Group not found')} description={t('يمكن اتحذفت أو اللينك غلط.', 'It may have been removed, or the link is wrong.')} />
   }
 
-  const joined = group.memberIds.includes(user.id)
-  const posts = getPostsByGroup(group.id)
+  const joined = group.joined ?? group.memberIds.includes(user.id)
+  const memberCount = group.memberCount ?? group.memberIds.length
 
   async function publish(event: FormEvent) {
     event.preventDefault()
@@ -40,6 +57,7 @@ export default function GroupPage() {
       await createPost(user.id, text, [], undefined, undefined, 'public', undefined, group.id)
       setText('')
       toast(t('تم نشر المنشور في المجموعة', 'Posted to the group'))
+      setTick((value) => value + 1)
     } catch (error) {
       toast((error as Error).message, 'error')
     } finally {
@@ -47,10 +65,16 @@ export default function GroupPage() {
     }
   }
 
-  function toggle() {
+  async function toggle() {
     if (!user) return
-    setGroupMembership(group!.id, user.id, !joined)
-    toast(joined ? t('خرجت من المجموعة', 'You left the group') : t('انضممت للمجموعة', 'You joined the group'))
+    try {
+      const next = await setGroupMembership(group!.id, user.id, !joined)
+      setGroup(next)
+      toast(joined ? t('خرجت من المجموعة', 'You left the group') : t('انضممت للمجموعة', 'You joined the group'))
+      setTick((value) => value + 1)
+    } catch (error) {
+      toast((error as Error).message, 'error')
+    }
   }
 
   return (
@@ -65,22 +89,19 @@ export default function GroupPage() {
             <h1 className="truncate text-xl font-extrabold text-ink">{group.name}</h1>
             <p className="mt-1 text-sm leading-relaxed text-muted">{group.description}</p>
             <p className="mt-2 flex items-center gap-1.5 text-[11px] font-bold text-muted">
-              <Users size={13} /> {t(`${group.memberIds.length} عضو`, `${group.memberIds.length} members`)}
+              <Users size={13} /> {t(`${memberCount} عضو`, `${memberCount} members`)}
             </p>
           </div>
-          <button onClick={toggle} className={joined ? 'btn-ghost shrink-0' : 'btn-primary shrink-0'}>
+          <button onClick={() => void toggle()} className={joined ? 'btn-ghost shrink-0' : 'btn-primary shrink-0'}>
             {joined ? t('خروج', 'Leave') : t('انضمام', 'Join')}
           </button>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          {group.memberIds.map((memberId) => {
-            const member = getUser(memberId)
-            return (
-              <Link key={memberId} to={`/profile/${memberId}`} className="flex items-center gap-1.5 rounded-full bg-surface-2 px-2 py-1 text-[11px] font-bold text-ink">
-                <Avatar user={member} size="sm" /> {member?.name ?? t('مستخدم', 'User')}
-              </Link>
-            )
-          })}
+          {members.map((member) => (
+            <Link key={member.id} to={`/profile/${member.id}`} className="flex items-center gap-1.5 rounded-full bg-surface-2 px-2 py-1 text-[11px] font-bold text-ink">
+              <Avatar user={member} size="sm" /> {member.name}
+            </Link>
+          ))}
         </div>
       </header>
 

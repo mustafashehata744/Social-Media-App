@@ -1,6 +1,11 @@
 import { pick } from '@/lib/lang'
 import { read, uid, write } from '@/lib/storage'
-import type { CommunityGroup, CommunityPageItem, ID } from '@/types'
+import { getCachedApiUser } from '@/lib/api'
+import { serverConfigured } from '@/lib/supabase'
+import { KEYS } from './db'
+import { getUser } from './users.service'
+import * as groupsServer from './groups.server'
+import type { CommunityGroup, CommunityPageItem, ID, User } from '@/types'
 
 const GROUPS_KEY = 'community-groups'
 const PAGES_KEY = 'community-pages'
@@ -33,16 +38,37 @@ function ensure(): void {
   if (read<CommunityPageItem[] | null>(PAGES_KEY, null) === null) write(PAGES_KEY, seedPages)
 }
 
+/** True when the signed-in person is a real Vynk account rather than the browser demo. */
+function realAccount(): boolean {
+  return serverConfigured && !!getCachedApiUser() && read<{ userId: string } | null>(KEYS.session, null) === null
+}
+
+/** The groups loaded for this tab: the server's for a real account, the store otherwise. */
 export function listGroups(): CommunityGroup[] {
+  if (realAccount()) return groupsServer.serverGroups()
   ensure()
   return read<CommunityGroup[]>(GROUPS_KEY, [])
 }
 
 export function getGroup(id: string): CommunityGroup | undefined {
+  if (realAccount()) return groupsServer.serverGroup(id)
   return listGroups().find((group) => group.id === id)
 }
 
-export function createGroup(ownerId: ID, name: string, description: string): CommunityGroup {
+/** Loads the groups, from the server for a real account. */
+export async function loadGroups(): Promise<CommunityGroup[]> {
+  if (realAccount()) return groupsServer.loadServerGroups()
+  return listGroups()
+}
+
+/** One group, even when the page was opened from a shared link. */
+export async function loadGroup(id: string): Promise<CommunityGroup | undefined> {
+  if (realAccount()) return (await groupsServer.loadServerGroup(id)) ?? undefined
+  return getGroup(id)
+}
+
+export async function createGroup(ownerId: ID, name: string, description: string): Promise<CommunityGroup> {
+  if (realAccount()) return groupsServer.createServerGroup(name, description)
   ensure()
   const trimmed = name.trim()
   if (trimmed.length < 3) throw new Error(pick('اسم المجموعة قصير أوي', 'That group name is too short'))
@@ -58,7 +84,14 @@ export function createGroup(ownerId: ID, name: string, description: string): Com
   return group
 }
 
-export function setGroupMembership(groupId: string, userId: ID, joined: boolean): CommunityGroup {
+export async function setGroupMembership(groupId: string, userId: ID, joined: boolean): Promise<CommunityGroup> {
+  if (realAccount()) {
+    if (joined) await groupsServer.joinServerGroup(groupId)
+    else await groupsServer.leaveServerGroup(groupId)
+    const group = groupsServer.serverGroup(groupId)
+    if (!group) throw new Error(pick('المجموعة غير موجودة', 'Group not found'))
+    return group
+  }
   ensure()
   const groups = listGroups()
   const group = groups.find((item) => item.id === groupId)
@@ -68,6 +101,13 @@ export function setGroupMembership(groupId: string, userId: ID, joined: boolean)
   if (!joined && has) group.memberIds = group.memberIds.filter((id) => id !== userId)
   write(GROUPS_KEY, groups)
   return group
+}
+
+/** The people in a group, for the member list. */
+export async function groupMembers(groupId: string): Promise<User[]> {
+  if (realAccount()) return groupsServer.loadServerGroupMembers(groupId)
+  const group = getGroup(groupId)
+  return (group?.memberIds ?? []).map((id) => getUser(id)).filter((user): user is User => !!user)
 }
 
 export function listPages(): CommunityPageItem[] {

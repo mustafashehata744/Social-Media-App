@@ -110,6 +110,16 @@ export function writeSilently<T>(key: string, value: T): void {
   }
 }
 
+/**
+ * Announces a change to data that does not live in this browser (the server's
+ * friends, notifications and groups), so screens listening for `vynk:changed`
+ * refresh the same way they do after a local write.
+ */
+export function announceChange(key: string): void {
+  version += 1
+  emitChange(key)
+}
+
 export function remove(key: string): void {
   localStorage.removeItem(PREFIX + key)
   cache.delete(key)

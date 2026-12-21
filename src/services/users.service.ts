@@ -3,6 +3,7 @@ import { delay, read, uid, write } from '@/lib/storage'
 import { getCachedApiUser, setCachedApiUser } from '@/lib/api'
 import { ensureHostedImage, serverUpdateProfile } from './serverData'
 import { serverConfigured } from '@/lib/supabase'
+import * as friendsServer from './friends.server'
 import { KEYS, ensureDB } from './db'
 import { DEMO_USER_IDS } from '@/data/seed'
 import { pushNotification } from './notifications.service'
@@ -45,7 +46,11 @@ export function getUser(id: string): User | undefined {
   ensureDB()
   const apiUser = getCachedApiUser()
   if (apiUser?.id === id) return apiUser
-  return read<User[]>(KEYS.users, []).find((item) => item.id === id)
+  const stored = read<User[]>(KEYS.users, []).find((item) => item.id === id)
+  if (stored) return stored
+  // People a real account has loaded from the server (friends, requests, search).
+  if (realAccount()) return friendsServer.serverPerson(id)
+  return undefined
 }
 
 /**
@@ -182,27 +187,32 @@ export function mentionSuggestions(query: string, excludeUserId?: string, limit 
 }
 
 export function getFriendIds(userId: string): string[] {
+  if (realAccount()) return friendsServer.serverFriendIds()
   return requests()
     .filter((request) => request.status === 'accepted')
     .flatMap((request) => (request.fromId === userId ? [request.toId] : request.toId === userId ? [request.fromId] : []))
 }
 
 export function getFriends(userId: string): User[] {
+  if (realAccount()) return friendsServer.serverFriends()
   const ids = getFriendIds(userId)
   return read<User[]>(KEYS.users, []).filter((user) => ids.includes(user.id))
 }
 
 export function areFriends(a: string, b: string): boolean {
+  if (realAccount()) return friendsServer.serverFriendIds().includes(b)
   return requests().some((request) =>
     request.status === 'accepted' &&
     ((request.fromId === a && request.toId === b) || (request.fromId === b && request.toId === a)))
 }
 
 export function getIncomingRequests(userId: string): FriendRequest[] {
+  if (realAccount()) return friendsServer.serverIncomingRequests()
   return requests().filter((request) => request.toId === userId && request.status === 'pending')
 }
 
 export function getOutgoingRequests(userId: string): FriendRequest[] {
+  if (realAccount()) return friendsServer.serverOutgoingRequests()
   return requests().filter((request) => request.fromId === userId && request.status === 'pending')
 }
 
@@ -212,6 +222,12 @@ export async function sendFriendRequest(fromId: string, toId: string): Promise<v
   if (fromId === toId) throw new Error(pick('لا يمكنك إرسال طلب لنفسك', 'You cannot send a request to yourself'))
   if (isBlocked(fromId, toId) || isBlocked(toId, fromId)) {
     throw new Error(pick('لا يمكنك إرسال طلب صداقة لهذا المستخدم', 'You cannot send this user a friend request'))
+  }
+  // A real account's friendships are the database's: the same rows that decide
+  // who may read a "friends only" post.
+  if (realAccount()) {
+    await friendsServer.sendServerFriendRequest(toId)
+    return
   }
   const settings = getSettingsSync(toId) as UserSettings
   if (settings.privateAccount && !areFriends(fromId, toId)) {
@@ -231,6 +247,10 @@ export async function sendFriendRequest(fromId: string, toId: string): Promise<v
 export async function acceptFriendRequest(requestId: string): Promise<void> {
   ensureDB()
   await delay(300)
+  if (realAccount()) {
+    await friendsServer.answerServerFriendRequest(requestId, true)
+    return
+  }
   const all = requests()
   const request = all.find((item) => item.id === requestId)
   if (!request) throw new Error(pick('الطلب غير موجود', 'Request not found'))
@@ -245,12 +265,20 @@ export async function acceptFriendRequest(requestId: string): Promise<void> {
 export async function rejectFriendRequest(requestId: string): Promise<void> {
   ensureDB()
   await delay(250)
+  if (realAccount()) {
+    await friendsServer.answerServerFriendRequest(requestId, false)
+    return
+  }
   write(KEYS.requests, requests().filter((item) => item.id !== requestId))
 }
 
 export async function removeFriend(userId: string, friendId: string): Promise<void> {
   ensureDB()
   await delay(300)
+  if (realAccount()) {
+    await friendsServer.removeServerFriend(friendId)
+    return
+  }
   write(KEYS.requests, requests().filter((request) =>
     !(request.status === 'accepted' &&
       ((request.fromId === userId && request.toId === friendId) || (request.fromId === friendId && request.toId === userId)))))
@@ -259,6 +287,16 @@ export async function removeFriend(userId: string, friendId: string): Promise<vo
 
 export function searchUsers(query: string, excludeId?: string): User[] {
   const q = query.trim().toLowerCase()
+  if (realAccount()) {
+    // The server already searched by name and @username; this keeps the list in
+    // step with what is typed without another round trip.
+    return friendsServer.serverPeople()
+      .map((person) => friendsServer.personToUser({
+        id: person.id, name: person.display_name, avatar: person.avatar_url,
+      }))
+      .filter((user) => user.id !== excludeId)
+      .filter((user) => !q || user.name.toLowerCase().includes(q))
+  }
   const blocked = new Set(excludeId ? idsFor(KEYS.blocks, excludeId) : [])
   return visiblePeople()
     .filter((user) => user.id !== excludeId && !blocked.has(user.id))

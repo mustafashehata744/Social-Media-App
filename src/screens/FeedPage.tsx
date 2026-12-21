@@ -15,6 +15,8 @@ import { useDataVersion } from '@/hooks/useDataVersion'
 import { findPostById, listPostsPage } from '@/services/posts.service'
 import { getHiddenPostIds, getVisiblePosts } from '@/services/posts.local'
 import { getFriendIds } from '@/services/users.service'
+import { isServerMode } from '@/services/auth.service'
+import { refreshServerFriends } from '@/services/friends.server'
 import { cn } from '@/lib/utils'
 import { usePageMeta } from '@/lib/meta'
 import type { Post } from '@/types'
@@ -52,6 +54,13 @@ export default function FeedPage() {
     [userId, version])
 
   useEffect(() => { postsRef.current = posts }, [posts])
+
+  // A real account's friends decide the "friends" filter and who may read a
+  // friends-only post; load them from the server, not the browser store.
+  useEffect(() => {
+    if (!userId || !isServerMode()) return
+    void refreshServerFriends(userId).catch(() => undefined)
+  }, [userId, version])
 
   const loadPage = useCallback(async (page: number, replace = false) => {
     if (!userId) return

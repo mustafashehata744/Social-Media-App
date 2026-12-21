@@ -111,6 +111,15 @@ export async function serverByAuthor(authorId: string, limit = 30): Promise<Serv
   return (data ?? []) as ServerPostRow[]
 }
 
+/** One page of a group's posts, readable by its members. */
+export async function serverGroupFeed(groupId: string, limit = 20, before: string | null = null): Promise<ServerPostRow[]> {
+  const { data, error } = await client().rpc('vynk_group_posts', {
+    p_group: groupId, p_limit: limit, p_before: before,
+  })
+  if (error) fail('read', error)
+  return (data ?? []) as ServerPostRow[]
+}
+
 export async function serverOnePost(postId: string): Promise<ServerPostRow | null> {
   const { data, error } = await client().rpc('vynk_post', { p_id: postId })
   if (error) fail('read', error)
@@ -139,6 +148,7 @@ export async function serverCreatePost(input: {
   body: string
   imageUrls?: string[]
   audience?: 'public' | 'friends' | 'self'
+  groupId?: string
 }): Promise<string> {
   const { data, error } = await client()
     .from('chat_posts')
@@ -146,6 +156,7 @@ export async function serverCreatePost(input: {
       body: input.body.trim(),
       image_urls: input.imageUrls?.length ? input.imageUrls : null,
       audience: input.audience ?? 'public',
+      group_id: input.groupId ?? null,
     })
     .select('id')
   if (error) fail('write', error)

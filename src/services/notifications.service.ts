@@ -1,6 +1,9 @@
 import { pick } from '@/lib/lang'
 import { delay, read, uid, write } from '@/lib/storage'
+import { getCachedApiUser } from '@/lib/api'
+import { serverConfigured } from '@/lib/supabase'
 import { KEYS, ensureDB } from './db'
+import * as server from './notifications.server'
 import type { AppNotification, NotificationType, UserSettings } from '@/types'
 import { BASE_PATH } from '@/lib/env'
 
@@ -104,8 +107,14 @@ export async function sendTestNotification(): Promise<boolean> {
   return true
 }
 
+/** True when the signed-in person is a real Vynk account rather than the browser demo. */
+function realAccount(): boolean {
+  return serverConfigured && !!getCachedApiUser() && read<{ userId: string } | null>(KEYS.session, null) === null
+}
+
 export async function listNotifications(userId: string): Promise<AppNotification[]> {
   ensureDB()
+  if (realAccount()) return server.loadServerNotifications(userId)
   await delay(150)
   return read<AppNotification[]>(KEYS.notifications, [])
     .filter((item) => item.userId === userId)
@@ -113,10 +122,12 @@ export async function listNotifications(userId: string): Promise<AppNotification
 }
 
 export function unreadCount(userId: string): number {
+  if (realAccount()) return server.serverUnreadNotifications()
   return read<AppNotification[]>(KEYS.notifications, []).filter((item) => item.userId === userId && !item.read).length
 }
 
 export async function markNotificationRead(id: string): Promise<void> {
+  if (realAccount()) return server.markServerNotificationRead(id)
   await delay(80)
   const notifications = read<AppNotification[]>(KEYS.notifications, [])
   const target = notifications.find((item) => item.id === id)
@@ -125,6 +136,7 @@ export async function markNotificationRead(id: string): Promise<void> {
 }
 
 export async function markAllRead(userId: string): Promise<void> {
+  if (realAccount()) return server.markAllServerNotificationsRead()
   await delay(180)
   const notifications = read<AppNotification[]>(KEYS.notifications, [])
   notifications.forEach((item) => { if (item.userId === userId) item.read = true })
@@ -132,6 +144,7 @@ export async function markAllRead(userId: string): Promise<void> {
 }
 
 export async function clearNotifications(userId: string): Promise<void> {
+  if (realAccount()) return server.clearServerNotifications()
   await delay(200)
   write(KEYS.notifications, read<AppNotification[]>(KEYS.notifications, []).filter((item) => item.userId !== userId))
 }

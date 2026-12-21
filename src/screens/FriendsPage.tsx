@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, MessageCircle, Search, UserMinus, UserPlus, Users, X } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
@@ -6,6 +6,7 @@ import EmptyState from '@/components/ui/EmptyState'
 import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { useToast } from '@/context/ToastContext'
+import { useAppMode } from '@/hooks/useAppMode'
 import { useDataVersion } from '@/hooks/useDataVersion'
 import { relativeTime } from '@/lib/storage'
 import { cn } from '@/lib/utils'
@@ -14,6 +15,7 @@ import {
   getUser, rejectFriendRequest, removeFriend, searchUsers, sendFriendRequest,
 } from '@/services/users.service'
 import { getOrCreateConversation } from '@/services/messages.service'
+import { personToUser, refreshServerFriends, searchServerPeople, serverPeople } from '@/services/friends.server'
 
 type Tab = 'incoming' | 'friends' | 'suggestions' | 'outgoing'
 
@@ -23,9 +25,22 @@ export default function FriendsPage() {
   const { toast } = useToast()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  useDataVersion()
+  const version = useDataVersion()
   const [tab, setTab] = useState<Tab>('incoming')
   const [query, setQuery] = useState(params.get('q') ?? '')
+  const server = useAppMode() === 'server'
+
+  // A real account's friends and requests live on the server; the demo reads its store.
+  useEffect(() => {
+    if (!server || !user) return
+    void refreshServerFriends(user.id).catch(() => undefined)
+  }, [server, user, version])
+
+  useEffect(() => {
+    if (!server) return
+    const timer = window.setTimeout(() => { void searchServerPeople(query).catch(() => undefined) }, 220)
+    return () => window.clearTimeout(timer)
+  }, [server, query])
 
   if (!user) return null
   const incoming = getIncomingRequests(user.id)
@@ -33,7 +48,10 @@ export default function FriendsPage() {
   const friends = getFriends(user.id)
   const outgoingIds = outgoing.map((request) => request.toId)
   const incomingIds = incoming.map((request) => request.fromId)
-  const suggestions = searchUsers(query, user.id).filter((person) =>
+  const people = server
+    ? serverPeople().map((person) => personToUser({ id: person.id, name: person.display_name, avatar: person.avatar_url }))
+    : searchUsers(query, user.id)
+  const suggestions = people.filter((person) =>
     !friends.some((friend) => friend.id === person.id) && !outgoingIds.includes(person.id) && !incomingIds.includes(person.id))
 
   async function act(action: () => Promise<void>, message: string) {

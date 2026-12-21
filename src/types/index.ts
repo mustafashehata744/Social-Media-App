@@ -59,6 +59,11 @@ export interface CommunityGroup {
   ownerId: ID
   memberIds: ID[]
   createdAt: string
+  /** Set for a group that lives on the server, which sends a count instead of every member. */
+  memberCount?: number
+  /** Set for a server group: whether the signed-in account is a member. */
+  joined?: boolean
+  ownerName?: string
 }
 
 export interface CommunityPageItem {
@@ -205,6 +210,11 @@ export interface AppNotification {
   createdAt: string
   read: boolean
   href?: string
+  /** Set on a notification that came from the server, which has its own wording per kind. */
+  serverKind?: 'reaction' | 'comment' | 'friend_request' | 'friend_accepted' | 'message'
+  /** The person's name and photo as the server sent them, for a notice about someone not loaded yet. */
+  actorName?: string
+  actorAvatar?: string
 }
 
 export type BackgroundPreset = 'default' | 'aurora' | 'sunset' | 'mint' | 'night'

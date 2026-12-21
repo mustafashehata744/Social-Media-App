@@ -2,10 +2,11 @@ import { pick } from '@/lib/lang'
 import { cacheApiUsers } from './users.service'
 import {
   ensureHostedImage, serverAddComment, serverByAuthor, serverComments, serverCreatePost, serverDeleteComment,
-  serverDeletePost, serverFeed, serverOnePost, serverReact, serverUpdatePost,
+  serverDeletePost, serverFeed, serverGroupFeed, serverOnePost, serverReact, serverUpdatePost,
   type ServerCommentRow, type ServerPostRow,
 } from './serverData'
 import { byNewest, getLiveFeed, mergeById, setLiveFeed, type PostsPage } from './posts.local'
+import { SERVER_COMMENT_PREFIX, SERVER_POST_PREFIX } from '@/lib/serverIds'
 import type { Comment, Post, PostPrivacy, ReactionKind, User } from '@/types'
 
 /**
@@ -13,8 +14,7 @@ import type { Comment, Post, PostPrivacy, ReactionKind, User } from '@/types'
  * signed-in account. Row-level security decides what each account may touch; this
  * module only maps the rows to the app's shapes and keeps the live feed in step.
  */
-export const SERVER_POST_PREFIX = 'sv:'
-const SERVER_COMMENT_PREFIX = 'svc:'
+export { SERVER_COMMENT_PREFIX, SERVER_POST_PREFIX }
 
 export function isServerPostId(id: string): boolean {
   return id.startsWith(SERVER_POST_PREFIX)
@@ -164,11 +164,12 @@ export async function createServerPost(
   content: string,
   images: string[],
   privacy: PostPrivacy,
+  groupId?: string,
 ): Promise<Post> {
   const imageUrls: string[] = []
   for (const image of images) imageUrls.push(await ensureHostedImage(image, 'posts'))
   const audience: 'public' | 'friends' | 'self' = privacy === 'only-me' ? 'self' : privacy === 'friends' ? 'friends' : 'public'
-  const id = await serverCreatePost({ body: content, imageUrls, audience })
+  const id = await serverCreatePost({ body: content, imageUrls, audience, groupId })
   const row = await serverOnePost(id)
   if (!row) throw new Error(pick('المنشور اتنشر بس مش قادر أقراه. حدّث الصفحة.', 'Your post was saved but could not be read back. Refresh the page.'))
   const post = mapServerPost(row, authorId)
@@ -191,6 +192,25 @@ export async function updateServerPost(
   const updated = mapServerPost(row, authorId)
   setLiveFeed(mergeById(getLiveFeed(), [updated]))
   return updated
+}
+
+/** One group's posts, with their comments, for the group page. */
+export async function listServerGroupPosts(groupId: string, viewerId?: string): Promise<Post[]> {
+  const rows = await serverGroupFeed(groupId)
+  const posts = rows.map((row) => mapServerPost(row, viewerId))
+  cacheApiUsers(rows.map(serverAuthor))
+  await Promise.all(posts.map(async (post) => {
+    try {
+      const rowsForPost = await serverComments(serverUuid(post.id))
+      cacheCommentAuthors(rowsForPost)
+      post.comments = rowsForPost.map(mapServerComment)
+      post.commentsCount = post.comments.length
+    } catch {
+      // A post whose comments failed still shows.
+    }
+  }))
+  setLiveFeed(mergeById(getLiveFeed(), posts))
+  return byNewest(posts)
 }
 
 export async function setServerReaction(postId: string, userId: string, reaction: ReactionKind | null): Promise<Post> {
