@@ -4,6 +4,7 @@ import { getCachedApiUser, setCachedApiUser } from '@/lib/api'
 import { ensureHostedImage, serverUpdateProfile } from './serverData'
 import { serverConfigured } from '@/lib/supabase'
 import { KEYS, ensureDB } from './db'
+import { DEMO_USER_IDS } from '@/data/seed'
 import { pushNotification } from './notifications.service'
 import { getSettingsSync } from './settings.service'
 import type { FriendRequest, ID, User, UserSettings } from '@/types'
@@ -28,10 +29,16 @@ function setIdsFor(key: string, userId: ID, ids: ID[]): void {
   write(KEYS[key as keyof typeof KEYS], all)
 }
 
+/** The people this session may see: the demo cast only in demo mode. */
+function visiblePeople(): User[] {
+  const all = read<User[]>(KEYS.users, [])
+  return realAccount() ? all.filter((user) => !DEMO_USER_IDS.has(user.id)) : all
+}
+
 export async function listUsers(): Promise<User[]> {
   ensureDB()
   await delay(120)
-  return read<User[]>(KEYS.users, [])
+  return visiblePeople()
 }
 
 export function getUser(id: string): User | undefined {
@@ -166,7 +173,7 @@ export function findUserByHandle(handle: string): User | undefined {
 export function mentionSuggestions(query: string, excludeUserId?: string, limit = 5): User[] {
   ensureDB()
   const clean = query.replace(/^@/, '').trim().toLowerCase()
-  return read<User[]>(KEYS.users, [])
+  return visiblePeople()
     .filter((user) => user.id !== excludeUserId)
     .filter((user) => !clean ||
       user.name.toLowerCase().includes(clean) ||
@@ -253,7 +260,7 @@ export async function removeFriend(userId: string, friendId: string): Promise<vo
 export function searchUsers(query: string, excludeId?: string): User[] {
   const q = query.trim().toLowerCase()
   const blocked = new Set(excludeId ? idsFor(KEYS.blocks, excludeId) : [])
-  return read<User[]>(KEYS.users, [])
+  return visiblePeople()
     .filter((user) => user.id !== excludeId && !blocked.has(user.id))
     .filter((user) => !q ||
       user.name.toLowerCase().includes(q) ||

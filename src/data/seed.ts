@@ -50,6 +50,9 @@ const sunsetDemo = `data:image/svg+xml;utf8,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fb7185"/><stop offset="0.5" stop-color="#f59e0b"/><stop offset="1" stop-color="#4f46e5"/></linearGradient><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e1b4b" stop-opacity="0"/><stop offset="1" stop-color="#1e1b4b" stop-opacity="0.55"/></linearGradient></defs><rect width="900" height="600" fill="url(#g)"/><circle cx="690" cy="190" r="72" fill="#fff" opacity="0.8"/><path d="M0 430 L180 300 L320 410 L470 260 L650 430 L900 320 L900 600 L0 600 Z" fill="url(#s)"/></svg>',
 )}`
 
+/** The demo people's ids, so a real account is never shown them as real members. */
+export const DEMO_USER_IDS = new Set(seedUsers.map((user) => user.id))
+
 export const seedPosts: Post[] = [
   {
     id: 'p1', authorId: 'u2',
