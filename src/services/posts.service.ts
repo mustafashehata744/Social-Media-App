@@ -249,7 +249,7 @@ async function fetchCoursePosts(limit = 12): Promise<Post[]> {
     const payload = await response.json() as { data?: unknown; meta?: Record<string, unknown> }
     const { posts: rawPosts } = parsePostsResponse(payload?.data, payload?.meta)
     const authors = rawPosts.map(mapApiAuthor).filter((author): author is User => author !== null)
-    cacheApiUsers(authors)
+    cacheApiUsers(authors, { restoreRedactedCourseUsers: true })
     const deleted = read<string[]>(KEYS.deletedPosts, [])
     const mapped = rawPosts
       .filter((post) => !!post.id && !deleted.includes(post.id))

@@ -108,4 +108,34 @@ describe('users.service', () => {
     localStorage.removeItem(API_USER_KEY)
     expect(getUser(apiUser.id)?.bio).toBe('مطور واجهات')
   })
+
+  it('restores only previously redacted course identities from a fresh API author', () => {
+    const redacted: User = {
+      id: 'route-user-1',
+      name: 'Course student',
+      email: '',
+      avatar: '',
+      bio: '',
+      location: '',
+      work: '',
+      cover: 'from-sky-400 via-indigo-500 to-violet-600',
+      joinedAt: '2026-12-20T00:00:00.000Z',
+      followers: [],
+      following: [],
+    }
+    cacheApiUsers([redacted])
+
+    cacheApiUsers([{
+      ...redacted,
+      name: 'Route Author',
+      email: 'route-author@example.invalid',
+      avatar: 'https://example.invalid/author.jpg',
+    }], { restoreRedactedCourseUsers: true })
+
+    expect(getUser(redacted.id)).toMatchObject({
+      name: 'Route Author',
+      email: 'route-author@example.invalid',
+      avatar: 'https://example.invalid/author.jpg',
+    })
+  })
 })

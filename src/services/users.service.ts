@@ -57,7 +57,14 @@ export function persistCachedApiUser(): void {
   write(KEYS.users, users)
 }
 
-export function cacheApiUsers(apiUsers: User[]): void {
+function isRedactedCourseUser(user: User): boolean {
+  const genericName = user.name === 'طالب من الكورس' || user.name === 'Course student'
+  return genericName && user.email === '' && user.avatar === '' && user.bio === '' &&
+    user.location === '' && user.work === '' && user.cover === 'from-sky-400 via-indigo-500 to-violet-600' &&
+    !user.verified && !user.lastSeen && !(user.followers?.length) && !(user.following?.length)
+}
+
+export function cacheApiUsers(apiUsers: User[], options: { restoreRedactedCourseUsers?: boolean } = {}): void {
   if (apiUsers.length === 0) return
   ensureDB()
   const users = read<User[]>(KEYS.users, [])
@@ -71,14 +78,23 @@ export function cacheApiUsers(apiUsers: User[]): void {
       changed = true
       return
     }
-    // Locally edited fields win over a later server sync, so refetching posts
-    // cannot clobber profile edits made in the app.
-    const updated = {
-      ...apiUser,
-      ...users[index],
-      joinedAt: users[index].joinedAt || apiUser.joinedAt || new Date().toISOString(),
-    }
-    if (JSON.stringify(updated) !== JSON.stringify(users[index])) {
+    const existing = users[index]
+    const restoreRedacted = options.restoreRedactedCourseUsers && isRedactedCourseUser(existing)
+    // Local edits normally win over a later server sync. Course-feed identities
+    // deliberately redacted by the previous build are the one exception: refresh
+    // them from Route so rolling back that build restores the original cards.
+    const updated = restoreRedacted
+      ? {
+          ...existing,
+          ...apiUser,
+          joinedAt: existing.joinedAt || apiUser.joinedAt || new Date().toISOString(),
+        }
+      : {
+          ...apiUser,
+          ...existing,
+          joinedAt: existing.joinedAt || apiUser.joinedAt || new Date().toISOString(),
+        }
+    if (JSON.stringify(updated) !== JSON.stringify(existing)) {
       users[index] = updated
       changed = true
     }
