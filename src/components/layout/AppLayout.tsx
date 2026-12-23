@@ -14,6 +14,11 @@ import { getSettingsSync } from '@/services/settings.service'
 
 const TABS = ['/feed', '/friends', '/messages', '/notifications']
 
+type IdleWindow = Window & {
+  requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number
+  cancelIdleCallback?: (handle: number) => void
+}
+
 export default function AppLayout({ children }: { children?: ReactNode }) {
   const navigate = useNavigate()
   const { user } = useAuth()
@@ -54,6 +59,19 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
       : t('تم نشر منشورك المجدول', 'Your scheduled post is live'))
   }, [toast, t])
   useScheduler(userId, onScheduledPublished)
+
+  // Warm the profile screen once the page is idle: a tap on an author's photo or
+  // name should render the profile straight away, with no spinner in between.
+  useEffect(() => {
+    const warm = () => { void import('@/screens/ProfilePage') }
+    const idle = (window as IdleWindow).requestIdleCallback
+    if (typeof idle === 'function') {
+      const handle = idle(warm, { timeout: 4000 })
+      return () => (window as IdleWindow).cancelIdleCallback?.(handle)
+    }
+    const timer = window.setTimeout(warm, 1500)
+    return () => window.clearTimeout(timer)
+  }, [])
 
   useEffect(() => {
     const selected = userId ? getSettingsSync(userId).background ?? 'default' : 'default'

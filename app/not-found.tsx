@@ -12,7 +12,7 @@ import { BASE_PATH } from '@/lib/env'
 import { resolvePath } from '@/lib/spa-fallback'
 
 declare global {
-  interface Window { __vynkParams?: Record<string, string> }
+  interface Window { __vynkParams?: { path: string; params: Record<string, string> } }
 }
 
 export default function NotFound() {
@@ -35,7 +35,7 @@ function NotFoundBody() {
       return
     }
     const resolved = resolvePath(path)
-    if (resolved) window.__vynkParams = resolved.params
+    if (resolved) window.__vynkParams = { path, params: resolved.params }
     setTarget(resolved)
     setReady(true)
   }, [router])

@@ -8,6 +8,7 @@ import RichText from '@/components/ui/RichText'
 import { useLanguage } from '@/context/LanguageContext'
 import { useToast } from '@/context/ToastContext'
 import { relativeTime } from '@/lib/storage'
+import { profileHref } from '@/lib/urls'
 import { cn } from '@/lib/utils'
 import { addComment, deleteComment } from '@/services/posts.service'
 import { getHiddenCommentIds, hideComment, toggleLocalCommentLike, updateLocalComment } from '@/services/posts.local'
@@ -166,7 +167,7 @@ export default function CommentList({ post, user, draft, onDraftChange, onChange
               <Link to={`/profile/${comment.authorId}`}><Avatar user={writer} size="sm" /></Link>
               <div className="min-w-0 flex-1">
                 <div className="inline-block max-w-full rounded-2xl rounded-tr-sm bg-surface px-3.5 py-2.5 shadow-card">
-                  <p className="text-xs font-extrabold text-ink">{writer?.name ?? t('مستخدم', 'User')}</p>
+                  <Link to={profileHref(comment.authorId)} className="text-xs font-extrabold text-ink hover:text-primary hover:underline">{writer?.name ?? t('مستخدم', 'User')}</Link>
                   {editingId === comment.id ? (
                     <form onSubmit={submitEdit} className="mt-2 flex gap-1.5">
                       <input autoFocus value={editingText} onChange={(event) => setEditingText(event.target.value)} className="input min-w-0 py-1.5 text-xs" aria-label={t('تعديل التعليق', 'Edit comment')} />

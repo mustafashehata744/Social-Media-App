@@ -9,6 +9,7 @@ import { DEMO_USER_IDS } from '@/data/seed'
 import { pushNotification } from './notifications.service'
 import { getSettingsSync } from './settings.service'
 import type { FriendRequest, ID, User, UserSettings } from '@/types'
+import { profileHref } from '@/lib/urls'
 
 type IdMap = Record<ID, ID[]>
 
@@ -341,7 +342,7 @@ export async function toggleFollow(followerId: ID, targetId: ID): Promise<boolea
     : [...following, targetId]
   setIdsFor(KEYS.follows, followerId, next)
   if (!following.includes(targetId)) {
-    pushNotification({ userId: targetId, type: 'friend', actorId: followerId, text: 'بدأ بمتابعتك', href: `/profile/${followerId}` })
+    pushNotification({ userId: targetId, type: 'friend', actorId: followerId, text: 'بدأ بمتابعتك', href: profileHref(followerId) })
   }
   return next.includes(targetId)
 }

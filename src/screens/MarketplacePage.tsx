@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Package, Plus, Search, ShoppingBag, Store, Tag, Trash2 } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
 import EmptyState from '@/components/ui/EmptyState'
@@ -8,6 +9,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useLanguage } from '@/context/LanguageContext'
 import { useToast } from '@/context/ToastContext'
 import { useDataVersion } from '@/hooks/useDataVersion'
+import { profileHref } from '@/lib/urls'
 import { usePageMeta } from '@/lib/meta'
 import { relativeTime } from '@/lib/storage'
 import { cn } from '@/lib/utils'
@@ -134,8 +136,10 @@ export default function MarketplacePage() {
           <p className="text-[11px] text-muted">{categoryLabel(item.category, language)} · {relativeTime(item.createdAt, language)}</p>
           {item.description && <p className="line-clamp-2 text-[11px] leading-relaxed text-muted">{item.description}</p>}
           <div className="flex items-center gap-2 pt-1">
-            <Avatar user={seller} size="xs" verified={seller?.verified} />
-            <span className="min-w-0 flex-1 truncate text-[11px] font-bold text-ink">{seller?.name ?? item.sellerId}</span>
+            <Link to={profileHref(item.sellerId)} className="flex min-w-0 items-center gap-2">
+              <Avatar user={seller} size="xs" verified={seller?.verified} />
+              <span className="min-w-0 flex-1 truncate text-[11px] font-bold text-ink hover:text-primary">{seller?.name ?? item.sellerId}</span>
+            </Link>
           </div>
           <div className="flex flex-wrap gap-1.5 pt-1">
             {!mine && item.status === 'available' && (

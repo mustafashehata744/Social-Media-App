@@ -3,9 +3,17 @@
 import { useContext } from 'react'
 import { usePathname, useParams as useNextParams, useRouter, useSearchParams as useNextSearchParams } from 'next/navigation'
 import { NavStateContext, type NavState } from './navState'
+import { BASE_PATH } from './env'
+import { resolveHref } from './appHref'
 
 declare global {
-  interface Window { __vynkParams?: Record<string, string> }
+  interface Window { __vynkParams?: { path: string; params: Record<string, string> } }
+}
+
+/** The current address without the base path, in the same shape the routes use. */
+function currentPath(): string {
+  const base = (BASE_PATH || '/').replace(/\/$/, '')
+  return normalizePath(window.location.pathname.replace(base, ''))
 }
 
 /** Next's trailingSlash setting reports "/feed/"; the app compares plain paths. */
@@ -26,8 +34,9 @@ export function useNavigate() {
     }
     if (options?.state) navState.setState(options.state)
     else navState.setState({ from: pathname })
-    if (options?.replace) router.replace(to)
-    else router.push(to)
+    const href = resolveHref(to)
+    if (options?.replace) router.replace(href)
+    else router.push(href)
   }
 }
 
@@ -43,8 +52,13 @@ export function useParams<T extends Record<string, string | undefined> = Record<
   const params = useNextParams() as unknown as T
   if (params && Object.keys(params).length > 0) return params
   // Deep links outside the exported pages are rendered from 404.html, where the
-  // route params come from the path instead of the Next router.
-  if (typeof window !== 'undefined' && window.__vynkParams) return window.__vynkParams as T
+  // route params come from the path instead of the Next router. They only count
+  // while the address still is that page: after an in-app navigation the stale
+  // params would otherwise answer for a route that has none.
+  if (typeof window !== 'undefined') {
+    const fallback = window.__vynkParams
+    if (fallback && normalizePath(fallback.path) === currentPath()) return fallback.params as T
+  }
   return params
 }
 

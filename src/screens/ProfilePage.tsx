@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { BarChart3, Award, BellOff, BellRing, Briefcase, CalendarDays, Image as ImageIcon, MapPin, MessageCircle, MoreHorizontal, Pencil, QrCode, ShieldAlert, ShieldCheck, UserMinus, UserPlus, Users } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
 import EmptyState from '@/components/ui/EmptyState'
@@ -45,6 +45,10 @@ function samePostList(a: Post[], b: Post[]): boolean {
 
 export default function ProfilePage() {
   const { id } = useParams()
+  // A profile is served by one exported page, with the id in the query (see
+  // profileHref); a deep link to the old path form still arrives as a path param.
+  const [search] = useSearchParams()
+  const routeId = search.get('id') ?? id
   const { user: current } = useAuth()
   const { t, language } = useLanguage()
   const { toast } = useToast()
@@ -60,7 +64,7 @@ export default function ProfilePage() {
   const actionsRef = useRef<HTMLDivElement>(null)
   useClickOutside(actionsRef, () => setActionsOpen(false), actionsOpen)
 
-  const profileId = id ?? current?.id
+  const profileId = routeId ?? current?.id
   useEffect(() => {
     if (!profileId) return
     listStories().then((all) => setHighlights(all.filter((s) => s.authorId === profileId && s.highlight)))

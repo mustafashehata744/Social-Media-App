@@ -1,10 +1,7 @@
 'use client'
 
-import dynamic from 'next/dynamic'
-import PageLoader from '@/components/system/PageLoader'
-
-const Page = dynamic(() => import('@/screens/ProfilePage'), { ssr: false, loading: () => <PageLoader /> })
+import ProfilePage from '@/screens/ProfilePage'
 
 export default function ProfileRoute() {
-  return <Page />
+  return <ProfilePage />
 }

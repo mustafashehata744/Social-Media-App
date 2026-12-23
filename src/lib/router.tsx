@@ -4,6 +4,7 @@ import { useEffect, type AnchorHTMLAttributes, type ReactNode } from 'react'
 import NextLink from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { NavStateContext, type NavStateValue } from './navState'
+import { resolveHref } from './appHref'
 
 /**
  * The components of the react-router adapter: `Link`, `NavLink`, `Navigate`,
@@ -24,7 +25,7 @@ interface LinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'
 
 export function Link({ to, replace, children, ...rest }: LinkProps) {
   return (
-    <NextLink href={to} replace={replace} {...rest}>
+    <NextLink href={resolveHref(to)} replace={replace} {...rest}>
       {children}
     </NextLink>
   )
@@ -46,7 +47,7 @@ export function NavLink({
   const isActive = pathname === to || pathname.startsWith(`${to}/`)
   const resolved = typeof className === 'function' ? className({ isActive }) : className
   return (
-    <NextLink href={to} className={resolved} {...rest}>
+    <NextLink href={resolveHref(to)} className={resolved} {...rest}>
       {children}
     </NextLink>
   )
