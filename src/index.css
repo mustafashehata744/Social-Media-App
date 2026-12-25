@@ -36,7 +36,7 @@
 @layer base {
   * { @apply border-line; }
   html { scroll-behavior: smooth; font-size: 17px; }
-  body { @apply bg-canvas font-sans text-ink antialiased; background-attachment: fixed; background-size: cover; }
+  body { @apply bg-canvas font-sans text-ink antialiased; background-attachment: fixed; background-size: cover; transition: background-color .3s ease, color .3s ease; }
   button, input, textarea, select { font: inherit; }
   ::selection { @apply bg-primary/20 text-ink; }
   :focus-visible { @apply outline outline-2 outline-offset-2 outline-primary; }
@@ -78,7 +78,7 @@ body.bg-night {
 }
 
 @layer components {
-  .card { @apply rounded-xl border border-line/70 bg-surface shadow-card; }
+  .card { @apply rounded-xl border border-line/70 bg-surface shadow-card transition-[background-color,border-color,box-shadow] duration-300; }
   .display { @apply font-extrabold leading-[1.18]; }
   .eyebrow { @apply text-[11px] font-bold uppercase tracking-[0.14em] text-muted; }
 
@@ -123,3 +123,37 @@ body.bg-night {
 ::-webkit-scrollbar { width: 9px; height: 9px; }
 ::-webkit-scrollbar-thumb { @apply rounded-full bg-muted/30; }
 ::-webkit-scrollbar-track { background: transparent; }
+
+@keyframes burst-piece {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.35) rotate(0deg); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, -36px))) scale(1.05) rotate(var(--rot, 0deg)); }
+}
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+@keyframes float-soft {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-5px) rotate(2deg); }
+}
+@keyframes ring-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(var(--primary) / .38); }
+  60% { box-shadow: 0 0 0 4px rgba(var(--primary) / 0); }
+}
+@keyframes confetti-piece {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
+  100% { opacity: 0; transform: translate3d(var(--cx, 0px), var(--cy, 260px), 0) rotate(var(--cr, 180deg)); }
+}
+
+/* Small touches that make the app feel hand-made rather than generated. */
+.burst-piece { animation: burst-piece .72s cubic-bezier(.22,.9,.3,1) forwards; }
+.post-enter { animation: rise-in .34s cubic-bezier(.22,.9,.3,1) both; }
+.bump { display: inline-block; animation: bump .32s cubic-bezier(.34,1.56,.64,1); }
+.float-soft { animation: float-soft 5s ease-in-out infinite; }
+.story-ring-new { animation: ring-pulse 2.6s ease-out infinite; }

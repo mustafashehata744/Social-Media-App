@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import TopBar from './TopBar'
 import ServerStatusNotice from '@/components/system/ServerStatusNotice'
 import MobileNav from './MobileNav'
+import ScrollTopButton from '@/components/ui/ScrollTopButton'
 import RightSidebar from './RightSidebar'
 import { useAuth } from '@/context/AuthContext'
 import { useDataVersion } from '@/hooks/useDataVersion'
@@ -85,6 +86,7 @@ export default function AppLayout({ children }: { children?: ReactNode }) {
     <div className="min-h-screen">
       <TopBar />
       <MobileNav />
+      <ScrollTopButton />
       <div
         className="mx-auto flex max-w-6xl items-start gap-5 px-3 pb-10 pt-4 sm:px-5"
         onTouchStart={onTouchStart}

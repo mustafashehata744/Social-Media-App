@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { BarChart3, Bookmark, EyeOff, Flag, FolderPlus, Layers, Link2, MessageCircle, MoreHorizontal, Pencil, Share2, Sparkles, Trash2 } from 'lucide-react'
 import Avatar from '@/components/ui/Avatar'
+import Photo from '@/components/ui/Photo'
+import ReactionBurst from '@/components/ui/ReactionBurst'
 import ImagePicker from '@/components/ui/ImagePicker'
 import Modal from '@/components/ui/Modal'
 import ReportDialog from '@/components/ui/ReportDialog'
@@ -33,9 +35,11 @@ interface Props {
   post: Post
   onChange: () => void
   onRemoved?: (postId: string) => void
+  /** Position in the feed; the first few cards settle in one after another. */
+  index?: number
 }
 
-export default function PostCard({ post: initialPost, onChange, onRemoved }: Props) {
+export default function PostCard({ post: initialPost, onChange, onRemoved, index }: Props) {
   const { user } = useAuth()
   const { t, language } = useLanguage()
   const { toast } = useToast()
@@ -55,6 +59,7 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
   const [collectionsOpen, setCollectionsOpen] = useState(false)
   const [draft, setDraft] = useState('')
   const [reacting, setReacting] = useState(false)
+  const [burst, setBurst] = useState<{ id: number; kind: ReactionKind } | null>(null)
   const [lightbox, setLightbox] = useState<number | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [statsOpen, setStatsOpen] = useState(false)
@@ -80,6 +85,12 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [menuOpen])
+
+  useEffect(() => {
+    if (!burst) return
+    const timer = window.setTimeout(() => setBurst(null), 820)
+    return () => window.clearTimeout(timer)
+  }, [burst])
 
   // One unique view per account; the analytics service ignores repeats.
   useEffect(() => {
@@ -127,6 +138,12 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
     } finally {
       setReacting(false)
     }
+  }
+
+  /** A tap on the reaction button also throws the little puff of that reaction. */
+  function handleReact(reaction: ReactionKind | null) {
+    void react(reaction)
+    if (reaction) setBurst({ id: Date.now(), kind: reaction })
   }
 
   async function toggleSave() {
@@ -224,7 +241,11 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
   }
 
   return (
-    <article className="card overflow-hidden" data-post-id={post.id}>
+    <article
+      className={cn('card overflow-hidden', index !== undefined && 'post-enter')}
+      style={index !== undefined ? { animationDelay: `${Math.min(index, 6) * 40}ms` } : undefined}
+      data-post-id={post.id}
+    >
       <div className="flex items-start gap-3 p-4 sm:p-5">
         <Link to={`/profile/${post.authorId}`}><Avatar user={author} size="md" verified={author?.verified} /></Link>
         <div className="min-w-0 flex-1">
@@ -321,22 +342,21 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
 
       {images.length > 0 && (
         <div className={cn('grid gap-1 bg-surface-2 p-1', images.length === 1 ? 'grid-cols-1' : 'grid-cols-2')}>
-          {images.map((src, index) => (
+          {images.map((src, photoIndex) => (
             <button
-              key={`${index}-${src.slice(0, 24)}`}
-              onClick={() => setLightbox(index)}
+              key={`${photoIndex}-${src.slice(0, 24)}`}
+              onClick={() => setLightbox(photoIndex)}
               className={cn(
                 'relative overflow-hidden bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary',
-                images.length === 3 && index === 0 ? 'col-span-2 aspect-[16/7]' : images.length > 1 ? 'aspect-square' : '',
+                images.length === 3 && photoIndex === 0 ? 'col-span-2 aspect-[16/7]' : images.length > 1 ? 'aspect-square' : '',
               )}
-              aria-label={t(`عرض الصورة ${index + 1}`, `View photo ${index + 1}`)}
+              aria-label={t(`عرض الصورة ${photoIndex + 1}`, `View photo ${photoIndex + 1}`)}
             >
-              <img
+              <Photo
                 src={src}
-                alt={t(`صورة ${index + 1} من منشور ${author?.name ?? ''}`, `Photo ${index + 1} in ${author?.name ?? ''}'s post`)}
-                loading="lazy" decoding="async"
-                className={cn('h-full w-full object-cover transition duration-300 hover:scale-[1.02]', images.length === 1 && 'max-h-[440px]')}
-                onError={(event) => { event.currentTarget.style.opacity = '0' }}
+                alt={t(`صورة ${photoIndex + 1} من منشور ${author?.name ?? ''}`, `Photo ${photoIndex + 1} in ${author?.name ?? ''}'s post`)}
+                wrapperClassName={images.length > 1 ? 'h-full w-full' : 'w-full'}
+                className={cn('w-full object-cover', images.length > 1 ? 'h-full' : 'max-h-[440px]')}
               />
             </button>
           ))}
@@ -360,21 +380,26 @@ export default function PostCard({ post: initialPost, onChange, onRemoved }: Pro
               ))}
             </span>
           )}
-          {summary.total === 0
-            ? <span>{t('كن أول من يتفاعل', 'Be the first to react')}</span>
-            : summary.total === 1
-              ? <span>{t('تفاعل واحد', '1 reaction')}</span>
-              : summary.total === 2
-                ? <span>{t('تفاعلان', '2 reactions')}</span>
-                : summary.total <= 10
-                  ? <span>{t(`${summary.total} تفاعلات`, `${summary.total} reactions`)}</span>
-                  : <span>{t(`${summary.total} تفاعلًا`, `${summary.total} reactions`)}</span>}
+          <span key={summary.total} className="bump">
+            {summary.total === 0
+              ? t('كن أول من يتفاعل', 'Be the first to react')
+              : summary.total === 1
+                ? t('تفاعل واحد', '1 reaction')
+                : summary.total === 2
+                  ? t('تفاعلان', '2 reactions')
+                  : summary.total <= 10
+                    ? t(`${summary.total} تفاعلات`, `${summary.total} reactions`)
+                    : t(`${summary.total} تفاعلًا`, `${summary.total} reactions`)}
+          </span>
         </span>
         <span>{post.comments.length} {t('تعليق', 'comments')} · {post.shares} {t('مشاركة', 'shares')}</span>
       </div>
 
       <div className="grid grid-cols-3 gap-1 p-1.5 sm:p-2">
-        <ReactionButton selected={selectedReaction} disabled={reacting} onReact={(reaction) => void react(reaction)} />
+        <div className="relative min-w-0">
+          <ReactionButton selected={selectedReaction} disabled={reacting} onReact={handleReact} />
+          {burst && <ReactionBurst key={burst.id} kind={burst.kind} />}
+        </div>
         <ActionButton icon={MessageCircle} label={t('تعليق', 'Comment')} active={commentsOpen} onClick={() => setCommentsOpen((open) => !open)} />
         <ActionButton icon={Share2} label={t('مشاركة', 'Share')} onClick={() => setShareOpen(true)} />
       </div>

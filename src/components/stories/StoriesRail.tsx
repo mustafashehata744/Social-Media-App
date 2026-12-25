@@ -212,8 +212,8 @@ export default function StoriesRail() {
               aria-label={`${author.name}${group.seen ? '' : ` — ${t('قصة جديدة', 'new story')}`}`}
             >
               <span className={cn(
-                'relative h-24 w-full overflow-hidden rounded-xl border bg-surface-2',
-                group.seen ? 'border-line' : 'border-primary',
+                'relative h-24 w-full overflow-hidden rounded-xl border bg-surface-2 transition-transform duration-200 hover:-translate-y-0.5',
+                group.seen ? 'border-line' : 'story-ring-new border-primary',
               )}>
                 <Avatar user={author} size="lg" className="absolute inset-0 !h-full !w-full [&>span:first-child]:!h-full [&>span:first-child]:!w-full [&>span:first-child]:!rounded-xl" />
               </span>

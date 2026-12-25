@@ -11,6 +11,7 @@ import { useTheme } from '@/context/ThemeContext'
 import { unreadCount } from '@/services/notifications.service'
 import { unreadMessagesCount } from '@/services/messages.service'
 import { useDataVersion } from '@/hooks/useDataVersion'
+import { useScrolled } from '@/hooks/useScrolled'
 import { cn } from '@/lib/utils'
 import { isModerator } from '@/services/moderation.service'
 import { isServerMode } from '@/services/auth.service'
@@ -30,6 +31,8 @@ export default function TopBar() {
   const version = useDataVersion()
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  const progressRef = useRef<HTMLDivElement>(null)
+  const scrolled = useScrolled(6)
   const notices = user ? unreadCount(user.id) : 0
   const messages = user ? unreadMessagesCount(user.id) : 0
 
@@ -41,12 +44,35 @@ export default function TopBar() {
     return () => document.removeEventListener('mousedown', close)
   }, [])
 
+  // The hairline under the header shows how far down a long feed you are.
+  useEffect(() => {
+    let frame = 0
+    const read = () => {
+      frame = 0
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0
+      if (progressRef.current) progressRef.current.style.width = `${(progress * 100).toFixed(2)}%`
+    }
+    const onScroll = () => { if (!frame) frame = window.requestAnimationFrame(read) }
+    read()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      if (frame) window.cancelAnimationFrame(frame)
+    }
+  }, [])
+
   if (!user) return null
 
   return (
-    <header className="sticky top-0 z-50 border-b border-line bg-surface/95 backdrop-blur-md">
+    <header className={cn(
+      'sticky top-0 z-50 border-b border-line backdrop-blur-md transition-[background-color,box-shadow] duration-300',
+      scrolled ? 'bg-surface shadow-[0_12px_26px_-22px_rgba(28,25,23,.65)]' : 'bg-surface/95',
+    )}>
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-3 sm:px-5">
-        <NavLink to="/feed" className="shrink-0">
+        <NavLink to="/feed" className="group shrink-0 transition-transform duration-200 active:scale-95">
           <Logo compact className="sm:hidden" />
           <Logo className="hidden sm:inline-flex" />
         </NavLink>
@@ -121,6 +147,11 @@ export default function TopBar() {
           )}
         </div>
       </div>
+      <div
+        ref={progressRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 start-0 h-[2px] w-0 bg-primary/60"
+      />
     </header>
   )
 }

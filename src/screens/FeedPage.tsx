@@ -227,10 +227,11 @@ export default function FeedPage() {
               </button>
             </div>
           )}
-          {visible.map((post) => (
+          {visible.map((post, index) => (
             <PostCard
               key={post.id}
               post={post}
+              index={index}
               onChange={() => void loadPage(1, false)}
               onRemoved={(postId) => {
                 const scrollPosition = window.scrollY

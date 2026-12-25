@@ -17,6 +17,7 @@ import { findMentionQuery, insertLink, insertMention, toggleList, wrapSelection,
 import { cn } from '@/lib/utils'
 import { clearDraft, getDraft, saveDraft } from '@/services/drafts.service'
 import { createPost } from '@/services/posts.service'
+import { celebrate } from '@/lib/celebrate'
 import { deletePostDraft, listPostDrafts, savePostDraft, schedulePost } from '@/services/publishing.service'
 import { handleFor, mentionSuggestions } from '@/services/users.service'
 import { isApiMode } from '@/services/auth.service'
@@ -173,6 +174,7 @@ export default function PostComposer({ onCreated }: { onCreated: () => void }) {
       resetComposer()
       onCreated()
       toast(poll ? t('تم نشر الاستطلاع 🗳️', 'Poll published 🗳️') : images.length > 0 ? t('تم نشر منشورك بالصور 📸', 'Photo post published 📸') : t('تم نشر منشورك بنجاح 🎉', 'Post published 🎉'))
+      celebrate()
     } catch (error) {
       toast((error as Error).message, 'error')
     } finally {
