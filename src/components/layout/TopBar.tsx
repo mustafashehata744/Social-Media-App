@@ -57,9 +57,13 @@ export default function TopBar() {
     read()
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll)
+    // The feed grows as posts load, so the line has to be redrawn without a scroll too.
+    const observer = new ResizeObserver(onScroll)
+    observer.observe(document.body)
     return () => {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
+      observer.disconnect()
       if (frame) window.cancelAnimationFrame(frame)
     }
   }, [])
